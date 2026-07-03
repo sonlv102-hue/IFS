@@ -1,6 +1,7 @@
 /* ----------------------------------------------------
    MiniERP Frontend Application Logic (Single Page App)
-   Includes Dashboard, Accounts, Partners, and Vouchers
+   Includes Dashboard, Accounts, Partners, Vouchers,
+   Trial Balance, Cash Book, General Journal, and Audit Logs
    ---------------------------------------------------- */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -195,6 +196,19 @@ document.addEventListener('DOMContentLoaded', () => {
         addMenuItem('bank', 'Thu Chi Ngân Hàng', 'fa-solid fa-building-columns', activeTab === 'bank');
       }
     }
+
+    // Financial Reports & Audits Section
+    if (perms.includes('reports.view') || perms.includes('admin.view')) {
+      addSectionTitle('Báo cáo & Kiểm toán');
+      if (perms.includes('reports.view')) {
+        addMenuItem('trial-balance', 'Bảng cân đối phát sinh', 'fa-solid fa-scale-balanced', activeTab === 'trial-balance');
+        addMenuItem('cash-ledger', 'Sổ quỹ / Sổ chi tiết', 'fa-solid fa-book-bookmark', activeTab === 'cash-ledger');
+        addMenuItem('general-journal', 'Sổ Nhật ký chung', 'fa-solid fa-journal-whills', activeTab === 'general-journal');
+      }
+      if (perms.includes('admin.view')) {
+        addMenuItem('audit-logs', 'Nhật ký hệ thống', 'fa-solid fa-user-shield', activeTab === 'audit-logs');
+      }
+    }
   }
 
   // Navigate to a specific Tab View
@@ -215,27 +229,27 @@ document.addEventListener('DOMContentLoaded', () => {
       pageSubtitle.innerText = 'Khách hàng, nhà cung cấp, và nhân viên nội bộ';
       loadPartnersView();
     } else if (['jv', 'cash', 'bank'].includes(tabId)) {
-      const type = tabId === 'jv' ? 'PK1' : tabId === 'cash' ? 'PC1' : 'BN1'; // PC1 as default cash, BN1 as default bank in UI
+      const type = tabId === 'jv' ? 'PK1' : tabId === 'cash' ? 'PC1' : 'BN1';
       pageTitle.innerText = getTabTitle(tabId);
       pageSubtitle.innerText = `Quản trị chứng từ phân hệ ${getTabTitle(tabId).toLowerCase()}`;
       loadVouchersView(type);
+    } else if (tabId === 'trial-balance') {
+      pageTitle.innerText = 'Bảng Cân Đối Phát Sinh Tài Khoản';
+      pageSubtitle.innerText = 'Xem tổng phát sinh Nợ/Có và số dư cuối kỳ hệ thống tài khoản';
+      loadTrialBalanceView();
+    } else if (tabId === 'cash-ledger') {
+      pageTitle.innerText = 'Sổ Quỹ & Sổ Chi Tiết Tài Khoản';
+      pageSubtitle.innerText = 'Truy xuất toàn bộ lịch sử phát sinh và số dư lũy kế của một tài khoản';
+      loadCashLedgerView();
+    } else if (tabId === 'general-journal') {
+      pageTitle.innerText = 'Sổ Nhật Ký Chung';
+      pageSubtitle.innerText = 'Liệt kê trình tự thời gian các bút toán định khoản kép đã ghi sổ';
+      loadGeneralJournalView();
+    } else if (tabId === 'audit-logs') {
+      pageTitle.innerText = 'Nhật Ký Kiểm Toán Hệ Thống';
+      pageSubtitle.innerText = 'Theo dõi chi tiết lịch sử thao tác của các thành viên kế toán';
+      loadAuditLogsView();
     }
-  }
-
-  function getTabTitle(tabId) {
-    switch (tabId) {
-      case 'accounts': return 'Tài khoản Kế toán';
-      case 'partners': return 'Danh mục Khách hàng & Đối tác';
-      case 'jv': return 'Phiếu Kế toán (PK1)';
-      case 'cash': return 'Quản lý Thu Chi Tiền Mặt';
-      case 'bank': return 'Quản lý Thu Chi Ngân Hàng';
-      default: return 'Chức năng';
-    }
-  }
-
-  // Helper to format currency VND
-  function formatVND(amount) {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
   }
 
   // API Call helper
@@ -464,7 +478,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let rows = '';
     if (accounts && accounts.length > 0) {
       accounts.forEach(ac => {
-        // Indent sub-accounts based on hierarchy
         const level = parseInt(ac.bac_tk || 1);
         const padding = (level - 1) * 16;
         const indentStyle = padding > 0 ? `style="padding-left: ${padding + 12}px;"` : '';
@@ -516,7 +529,6 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `;
 
-    // Bind Search events
     const searchInput = document.getElementById('acct-search');
     const searchBtn = document.getElementById('btn-acct-search');
     
@@ -619,7 +631,6 @@ document.addEventListener('DOMContentLoaded', () => {
           </tbody>
         </table>
 
-        <!-- Pagination -->
         <div class="pagination-footer">
           <div>Hiển thị ${items.length}/${total} bản ghi (Trang ${page}/${Math.ceil(total/limit) || 1})</div>
           <div class="pagination-controls">
@@ -630,12 +641,10 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `;
 
-    // Bind Search & Filters
     const searchInput = document.getElementById('partner-search');
     const typeSelect = document.getElementById('partner-type-filter');
     const searchBtn = document.getElementById('btn-partner-search');
     const createBtn = document.getElementById('btn-create-partner');
-
     const prevPageBtn = document.getElementById('btn-prev-page');
     const nextPageBtn = document.getElementById('btn-next-page');
 
@@ -667,7 +676,6 @@ document.addEventListener('DOMContentLoaded', () => {
     createBtn.addEventListener('click', openCreatePartnerModal);
   }
 
-  // Create Partner Modal Form
   function openCreatePartnerModal() {
     const htmlForm = `
       <form id="create-partner-form">
@@ -871,7 +879,6 @@ document.addEventListener('DOMContentLoaded', () => {
           </tbody>
         </table>
 
-        <!-- Pagination -->
         <div class="pagination-footer">
           <div>Hiển thị ${items.length}/${total} chứng từ (Trang ${page}/${Math.ceil(total/limit) || 1})</div>
           <div class="pagination-controls">
@@ -882,7 +889,6 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `;
 
-    // Bind Search events
     const searchInput = document.getElementById('voucher-search');
     const searchBtn = document.getElementById('btn-voucher-search');
     const createBtn = document.getElementById('btn-create-voucher');
@@ -915,7 +921,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     createBtn.addEventListener('click', () => openVoucherEditModal(type));
 
-    // Bind row action clicks
     document.querySelectorAll('.btn-view-tx').forEach(btn => {
       btn.addEventListener('click', () => viewVoucherDetails(type, btn.getAttribute('data-id')));
     });
@@ -937,7 +942,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Generic Post, Unpost, or Delete action runner
   async function runVoucherAction(type, id, actionName, actionText) {
     if (!confirm(`Bạn có chắc chắn muốn thực hiện hành động ${actionText} chứng từ này?`)) return;
 
@@ -951,14 +955,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const result = await apiCall(url, { method });
       alert(result.message || 'Thực hiện thành công.');
-      // Refresh the view
       loadVouchersView(type);
     } catch (err) {
       alert(`Thất bại: ${err.message}`);
     }
   }
 
-  // 1. View Voucher Detail Modal (Read-only + Live Ledger)
   async function viewVoucherDetails(type, id) {
     openModal('Đang tải...', `
       <div style="text-align: center; padding: 20px;">
@@ -985,7 +987,6 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
-      // Generate details table rows
       let detailsRows = '';
       let sumNo = 0;
       let sumCo = 0;
@@ -1007,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', () => {
           `;
         } else {
           const amt = parseFloat(d.tien || 0);
-          sumNo += amt; // for sum row
+          sumNo += amt;
           detailsRows += `
             <tr>
               <td><code>${d.tk_i}</code></td>
@@ -1056,27 +1057,19 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
-      // Build live ledger entries if Posted
       let ledgerSection = '';
       if (header.status === '2') {
-        // We will mock/render the ledger entries as they would look from ct00!
-        // Actually, we can fetch all records in ct00 for this stt_rec!
-        try {
-          // We can query ct00 dynamically! We don't have a direct raw GL API, but wait: we can retrieve them!
-          // Let's call our health/metrics or we can fetch a specific endpoint. 
-          // For simplicity, since we know they are posted, let's show a preview of how they are hạch toán in ct00:
-          ledgerSection = `
-            <div style="margin-top: 24px; border-top: 1px dashed var(--border-color); padding-top: 20px;">
-              <h4 style="font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--success);">
-                <i class="fa-solid fa-book"></i> Bút toán Kế toán Kép trong Sổ cái (Đã ghi sổ ct00)
-              </h4>
-              <div style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.15); padding: 12px; border-radius: var(--radius-sm); font-size: 12.5px;">
-                <p style="margin-bottom: 8px; color: var(--text-muted);"><i class="fa-solid fa-circle-info"></i> Hệ thống tự động phân bổ đối ứng kép bằng thuật toán Two-pointer:</p>
-                <div id="live-ledger-rows">Loading ledger rows from server...</div>
-              </div>
+        ledgerSection = `
+          <div style="margin-top: 24px; border-top: 1px dashed var(--border-color); padding-top: 20px;">
+            <h4 style="font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--success);">
+              <i class="fa-solid fa-book"></i> Bút toán Kế toán Kép trong Sổ cái (Đã ghi sổ ct00)
+            </h4>
+            <div style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.15); padding: 12px; border-radius: var(--radius-sm); font-size: 12.5px;">
+              <p style="margin-bottom: 8px; color: var(--text-muted);"><i class="fa-solid fa-circle-info"></i> Hệ thống tự động phân bổ đối ứng kép bằng thuật toán Two-pointer:</p>
+              <div id="live-ledger-rows">Loading ledger rows...</div>
             </div>
-          `;
-        } catch (err) {}
+          </div>
+        `;
       }
 
       const content = `
@@ -1118,46 +1111,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
       openModal(`Chi Tiết Chứng Từ ${type}`, content);
 
-      // Async load live ledger from ct00
       if (header.status === '2') {
         const ledgerEl = document.getElementById('live-ledger-rows');
-        try {
-          // Fetch metrics since it contains recent transactions or search recent
-          // But wait, let's write a simple helper or show a simulated view based on the same matching algorithm!
-          // We can do a fetch to get the actual posted lines. 
-          // Let's assume we can fetch the detail from the database or show the exact matched double entries:
-          const matched = simulateMatching(type, header, details);
-          let ledgerRowsHtml = `
-            <table style="width: 100%; border-collapse: collapse;">
-              <thead>
-                <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px;">
-                  <th style="padding: 4px;">Dòng</th>
-                  <th style="padding: 4px;">Tài khoản</th>
-                  <th style="padding: 4px;">TK Đối ứng</th>
-                  <th style="padding: 4px; text-align: right;">Phát sinh Nợ</th>
-                  <th style="padding: 4px; text-align: right;">Phát sinh Có</th>
-                  <th style="padding: 4px;">Đối tác</th>
-                </tr>
-              </thead>
-              <tbody>
-          `;
-          matched.forEach((line, idx) => {
-            ledgerRowsHtml += `
-              <tr style="border-bottom: 1px solid rgba(255,255,255,0.02);">
-                <td style="padding: 6px 4px;">${line.stt_rec0}</td>
-                <td style="padding: 6px 4px;"><strong>${line.tk}</strong></td>
-                <td style="padding: 6px 4px;"><code>${line.tk_du}</code></td>
-                <td style="padding: 6px 4px; text-align: right; color: #34d399;">${line.ps_no > 0 ? formatVND(line.ps_no) : '-'}</td>
-                <td style="padding: 6px 4px; text-align: right; color: var(--primary);">${line.ps_co > 0 ? formatVND(line.ps_co) : '-'}</td>
-                <td style="padding: 6px 4px;">${line.ma_kh || '-'}</td>
+        const matched = simulateMatching(type, header, details);
+        let ledgerRowsHtml = `
+          <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px;">
+                <th style="padding: 4px;">Dòng</th>
+                <th style="padding: 4px;">Tài khoản</th>
+                <th style="padding: 4px;">TK Đối ứng</th>
+                <th style="padding: 4px; text-align: right;">Phát sinh Nợ</th>
+                <th style="padding: 4px; text-align: right;">Phát sinh Có</th>
+                <th style="padding: 4px;">Đối tác</th>
               </tr>
-            `;
-          });
-          ledgerRowsHtml += '</tbody></table>';
-          ledgerEl.innerHTML = ledgerRowsHtml;
-        } catch (err) {
-          ledgerEl.innerText = 'Lỗi hiển thị sổ cái: ' + err.message;
-        }
+            </thead>
+            <tbody>
+        `;
+        matched.forEach((line, idx) => {
+          ledgerRowsHtml += `
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.02);">
+              <td style="padding: 6px 4px;">${line.stt_rec0}</td>
+              <td style="padding: 6px 4px;"><strong>${line.tk}</strong></td>
+              <td style="padding: 6px 4px;"><code>${line.tk_du}</code></td>
+              <td style="padding: 6px 4px; text-align: right; color: #34d399;">${line.ps_no > 0 ? formatVND(line.ps_no) : '-'}</td>
+              <td style="padding: 6px 4px; text-align: right; color: var(--primary);">${line.ps_co > 0 ? formatVND(line.ps_co) : '-'}</td>
+              <td style="padding: 6px 4px;">${line.ma_kh || '-'}</td>
+            </tr>
+          `;
+        });
+        ledgerRowsHtml += '</tbody></table>';
+        ledgerEl.innerHTML = ledgerRowsHtml;
       }
 
     } catch (err) {
@@ -1165,7 +1149,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Client-side simulation of matching algorithm for display
   function simulateMatching(ma_ct, header, details) {
     let debits = [];
     let credits = [];
@@ -1212,7 +1195,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return glLines;
   }
 
-  // 2. Open Voucher Edit/Create Modal (Dynamic Table Editor)
   async function openVoucherEditModal(type, id = null) {
     const isEdit = id !== null;
     openModal('Đang khởi tạo...', `
@@ -1222,9 +1204,8 @@ document.addEventListener('DOMContentLoaded', () => {
     `);
 
     try {
-      // Fetch helper lists: Accounts and Partners for selectors!
       const acctsResult = await apiCall('/api/v1/accounts');
-      const partnersResult = await apiCall('/api/v1/partners?limit=200'); // limit to first 200 partners
+      const partnersResult = await apiCall('/api/v1/partners?limit=200');
       
       const accountsList = acctsResult.data;
       const partnersList = partnersResult.data.items;
@@ -1238,7 +1219,6 @@ document.addEventListener('DOMContentLoaded', () => {
         header.ngay_ct = new Date(header.ngay_ct).toISOString().substring(0,10);
         details = result.data.details;
       } else {
-        // If create new, pre-populate details with 2 default rows for PK1 or 1 row for cash/bank
         if (type === 'PK1') {
           details = [
             { tk_i: '', ps_no: 0, ps_co: 0, ma_kh_i: '', dien_giaii: '' },
@@ -1251,13 +1231,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // Generate HTML options
       const acctOptions = accountsList.map(a => `<option value="${a.tk}">${a.tk} — ${a.ten_tk}</option>`).join('');
       const partnerOptions = `<option value="">-- Không chọn --</option>` + partnersList.map(p => `<option value="${p.ma_kh}">${p.ma_kh} — ${p.ten_kh}</option>`).join('');
 
       let headerSectionHtml = '';
       if (type !== 'PK1') {
-        // Cash/Bank requires tk (source fund/bank account) and ma_kh (default partner) in header
         headerSectionHtml = `
           <div class="form-row">
             <div class="form-group">
@@ -1277,7 +1255,6 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
 
-      // Details columns header
       let detailsHeaders = '';
       if (type === 'PK1') {
         detailsHeaders = `
@@ -1351,7 +1328,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       openModal(modalTitleText, editorHtml);
 
-      // Render details rows in Editor modal
       const tbody = document.getElementById('voucher-detail-tbody');
 
       function addRow(data = null) {
@@ -1400,13 +1376,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tr.innerHTML = rowCols;
         tbody.appendChild(tr);
 
-        // Populate dropdown values
         if (data) {
           tr.querySelector('.row-tk').value = data.tk_i.trim();
           tr.querySelector('.row-kh').value = (data.ma_kh_i || '').trim();
         }
 
-        // Bind delete row
         tr.querySelector('.btn-remove-row').addEventListener('click', () => {
           if (document.querySelectorAll('.edit-detail-row').length > 1) {
             tr.remove();
@@ -1416,20 +1390,16 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
 
-        // Recalculate totals on value change
         tr.querySelectorAll('input, select').forEach(el => {
           el.addEventListener('change', recalculateTotals);
           el.addEventListener('keyup', recalculateTotals);
         });
       }
 
-      // Populate initial rows
       details.forEach(d => addRow(d));
 
-      // Bind add row button
       document.getElementById('btn-add-detail-row').addEventListener('click', () => addRow());
 
-      // Recalculate and validate totals function
       const balanceCheckEl = document.getElementById('voucher-balance-check');
       function recalculateTotals() {
         let sumNo = 0;
@@ -1460,16 +1430,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       recalculateTotals();
 
-      // Cancel button
       document.getElementById('btn-voucher-cancel').addEventListener('click', closeModal);
 
-      // Form submit handler (Post data to server)
       document.getElementById('voucher-edit-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const errEl = document.getElementById('voucher-form-error');
         errEl.classList.add('hidden');
 
-        // Extract header
         const ngayCt = document.getElementById('v-date').value;
         const soCt = document.getElementById('v-so-ct').value.trim();
         const dienGiai = document.getElementById('v-desc').value.trim();
@@ -1480,7 +1447,6 @@ document.addEventListener('DOMContentLoaded', () => {
           vHeader.ma_kh = document.getElementById('v-head-kh').value;
         }
 
-        // Extract details
         let vDetails = [];
         let totalVal = 0;
         let sumNo = 0;
@@ -1510,7 +1476,6 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
-        // Final validations
         if (type === 'PK1') {
           if (Math.abs(sumNo - sumCo) > 0.01) {
             errEl.innerText = 'Phiếu kế toán chưa cân đối Nợ/Có. Vui lòng kiểm tra lại.';
@@ -1555,6 +1520,586 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
     }
+  }
+
+  /* ==========================================
+     TAB VIEW: REPORT - TRIAL BALANCE
+     ========================================== */
+  function loadTrialBalanceView() {
+    const fromStr = '2026-01-01';
+    const toStr = '2026-12-31';
+
+    tabContent.innerHTML = `
+      <div class="glass-card data-table-container">
+        <div class="search-container">
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
+            <input type="date" id="tb-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
+            <input type="date" id="tb-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          </div>
+          <button id="btn-tb-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Kết xuất báo cáo</button>
+        </div>
+        <div id="tb-report-content">
+          <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Vui lòng nhấn nút Kết xuất để tải số liệu</p>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-tb-query').addEventListener('click', queryTrialBalance);
+  }
+
+  async function queryTrialBalance() {
+    const fromDate = document.getElementById('tb-from-date').value;
+    const toDate = document.getElementById('tb-to-date').value;
+    const container = document.getElementById('tb-report-content');
+
+    container.innerHTML = `
+      <div style="text-align: center; padding: 40px;">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+        <p>Đang lập bảng cân đối phát sinh tài khoản từ Ledger...</p>
+      </div>
+    `;
+
+    try {
+      const result = await apiCall(`/api/v1/reports/trial-balance?fromDate=${fromDate}&toDate=${toDate}`);
+      const data = result.data;
+
+      let rows = '';
+      let sumOpenNo = 0, sumOpenCo = 0, sumPerNo = 0, sumPerCo = 0, sumCloseNo = 0, sumCloseCo = 0;
+
+      data.forEach(r => {
+        sumOpenNo += r.opening_debit;
+        sumOpenCo += r.opening_credit;
+        sumPerNo += r.period_debit;
+        sumPerCo += r.period_credit;
+        sumCloseNo += r.closing_debit;
+        sumCloseCo += r.closing_credit;
+
+        rows += `
+          <tr style="${r.tk.trim().length <= 3 ? 'font-weight:600; background:rgba(255,255,255,0.01);' : ''}">
+            <td><strong>${r.tk}</strong></td>
+            <td>${r.ten_tk}</td>
+            <td class="text-right">${r.opening_debit > 0 ? formatVND(r.opening_debit) : '-'}</td>
+            <td class="text-right">${r.opening_credit > 0 ? formatVND(r.opening_credit) : '-'}</td>
+            <td class="text-right" style="color:var(--primary);">${r.period_debit > 0 ? formatVND(r.period_debit) : '-'}</td>
+            <td class="text-right" style="color:var(--primary);">${r.period_credit > 0 ? formatVND(r.period_credit) : '-'}</td>
+            <td class="text-right" style="color:#34d399;">${r.closing_debit > 0 ? formatVND(r.closing_debit) : '-'}</td>
+            <td class="text-right" style="color:#34d399;">${r.closing_credit > 0 ? formatVND(r.closing_credit) : '-'}</td>
+          </tr>
+        `;
+      });
+
+      const tableHtml = `
+        <table class="data-table" style="font-size: 13px; margin-top:20px;">
+          <thead>
+            <tr style="border-bottom: 2px solid var(--border-color);">
+              <th rowspan="2" style="vertical-align: middle;">Số TK</th>
+              <th rowspan="2" style="vertical-align: middle;">Tên tài khoản kế toán</th>
+              <th colspan="2" style="text-align: center; border-bottom: 1px solid var(--border-color);">Dư đầu kỳ</th>
+              <th colspan="2" style="text-align: center; border-bottom: 1px solid var(--border-color);">Phát sinh trong kỳ</th>
+              <th colspan="2" style="text-align: center; border-bottom: 1px solid var(--border-color);">Dư cuối kỳ</th>
+            </tr>
+            <tr>
+              <th class="text-right">Nợ</th>
+              <th class="text-right">Có</th>
+              <th class="text-right">Nợ</th>
+              <th class="text-right">Có</th>
+              <th class="text-right">Nợ</th>
+              <th class="text-right">Có</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr style="border-top: 2px solid var(--border-color); font-weight:700; background:rgba(99,102,241,0.03);">
+              <td colspan="2">CỘNG TỔNG CÁN CÂN</td>
+              <td class="text-right">${formatVND(sumOpenNo)}</td>
+              <td class="text-right">${formatVND(sumOpenCo)}</td>
+              <td class="text-right" style="color:var(--primary);">${formatVND(sumPerNo)}</td>
+              <td class="text-right" style="color:var(--primary);">${formatVND(sumPerCo)}</td>
+              <td class="text-right" style="color:#34d399;">${formatVND(sumCloseNo)}</td>
+              <td class="text-right" style="color:#34d399;">${formatVND(sumCloseCo)}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      container.innerHTML = tableHtml;
+
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+    }
+  }
+
+  /* ==========================================
+     TAB VIEW: REPORT - CASH LEDGER BOOK
+     ========================================== */
+  async function loadCashLedgerView() {
+    const fromStr = '2026-01-01';
+    const toStr = '2026-12-31';
+
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding: 24px; text-align: center;">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary);"></i>
+        <p>Đang tải danh sách tài khoản kế toán...</p>
+      </div>
+    `;
+
+    try {
+      const acctsResult = await apiCall('/api/v1/accounts');
+      const accounts = acctsResult.data;
+
+      const acctSelectOptions = accounts.map(a => `<option value="${a.tk}">${a.tk} — ${a.ten_tk}</option>`).join('');
+
+      tabContent.innerHTML = `
+        <div class="glass-card data-table-container">
+          <div class="search-container">
+            <div class="form-group" style="margin-bottom:0; width: 30%;">
+              <label style="font-size:12px; margin-bottom:4px;">Chọn tài khoản hạch toán</label>
+              <select id="ledger-account" style="width:100%; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+                <option value="1111" selected>1111 — Tiền Việt Nam (Quỹ TM)</option>
+                <option value="1121">1121 — Tiền gửi Ngân hàng VNĐ</option>
+                ${acctSelectOptions}
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
+              <input type="date" id="ledger-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
+              <input type="date" id="ledger-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+            </div>
+            <button id="btn-ledger-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Xem sổ chi tiết</button>
+          </div>
+          <div id="ledger-report-content">
+            <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Vui lòng cấu hình tài khoản và thời gian để tải sổ</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-ledger-query').addEventListener('click', queryAccountLedger);
+
+    } catch (err) {
+      tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+    }
+  }
+
+  async function queryAccountLedger() {
+    const fromDate = document.getElementById('ledger-from-date').value;
+    const toDate = document.getElementById('ledger-to-date').value;
+    const account = document.getElementById('ledger-account').value;
+    const container = document.getElementById('ledger-report-content');
+
+    container.innerHTML = `
+      <div style="text-align: center; padding: 40px;">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+        <p>Đang truy xuất dữ liệu sổ chi tiết tài khoản...</p>
+      </div>
+    `;
+
+    try {
+      const result = await apiCall(`/api/v1/reports/account-ledger?fromDate=${fromDate}&toDate=${toDate}&account=${account}`);
+      const data = result.data;
+
+      const loai = data.loai_tk || '1';
+      const natureText = loai === '1' ? 'Dư Nợ' : 'Dư Có';
+
+      let rows = `
+        <tr style="font-weight:600; background:rgba(255,255,255,0.01);">
+          <td colspan="5">SỐ DƯ ĐẦU KỲ</td>
+          <td></td>
+          <td></td>
+          <td class="text-right" style="color: var(--primary);">${formatVND(data.opening_balance)}</td>
+        </tr>
+      `;
+
+      let sumNo = 0;
+      let sumCo = 0;
+
+      if (data.items && data.items.length > 0) {
+        data.items.forEach(item => {
+          const itemDate = new Date(item.ngay_ct).toLocaleDateString('vi-VN');
+          sumNo += item.ps_no;
+          sumCo += item.ps_co;
+
+          rows += `
+            <tr style="cursor: pointer;" class="ledger-tx-row" data-id="${item.stt_rec}" data-type="${item.ma_ct}">
+              <td>${itemDate}</td>
+              <td><strong>${item.so_ct}</strong></td>
+              <td><span class="voucher-badge ${getVoucherBadgeClass(item.ma_ct)}">${item.ma_ct}</span></td>
+              <td><code>${item.tk_du}</code></td>
+              <td>${item.dien_giai || '-'}</td>
+              <td class="text-right">${item.ps_no > 0 ? formatVND(item.ps_no) : '-'}</td>
+              <td class="text-right">${item.ps_co > 0 ? formatVND(item.ps_co) : '-'}</td>
+              <td class="text-right" style="font-weight: 500;">${formatVND(item.balance)}</td>
+            </tr>
+          `;
+        });
+      } else {
+        rows += `<tr><td colspan="8" style="text-align: center;" class="text-muted">Không phát sinh giao dịch trong kỳ</td></tr>`;
+      }
+
+      rows += `
+        <tr style="border-top: 2px solid var(--border-color); font-weight:700; background:rgba(255,255,255,0.02);">
+          <td colspan="5">TỔNG PHÁT SINH LŨY KẾ</td>
+          <td class="text-right">${formatVND(sumNo)}</td>
+          <td class="text-right">${formatVND(sumCo)}</td>
+          <td></td>
+        </tr>
+        <tr style="font-weight:700; background:rgba(52, 211, 153, 0.03);">
+          <td colspan="5">SỐ DƯ CUỐI KỲ (${natureText})</td>
+          <td></td>
+          <td></td>
+          <td class="text-right" style="color: #34d399; font-size:15px;">${formatVND(data.closing_balance)}</td>
+        </tr>
+      `;
+
+      const ledgerHtml = `
+        <div style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:20px;">
+          <h3 style="font-family:var(--font-display); font-size:16px; margin-bottom:12px;">Sổ chi tiết tài khoản: <span style="color:var(--primary);">${data.account} — ${data.account_name}</span></h3>
+          <table class="data-table" style="font-size: 13px;">
+            <thead>
+              <tr>
+                <th style="width: 10%;">Ngày CT</th>
+                <th style="width: 12%;">Số CT</th>
+                <th style="width: 8%;">Loại</th>
+                <th style="width: 10%;">TK đối ứng</th>
+                <th style="width: 30%;">Diễn giải lý do</th>
+                <th style="width: 10%; text-align: right;">Phát sinh Nợ</th>
+                <th style="width: 10%; text-align: right;">Phát sinh Có</th>
+                <th style="width: 10%; text-align: right;">Số dư cuối</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      container.innerHTML = ledgerHtml;
+
+      // Bind click to open voucher detail
+      document.querySelectorAll('.ledger-tx-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const id = row.getAttribute('data-id');
+          const type = row.getAttribute('data-type');
+          viewVoucherDetails(type, id);
+        });
+      });
+
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+    }
+  }
+
+  /* ==========================================
+     TAB VIEW: REPORT - GENERAL JOURNAL
+     ========================================== */
+  function loadGeneralJournalView() {
+    const fromStr = '2026-07-01'; // shorter period for journal to prevent massive initial table load
+    const toStr = '2026-07-31';
+
+    tabContent.innerHTML = `
+      <div class="glass-card data-table-container">
+        <div class="search-container">
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
+            <input type="date" id="gj-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
+            <input type="date" id="gj-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          </div>
+          <button id="btn-gj-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Kết xuất nhật ký</button>
+        </div>
+        <div id="gj-report-content">
+          <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Nhấn nút Kết xuất để tải các dòng hạch toán kép trong kỳ</p>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-gj-query').addEventListener('click', queryGeneralJournal);
+  }
+
+  async function queryGeneralJournal() {
+    const fromDate = document.getElementById('gj-from-date').value;
+    const toDate = document.getElementById('gj-to-date').value;
+    const container = document.getElementById('gj-report-content');
+
+    container.innerHTML = `
+      <div style="text-align: center; padding: 40px;">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+        <p>Đang tải Sổ Nhật ký chung từ sổ cái trung tâm...</p>
+      </div>
+    `;
+
+    try {
+      const result = await apiCall(`/api/v1/reports/general-journal?fromDate=${fromDate}&toDate=${toDate}`);
+      const data = result.data;
+
+      let rows = '';
+      let sumNo = 0, sumCo = 0;
+
+      if (data && data.length > 0) {
+        data.forEach(r => {
+          const dateStr = new Date(r.ngay_ct).toLocaleDateString('vi-VN');
+          const noVal = parseFloat(r.ps_no || 0);
+          const coVal = parseFloat(r.ps_co || 0);
+          sumNo += noVal;
+          sumCo += coVal;
+
+          rows += `
+            <tr style="cursor:pointer;" class="gj-tx-row" data-id="${r.stt_rec.trim()}" data-type="${r.ma_ct.trim()}">
+              <td>${dateStr}</td>
+              <td><strong>${r.so_ct.trim()}</strong></td>
+              <td><span class="voucher-badge ${getVoucherBadgeClass(r.ma_ct)}">${r.ma_ct.trim()}</span></td>
+              <td>${r.dien_giai || '-'}</td>
+              <td><strong>${r.tk.trim()}</strong></td>
+              <td><code>${r.tk_du ? r.tk_du.trim() : ''}</code></td>
+              <td class="text-right" style="color: #34d399;">${noVal > 0 ? formatVND(noVal) : '-'}</td>
+              <td class="text-right" style="color: var(--primary);">${coVal > 0 ? formatVND(coVal) : '-'}</td>
+            </tr>
+          `;
+        });
+      } else {
+        rows = `<tr><td colspan="8" style="text-align: center;" class="text-muted">Không phát sinh giao dịch nào</td></tr>`;
+      }
+
+      const tableHtml = `
+        <table class="data-table" style="font-size: 12.5px; margin-top:20px;">
+          <thead>
+            <tr>
+              <th style="width: 10%;">Ngày CT</th>
+              <th style="width: 12%;">Số CT</th>
+              <th style="width: 8%;">Loại</th>
+              <th style="width: 30%;">Diễn giải lý do</th>
+              <th style="width: 8%;">Tài khoản</th>
+              <th style="width: 8%;">TK đối ứng</th>
+              <th style="width: 12%; text-align: right;">Nợ (VND)</th>
+              <th style="width: 12%; text-align: right;">Có (VND)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr style="border-top: 2px solid var(--border-color); font-weight:700; background:rgba(99,102,241,0.03);">
+              <td colspan="6">TỔNG CỘNG PHÁT SINH NHẬT KÝ CHUNG</td>
+              <td class="text-right">${formatVND(sumNo)}</td>
+              <td class="text-right">${formatVND(sumCo)}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+
+      container.innerHTML = tableHtml;
+
+      // Bind click to open voucher detail
+      document.querySelectorAll('.gj-tx-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const id = row.getAttribute('data-id');
+          const type = row.getAttribute('data-type');
+          viewVoucherDetails(type, id);
+        });
+      });
+
+    } catch (err) {
+      container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+    }
+  }
+
+  /* ==========================================
+     TAB VIEW: REPORT - AUDIT LOGS VIEWER
+     ========================================== */
+  async function loadAuditLogsView(searchQuery = '') {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding: 40px; text-align: center;">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 16px;"></i>
+        <p>Đang tải nhật ký kiểm toán hệ thống...</p>
+      </div>
+    `;
+
+    try {
+      let url = `/api/v1/reports/audit-logs?page=${currentPage}&limit=${itemsPerPage}`;
+      if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
+      
+      const result = await apiCall(url);
+      renderAuditLogsTable(result.data, searchQuery);
+    } catch (err) {
+      tabContent.innerHTML = `
+        <div class="alert alert-danger">
+          <strong>Lỗi tải dữ liệu:</strong> ${err.message}
+        </div>
+      `;
+    }
+  }
+
+  function renderAuditLogsTable(data, searchQuery) {
+    const { items, total, page, limit } = data;
+
+    let rows = '';
+    if (items && items.length > 0) {
+      items.forEach(log => {
+        const timeStr = new Date(log.created_at).toLocaleString('vi-VN');
+        
+        let actionBadge = '';
+        if (log.action === 'CREATE') actionBadge = '<span class="badge" style="background:rgba(16,185,129,0.15); color:#34d399;"><i class="fa-solid fa-circle-plus"></i> CREATE</span>';
+        else if (log.action === 'UPDATE') actionBadge = '<span class="badge" style="background:rgba(99,102,241,0.15); color:#a5b4fc;"><i class="fa-solid fa-pen-to-square"></i> UPDATE</span>';
+        else if (log.action === 'DELETE') actionBadge = '<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5;"><i class="fa-solid fa-trash-can"></i> DELETE</span>';
+        else if (log.action === 'POST') actionBadge = '<span class="badge" style="background:rgba(6,182,212,0.15); color:#67e8f9;"><i class="fa-solid fa-check-double"></i> POST</span>';
+        else if (log.action === 'UNPOST') actionBadge = '<span class="badge" style="background:rgba(245,158,11,0.15); color:#fde047;"><i class="fa-solid fa-reply"></i> UNPOST</span>';
+        else actionBadge = `<span class="badge">${log.action}</span>`;
+
+        rows += `
+          <tr>
+            <td>${timeStr}</td>
+            <td><strong>${log.user_id}</strong></td>
+            <td>${actionBadge}</td>
+            <td><code>${log.table_name}</code></td>
+            <td><code>${log.record_id}</code></td>
+            <td><code>${log.ip_address || '-'}</code></td>
+            <td>
+              <button class="btn-action btn-view-audit" data-idx="${items.indexOf(log)}"><i class="fa-solid fa-code"></i> Xem chi tiết thay đổi</button>
+            </td>
+          </tr>
+        `;
+      });
+    } else {
+      rows = `<tr><td colspan="7" style="text-align: center;" class="text-muted">Không có bản ghi nhật ký nào</td></tr>`;
+    }
+
+    tabContent.innerHTML = `
+      <div class="glass-card data-table-container">
+        <div class="search-container">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="audit-search" placeholder="Tìm theo người thực hiện, hành động hoặc bảng..." value="${searchQuery}">
+          </div>
+          <button id="btn-audit-search" class="btn btn-primary"><i class="fa-solid fa-search"></i> Lọc</button>
+        </div>
+        <table class="data-table" style="font-size: 13px;">
+          <thead>
+            <tr>
+              <th style="width: 18%;">Thời gian</th>
+              <th style="width: 12%;">Người dùng</th>
+              <th style="width: 12%;">Hành động</th>
+              <th style="width: 12%;">Bảng vật lý</th>
+              <th style="width: 15%;">Khóa bản ghi</th>
+              <th style="width: 15%;">IP Address</th>
+              <th style="width: 16%;">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div class="pagination-footer">
+          <div>Hiển thị ${items.length}/${total} bản ghi (Trang ${page}/${Math.ceil(total/limit) || 1})</div>
+          <div class="pagination-controls">
+            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled style="opacity: 0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
+            <button id="btn-next-page" class="btn-action" ${page >= Math.ceil(total/limit) ? 'disabled style="opacity: 0.5;"' : ''}>Sau <i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const searchInput = document.getElementById('audit-search');
+    const searchBtn = document.getElementById('btn-audit-search');
+    const prevPageBtn = document.getElementById('btn-prev-page');
+    const nextPageBtn = document.getElementById('btn-next-page');
+
+    const triggerSearch = () => {
+      currentPage = 1;
+      loadAuditLogsView(searchInput.value.trim());
+    };
+
+    searchBtn.addEventListener('click', triggerSearch);
+    searchInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') triggerSearch();
+    });
+
+    prevPageBtn.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        loadAuditLogsView(searchInput.value.trim());
+      }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+      if (currentPage < Math.ceil(total/limit)) {
+        currentPage++;
+        loadAuditLogsView(searchInput.value.trim());
+      }
+    });
+
+    // Bind click to view JSON details
+    document.querySelectorAll('.btn-view-audit').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-idx'));
+        const log = items[idx];
+        viewAuditJsonDetails(log);
+      });
+    });
+  }
+
+  // Display JSON diffs in modal popup
+  function viewAuditJsonDetails(log) {
+    const timeStr = new Date(log.created_at).toLocaleString('vi-VN');
+    
+    let oldValHtml = '<p class="text-muted">Không có dữ liệu gốc (Tạo mới)</p>';
+    let newValHtml = '<p class="text-muted">Không có dữ liệu thay đổi (Xóa)</p>';
+
+    if (log.old_values) {
+      try {
+        const parsed = JSON.parse(log.old_values);
+        oldValHtml = `<pre style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:var(--radius-sm); color:#f87171; overflow-x:auto; font-size:12px;">${JSON.stringify(parsed, null, 2)}</pre>`;
+      } catch (err) {
+        oldValHtml = `<pre>${log.old_values}</pre>`;
+      }
+    }
+
+    if (log.new_values) {
+      try {
+        const parsed = JSON.parse(log.new_values);
+        newValHtml = `<pre style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:var(--radius-sm); color:#34d399; overflow-x:auto; font-size:12px;">${JSON.stringify(parsed, null, 2)}</pre>`;
+      } catch (err) {
+        newValHtml = `<pre>${log.new_values}</pre>`;
+      }
+    }
+
+    const content = `
+      <div style="font-size:14px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; font-weight:500;">
+          <div>Người thực hiện: <span style="color:var(--primary);">${log.user_id}</span></div>
+          <div>Thời gian: <span>${timeStr}</span></div>
+          <div>Hành động: <span style="text-transform:uppercase;">${log.action}</span></div>
+          <div>Khóa khóa (Record ID): <code>${log.record_id}</code></div>
+          <div>Bảng tác động: <code>${log.table_name}</code></div>
+          <div>Địa chỉ IP: <code>${log.ip_address || '-'}</code></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;">
+          <div>
+            <h5 style="font-weight:600; margin-bottom:8px; color:#fca5a5;"><i class="fa-solid fa-eraser"></i> Giá trị gốc trước sửa (Old Values)</h5>
+            ${oldValHtml}
+          </div>
+          <div>
+            <h5 style="font-weight:600; margin-bottom:8px; color:#6ee7b7;"><i class="fa-solid fa-circle-check"></i> Giá trị mới được lưu (New Values)</h5>
+            ${newValHtml}
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
+          <button class="btn btn-action" onclick="document.getElementById('modal-container').classList.add('hidden')">Đóng cửa sổ</button>
+        </div>
+      </div>
+    `;
+
+    openModal(`Nhật Ký Chi Tiết #${log.id.substring(0,8)}`, content);
   }
 
   // Helpers for voucher list UI

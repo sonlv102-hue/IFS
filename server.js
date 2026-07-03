@@ -20,6 +20,12 @@ import {
   postVoucher,
   unpostVoucher
 } from './src/controllers/voucherController.js';
+import {
+  getTrialBalance,
+  getAccountLedger,
+  getGeneralJournal,
+  getAuditLogs
+} from './src/controllers/reportController.js';
 
 dotenv.config();
 
@@ -66,6 +72,15 @@ app.put('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermissio
 app.delete('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('delete'), deleteVoucher);
 app.post('/api/v1/vouchers/:type/:id/post', authenticateToken, requireVoucherPermission('approve'), postVoucher);
 app.post('/api/v1/vouchers/:type/:id/unpost', authenticateToken, requireVoucherPermission('cancel'), unpostVoucher);
+
+// Financial Reports APIs (Protected)
+app.get('/api/v1/reports/trial-balance', authenticateToken, requirePermission('reports.view'), getTrialBalance);
+app.get('/api/v1/reports/account-ledger', authenticateToken, requirePermission('reports.view'), getAccountLedger);
+app.get('/api/v1/reports/general-journal', authenticateToken, requirePermission('reports.view'), getGeneralJournal);
+
+// Audit System logs (Protected - Admin only)
+app.get('/api/v1/reports/audit-logs', authenticateToken, requirePermission('admin.view'), getAuditLogs);
+
 
 
 // Health Check API
