@@ -252,6 +252,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Helper to format currency VND
+  function formatVND(amount) {
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+  }
+
+  // Helper to get tab readable title
+  function getTabTitle(tabId) {
+    switch (tabId) {
+      case 'accounts': return 'Tài khoản Kế toán';
+      case 'partners': return 'Danh mục Khách hàng & Đối tác';
+      case 'jv': return 'Phiếu Kế toán (PK1)';
+      case 'cash': return 'Quản lý Thu Chi Tiền Mặt';
+      case 'bank': return 'Quản lý Thu Chi Ngân Hàng';
+      default: return 'Chức năng';
+    }
+  }
+
   // API Call helper
   async function apiCall(url, options = {}) {
     const defaultHeaders = { 'Authorization': `Bearer ${token}` };
