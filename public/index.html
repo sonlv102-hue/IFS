@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniERP — Quản lý Tài chính Kế toán</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Background Gradient Orbs for Glassmorphism Effect -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- Main Container -->
+  <div id="app-container" class="app-layout logged-out">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="glass-card login-card">
+      <div class="login-header">
+        <div class="logo">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>MiniERP</span>
+        </div>
+        <h2>Đăng Nhập Hệ Thống</h2>
+        <p>Vui lòng đăng nhập tài khoản kế toán của bạn</p>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username"><i class="fa-solid fa-user"></i> Tên đăng nhập</label>
+          <input type="text" id="username" placeholder="Nhập tên đăng nhập (ví dụ: admin, kttruong)" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="password"><i class="fa-solid fa-key"></i> Mật khẩu</label>
+          <input type="password" id="password" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+        </div>
+        <div id="login-error" class="alert alert-danger hidden"></div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <span>Đăng Nhập</span>
+          <i class="fa-solid fa-arrow-right-to-bracket"></i>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p><i class="fa-solid fa-shield-halved"></i> Hệ thống kiểm soát bảo mật nội bộ</p>
+      </div>
+    </div>
+
+    <!-- MAIN APP SCREEN (SIDEBAR + CONTENT AREA) -->
+    <aside id="app-sidebar" class="sidebar hidden">
+      <div class="sidebar-header">
+        <div class="logo">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>MiniERP</span>
+        </div>
+        <span class="badge badge-dev">DEV</span>
+      </div>
+
+      <div class="user-profile-widget">
+        <div class="user-avatar">
+          <i class="fa-solid fa-user-tie"></i>
+        </div>
+        <div class="user-info">
+          <h4 id="user-display-name">Người dùng</h4>
+          <span id="user-role-name" class="role-badge">Kế toán viên</span>
+        </div>
+      </div>
+
+      <!-- DYNAMIC MENU NAVIGATION -->
+      <nav class="sidebar-nav">
+        <ul id="sidebar-menu">
+          <!-- Rendered dynamically by JS based on user permissions -->
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-logout" class="btn-logout-link">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          <span>Đăng xuất</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENT DISPLAY AREA -->
+    <main id="app-content" class="main-content hidden">
+      <header class="content-header">
+        <div class="header-left">
+          <h1 id="page-title">Trang Tổng Quan</h1>
+          <p id="page-subtitle">Xem báo cáo tổng hợp và số liệu tài chính hiện tại</p>
+        </div>
+        <div class="header-right">
+          <div class="date-badge">
+            <i class="fa-regular fa-calendar"></i>
+            <span id="current-date">03/07/2026</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ACTIVE TAB CONTENT CONTAINER -->
+      <div id="tab-content" class="tab-viewport">
+        <!-- Dashboard Content will load here -->
+      </div>
+    </main>
+
+  </div>
+
+  <!-- App Logic File -->
+  <script src="app.js"></script>
+</body>
+</html>

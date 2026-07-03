@@ -18,3 +18,6 @@
 *.ldf
 secrets/
 .claude_backup_*/
+
+# Dependency directories
+node_modules/
