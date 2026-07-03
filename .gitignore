@@ -1,0 +1,20 @@
+# Environment variables
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+.env.*
+!.env.example
+
+# Local Claude settings
+.claude/settings.local.json
+
+# Database backups, logs and dumps
+*.bak
+*.bacpac
+*.dump
+*.mdf
+*.ldf
+secrets/
+.claude_backup_*/
