@@ -61,3 +61,44 @@ export function requirePermission(permissionCode) {
     next();
   };
 }
+
+export function requireVoucherPermission(action) {
+  return (req, res, next) => {
+    const { type } = req.params;
+    if (!req.user || !req.user.permissions) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện hành động này.' }
+      });
+    }
+
+    const permissions = req.user.permissions;
+    let requiredPerm = '';
+    
+    if (type === 'PK1') {
+      if (action === 'view') requiredPerm = 'jv.view';
+      else if (action === 'write') requiredPerm = 'jv.create';
+      else if (action === 'delete') requiredPerm = 'jv.delete';
+      else if (action === 'approve') requiredPerm = 'jv.approve';
+      else if (action === 'cancel') requiredPerm = 'jv.cancel';
+    } else if (type === 'PC1' || type === 'PT1') {
+      if (action === 'view') requiredPerm = 'cash.view';
+      else requiredPerm = 'cash.create';
+    } else if (type === 'BC1' || type === 'BN1') {
+      if (action === 'view') requiredPerm = 'bank.view';
+      else requiredPerm = 'bank.create';
+    }
+
+    if (requiredPerm && !permissions.includes(requiredPerm)) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: `Không có quyền truy cập: Yêu cầu quyền '${requiredPerm}'.`
+        }
+      });
+    }
+    
+    next();
+  };
+}

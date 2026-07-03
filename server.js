@@ -7,7 +7,19 @@ import { fileURLToPath } from 'url';
 // Import Controllers and Middlewares
 import { login } from './src/controllers/authController.js';
 import { getFinancialMetrics } from './src/controllers/dashboardController.js';
-import { authenticateToken, requirePermission } from './src/middlewares/authMiddleware.js';
+import { authenticateToken, requirePermission, requireVoucherPermission } from './src/middlewares/authMiddleware.js';
+import { getAccounts, getAccountByTk } from './src/controllers/accountController.js';
+import { getPartners, getPartnerByMa, createPartner } from './src/controllers/partnerController.js';
+import { getSerials } from './src/controllers/serialController.js';
+import {
+  getVouchers,
+  getVoucherById,
+  createVoucher,
+  updateVoucher,
+  deleteVoucher,
+  postVoucher,
+  unpostVoucher
+} from './src/controllers/voucherController.js';
 
 dotenv.config();
 
@@ -33,6 +45,28 @@ app.get('/api/v1/dashboard/metrics',
   requirePermission('dashboard.view'), 
   getFinancialMetrics
 );
+
+// Accounts APIs (Protected)
+app.get('/api/v1/accounts', authenticateToken, requirePermission('accounts.view'), getAccounts);
+app.get('/api/v1/accounts/:tk', authenticateToken, requirePermission('accounts.view'), getAccountByTk);
+
+// Partners APIs (Protected)
+app.get('/api/v1/partners', authenticateToken, requirePermission('partners.view'), getPartners);
+app.get('/api/v1/partners/:ma', authenticateToken, requirePermission('partners.view'), getPartnerByMa);
+app.post('/api/v1/partners', authenticateToken, requirePermission('partners.create'), createPartner);
+
+// Serials APIs (Protected)
+app.get('/api/v1/serials', authenticateToken, getSerials);
+
+// Vouchers APIs (Protected)
+app.get('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('view'), getVouchers);
+app.get('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('view'), getVoucherById);
+app.post('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('write'), createVoucher);
+app.put('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('write'), updateVoucher);
+app.delete('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('delete'), deleteVoucher);
+app.post('/api/v1/vouchers/:type/:id/post', authenticateToken, requireVoucherPermission('approve'), postVoucher);
+app.post('/api/v1/vouchers/:type/:id/unpost', authenticateToken, requireVoucherPermission('cancel'), unpostVoucher);
+
 
 // Health Check API
 app.get('/api/v1/health', (req, res) => {
