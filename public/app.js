@@ -207,8 +207,8 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'bank', label: 'Ngân hàng', icon: 'fa-solid fa-building-columns',
       permission: 'bank.view',
       children: [
-        { id: 'bank-credit',        label: 'Báo Nợ',                           icon: 'fa-solid fa-arrow-down',       permission: 'bank.view', tabTarget: 'bank', voucherType: 'BC1' },
-        { id: 'bank-debit',         label: 'Báo Có / UNC',                     icon: 'fa-solid fa-arrow-up',         permission: 'bank.view', tabTarget: 'bank', voucherType: 'BN1' },
+        { id: 'bank-credit',        label: 'Báo Có',                           icon: 'fa-solid fa-arrow-down',       permission: 'bank.view', tabTarget: 'bank', voucherType: 'BC1' },
+        { id: 'bank-debit',         label: 'Báo Nợ',                           icon: 'fa-solid fa-arrow-up',         permission: 'bank.view', tabTarget: 'bank', voucherType: 'BN1' },
         { id: 'bank-transfer-order',label: 'Ủy nhiệm chi',                     icon: 'fa-solid fa-file-invoice',     permission: 'bank.view' },
         { id: 'bank-deposit-slip',  label: 'Giấy nộp tiền',                    icon: 'fa-solid fa-money-bill-transfer', permission: 'bank.view' },
         { id: 'bank-internal-transfer', label: 'Chuyển tiền nội bộ',           icon: 'fa-solid fa-arrows-left-right',permission: 'bank.view' },
@@ -512,6 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
       id: 'settings', label: 'Thiết lập kế toán', icon: 'fa-solid fa-gear',
       permission: 'admin.view',
       children: [
+        { id: 'setup-company',      label: 'Thiết lập doanh nghiệp',            icon: 'fa-solid fa-building',         permission: 'admin.view' },
         { id: 'setup-fiscal-year',  label: 'Năm tài chính',                     icon: 'fa-solid fa-calendar',         permission: 'admin.view' },
         { id: 'setup-period',       label: 'Kỳ kế toán',                        icon: 'fa-solid fa-calendar-days',   permission: 'admin.view', tabTarget: 'setup-period' },
         { id: 'setup-coa',          label: 'Hệ thống tài khoản',                icon: 'fa-solid fa-list-ol',          permission: 'accounts.view', tabTarget: 'accounts' },
@@ -532,6 +533,49 @@ document.addEventListener('DOMContentLoaded', () => {
       ]
     },
   ];
+
+  // =====================================================
+  //  FEATURE REGISTRY — nguồn trạng thái chức năng tập trung
+  //  status: 'done' | 'partial' | 'todo' | 'broken' | 'disabled'
+  //  Menu đọc trạng thái từ đây; khi một view được nghiệm thu,
+  //  chỉ cần thêm/đổi entry — badge tự cập nhật, không sửa từng menu.
+  //  Key = tabTarget (nếu có) hoặc id của menu item.
+  // =====================================================
+  const FEATURE_REGISTRY = {
+    // Các view đã triển khai và nghiệm thu (có nhánh xử lý trong navigateTo)
+    'dashboard':        'done',
+    'accounting-flow':  'done',
+    'reconcile-close':  'done',
+    'accounts':         'done',
+    'partners':         'done',
+    'jv':               'done',
+    'cash':             'done',
+    'bank':             'done',
+    'trial-balance':    'done',
+    'cash-ledger':      'done',
+    'general-journal':  'done',
+    'tt200':            'done',
+    'fa':               'done',
+    'ccdc':             'done',
+    'payroll':          'done',
+    'insurance':        'done',
+    'users':            'done',
+    'audit-logs':       'done',
+    'setup-currency':   'done',
+    'fx-revalue':       'done',
+    'closing-entries':  'done',
+    'setup-period':     'done',
+    'setup-company':    'done',
+  };
+
+  // Trạng thái của một menu item: ưu tiên tabTarget, sau đó id
+  function getFeatureStatus(key) {
+    return FEATURE_REGISTRY[key] || 'todo';
+  }
+  function isFeatureUsable(item) {
+    const status = getFeatureStatus(item.tabTarget || item.id);
+    return status === 'done' || status === 'partial';
+  }
 
   // =====================================================
   //  MENU MANAGER — accordion, search, pin, persist
@@ -728,11 +772,14 @@ document.addEventListener('DOMContentLoaded', () => {
     buildLeafItem(item, isSubSub = false) {
       const isActive = (item.tabTarget || item.id) === activeTab;
       const tabTarget = item.tabTarget || item.id;
-      const isReal = item.tabTarget || [
-        'dashboard','jv','cash','bank','accounts','partners',
-        'trial-balance','cash-ledger','general-journal','tt200',
-        'users','audit-logs'
-      ].includes(item.id);
+      // Trạng thái đọc từ FEATURE_REGISTRY — không hard-code danh sách view
+      const status = getFeatureStatus(tabTarget);
+      const statusBadge = {
+        partial:  '<span class="menu-item-coming">Đang hoàn thiện</span>',
+        todo:     '<span class="menu-item-coming">Sắp có</span>',
+        broken:   '<span class="menu-item-coming">Tạm khóa</span>',
+        disabled: '<span class="menu-item-coming">Tạm khóa</span>',
+      }[status] || '';
 
       const li = document.createElement('li');
       const div = document.createElement('div');
@@ -741,11 +788,11 @@ document.addEventListener('DOMContentLoaded', () => {
       div.innerHTML = `
         <i class="${item.icon}"></i>
         <span>${item.label}</span>
-        ${!isReal ? '<span class="menu-item-coming">Sắp có</span>' : ''}
+        ${statusBadge}
       `;
 
       div.addEventListener('click', () => {
-        this.setActive(tabTarget, item.label);
+        this.setActive(tabTarget, item.label, item.voucherType);
         // Close mobile sidebar
         sidebar.classList.remove('mobile-open');
         const overlay = document.getElementById('sidebar-overlay');
@@ -755,20 +802,20 @@ document.addEventListener('DOMContentLoaded', () => {
       // Right-click to pin
       div.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        this.togglePin({ id: item.id, label: item.label, icon: item.icon, tabTarget });
+        this.togglePin({ id: item.id, label: item.label, icon: item.icon, tabTarget, voucherType: item.voucherType });
       });
 
       li.appendChild(div);
       return li;
     },
 
-    setActive(tabId, label) {
+    setActive(tabId, label, voucherType) {
       activeTab = tabId;
       // Update active class in menu
       document.querySelectorAll('.menu-item').forEach(el => {
         el.classList.toggle('active', el.dataset.tabId === tabId);
       });
-      navigateTo(tabId, label);
+      navigateTo(tabId, label, voucherType);
     },
 
     renderPinned() {
@@ -791,7 +838,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <i class="fa-solid fa-xmark pin-remove" title="Bỏ ghim"></i>
           </div>
         `;
-        li.querySelector('.pinned-item').addEventListener('click', () => this.setActive(p.tabTarget, p.label));
+        li.querySelector('.pinned-item').addEventListener('click', () => this.setActive(p.tabTarget, p.label, p.voucherType));
         li.querySelector('.pin-remove').addEventListener('click', (e) => {
           e.stopPropagation();
           this.togglePin(p);
@@ -815,7 +862,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Navigate to a specific Tab View
-  function navigateTo(tabId, label) {
+  function navigateTo(tabId, label, voucherType) {
     activeTab = tabId;
     currentPage = 1;
 
@@ -823,6 +870,10 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Trang Tổng Quan';
       pageSubtitle.innerText = 'Xem báo cáo tổng hợp và số liệu tài chính hiện tại';
       loadDashboardView();
+    } else if (tabId === 'accounting-flow') {
+      pageTitle.innerText = 'Luồng Kế Toán Thực Tế';
+      pageSubtitle.innerText = 'Quy trình vận hành: phát sinh chứng từ, hạch toán, đối chiếu và báo cáo';
+      loadAccountingFlowView();
     } else if (tabId === 'reconcile-close') {
       pageTitle.innerText = 'Đối Chiếu & Khóa Sổ';
       pageSubtitle.innerText = 'Theo dõi bút toán phát sinh, kiểm tra số dư và chuẩn bị kỳ kế toán trước khi khóa sổ';
@@ -836,8 +887,11 @@ document.addEventListener('DOMContentLoaded', () => {
       pageSubtitle.innerText = 'Khách hàng, nhà cung cấp, và nhân viên nội bộ';
       loadPartnersView();
     } else if (['jv', 'cash', 'bank'].includes(tabId)) {
-      const type = tabId === 'jv' ? 'PK1' : tabId === 'cash' ? 'PC1' : 'BN1';
-      pageTitle.innerText = getTabTitle(tabId);
+      // Loại chứng từ hợp lệ theo tab — voucherType từ menu quyết định danh sách mở ra
+      const validTypes = { jv: ['PK1'], cash: ['PT1', 'PC1'], bank: ['BC1', 'BN1'] };
+      const defaults   = { jv: 'PK1', cash: 'PC1', bank: 'BN1' };
+      const type = validTypes[tabId].includes(voucherType) ? voucherType : defaults[tabId];
+      pageTitle.innerText = getTypeName(type);
       pageSubtitle.innerText = `Quản trị chứng từ phân hệ ${getTabTitle(tabId).toLowerCase()}`;
       loadVouchersView(type);
     } else if (tabId === 'trial-balance') {
@@ -892,22 +946,33 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Kết chuyển cuối kỳ';
       pageSubtitle.innerText = 'Kết chuyển doanh thu, chi phí, lãi lỗ cuối kỳ kế toán — ghi sổ tự động';
       loadClosingEntriesView();
+    } else if (tabId === 'setup-company') {
+      pageTitle.innerText = 'Thiết lập doanh nghiệp';
+      pageSubtitle.innerText = 'Thông tin công ty, người đại diện, tài khoản ngân hàng — dùng cho đầu trang và chữ ký báo cáo TT99';
+      loadCompanySettingsView();
     } else if (tabId === 'setup-period') {
       pageTitle.innerText = 'Quản lý kỳ kế toán';
       pageSubtitle.innerText = 'Khóa sổ và mở lại kỳ kế toán — kiểm soát chứng từ theo kỳ';
       loadPeriodView();
     } else {
-      // Coming soon — placeholder for unimplemented screens
+      // Placeholder — trạng thái đọc từ FEATURE_REGISTRY, không hard-code nhãn
       const displayLabel = label || tabId;
+      const status = getFeatureStatus(tabId);
+      const statusMeta = {
+        partial: { badge: 'Đang hoàn thiện', icon: 'fa-solid fa-person-digging',
+                   text: 'Chức năng đã có một phần (API hoặc dữ liệu). Giao diện đang được hoàn thiện — chưa đưa vào sử dụng chính thức.' },
+        todo:    { badge: 'Trong backlog',   icon: 'fa-solid fa-code-branch',
+                   text: 'Chức năng chưa được triển khai. Đã ghi nhận vào backlog phát triển với phạm vi và tiêu chí nghiệm thu cụ thể (docs/project-audit/07-implementation-plan.md).' },
+      };
+      const meta = statusMeta[status] || statusMeta.todo;
       pageTitle.innerText = displayLabel;
-      pageSubtitle.innerText = 'Chức năng đang trong lộ trình phát triển';
+      pageSubtitle.innerText = status === 'partial' ? 'Chức năng đang hoàn thiện' : 'Chức năng chưa triển khai — đã vào backlog';
       tabContent.innerHTML = `
         <div class="coming-soon-card">
-          <i class="fa-solid fa-code-branch"></i>
+          <i class="${meta.icon}"></i>
           <h3>${displayLabel}</h3>
-          <p>Chức năng này đang được xây dựng trong lộ trình phát triển Phase 2 / Phase 3 của MiniERP.</p>
-          <p style="font-size:12px; color: var(--text-muted); margin-top: 4px;">Kiến trúc và API đã được thiết kế. Giao diện sẽ được triển khai theo thứ tự ưu tiên nghiệp vụ.</p>
-          <span class="phase-badge"><i class="fa-solid fa-rocket" style="margin-right:4px;"></i>Sắp ra mắt</span>
+          <p>${meta.text}</p>
+          <span class="phase-badge">${meta.badge}</span>
         </div>
       `;
     }
@@ -2576,7 +2641,18 @@ document.addEventListener('DOMContentLoaded', () => {
         </table>
       `;
 
-      container.innerHTML = tableHtml;
+      container.innerHTML = tableHtml + `
+        <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+          <button id="btn-export-tb-excel" class="btn btn-primary" style="padding:6px 16px;font-size:12px;gap:6px;">
+            <i class="fa-solid fa-file-excel"></i> Xuất Excel
+          </button>
+        </div>`;
+      document.getElementById('btn-export-tb-excel')?.addEventListener('click', () => {
+        const token = localStorage.getItem('minierp_token');
+        const branchQ = branch ? `&branch=${encodeURIComponent(branch)}` : '';
+        window.open(`/api/v1/export/tb?fromDate=${fromDate}&toDate=${toDate}${branchQ}&token=${encodeURIComponent(token)}`, '_blank');
+      });
+
 
     } catch (err) {
       container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
@@ -3086,7 +3162,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         container.innerHTML = `
           <div style="margin-top:16px;">
-            <h3 style="font-family:var(--font-display); font-size:16px; text-align:center;">${template_name.toUpperCase()}</h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <h3 style="font-family:var(--font-display); font-size:16px; margin:0;">${template_name.toUpperCase()}</h3>
+              <button id="btn-export-fs-excel" class="btn btn-primary" style="padding:6px 16px;font-size:12px;gap:6px;">
+                <i class="fa-solid fa-file-excel"></i> Xuất Excel
+              </button>
+            </div>
             <p class="text-muted" style="text-align:center; font-size:12px;">
               <span class="voucher-badge badge-pk1">${framework.code}</span>
               <span class="voucher-badge" style="background:rgba(99,102,241,0.12); color:#a5b4fc;">${periodBadge}</span>
@@ -3106,6 +3187,18 @@ document.addEventListener('DOMContentLoaded', () => {
             ${warnHtml}
           </div>
         `;
+
+        // Wire export button
+        const exportBtn = document.getElementById('btn-export-fs-excel');
+        if (exportBtn) {
+          exportBtn.addEventListener('click', () => {
+            const qs = type === 'B01'
+              ? `report=${type}&date=${toDate}&period_type=${periodType}${branchParam}`
+              : `report=${type}&fromDate=${fromDate}&toDate=${toDate}&period_type=${periodType}${branchParam}`;
+            const token = localStorage.getItem('minierp_token');
+            window.open(`/api/v1/export/fs?${qs}&token=${encodeURIComponent(token)}`, '_blank');
+          });
+        }
       } catch (err) {
         container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
       }
@@ -5442,4 +5535,346 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  COMPANY SETTINGS — Thiết lập doanh nghiệp
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  async function loadCompanySettingsView() {
+    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tải thiết lập...</p></div>';
+
+    try {
+      const res = await apiCall('/api/v1/company/settings');
+      const { groups } = res.data;
+
+      const groupLabels = {
+        general:    { icon: 'fa-building',         title: 'Thông tin chung',           desc: 'Tên công ty, địa chỉ, mã số thuế — hiển thị trên đầu trang báo cáo TT99' },
+        officers:   { icon: 'fa-user-tie',          title: 'Người ký báo cáo',          desc: 'Tên người ký — hiển thị ở khối chữ ký cuối báo cáo tài chính' },
+        banking:    { icon: 'fa-building-columns',  title: 'Thông tin ngân hàng',        desc: 'Tài khoản ngân hàng chính — in trên chứng từ thanh toán' },
+        accounting: { icon: 'fa-calculator',        title: 'Phương pháp kế toán',        desc: 'Cấu hình năm tài chính và phương pháp tính thuế' },
+      };
+
+      let formHtml = '';
+      for (const [groupKey, items] of Object.entries(groups)) {
+        const meta = groupLabels[groupKey] || { icon: 'fa-cog', title: groupKey, desc: '' };
+
+        const fieldsHtml = items.map(item => {
+          const inputId = `cs-${item.key}`;
+          return `
+            <div style="display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+              <label for="${inputId}" style="font-size:13px;color:var(--text-secondary);font-weight:500;">${item.label}</label>
+              <input id="${inputId}" type="text" class="cs-input" data-key="${item.key}"
+                     value="${(item.value || '').replace(/"/g, '&quot;')}"
+                     style="width:100%;padding:9px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);
+                            color:var(--text-main);border-radius:var(--radius-sm);font-size:13px;outline:none;
+                            transition:border-color 0.2s,box-shadow 0.2s;"
+                     onfocus="this.style.borderColor='var(--primary)';this.style.boxShadow='0 0 0 2px rgba(99,102,241,0.15)'"
+                     onblur="this.style.borderColor='var(--border-color)';this.style.boxShadow='none'"
+              />
+            </div>`;
+        }).join('');
+
+        formHtml += `
+          <div class="glass-card" style="padding:24px;margin-bottom:20px;">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+              <div style="width:40px;height:40px;border-radius:var(--radius-sm);background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.15));
+                          display:flex;align-items:center;justify-content:center;">
+                <i class="fa-solid ${meta.icon}" style="color:var(--primary);font-size:16px;"></i>
+              </div>
+              <div>
+                <h4 style="margin:0;font-family:var(--font-display);font-size:15px;font-weight:600;">${meta.title}</h4>
+                <p style="margin:0;font-size:11px;color:var(--text-muted);">${meta.desc}</p>
+              </div>
+            </div>
+            ${fieldsHtml}
+          </div>`;
+      }
+
+      tabContent.innerHTML = `
+        <form id="company-settings-form" autocomplete="off">
+          ${formHtml}
+          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:8px;">
+            <button type="button" id="cs-reset-btn" class="btn" style="background:rgba(255,255,255,0.06);border:1px solid var(--border-color);color:var(--text-secondary);">
+              <i class="fa-solid fa-rotate-left"></i> Đặt lại
+            </button>
+            <button type="submit" id="cs-save-btn" class="btn btn-primary" style="padding:10px 32px;font-size:14px;font-weight:600;">
+              <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi
+            </button>
+          </div>
+        </form>
+        <div style="margin-top:16px;padding:12px 16px;background:rgba(99,102,241,0.06);border-radius:var(--radius-sm);border:1px solid rgba(99,102,241,0.15);">
+          <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i>
+          <span style="font-size:12px;color:var(--text-muted);">
+            Thông tin này sẽ tự động hiển thị trên <strong>đầu trang</strong> (Đơn vị, Địa chỉ, MST) và
+            <strong>chữ ký cuối</strong> (Người lập biểu, Kế toán trưởng, Giám đốc) của tất cả
+            báo cáo tài chính xuất Excel theo TT99.
+          </span>
+        </div>
+      `;
+
+      // Store originals for reset
+      const originals = {};
+      document.querySelectorAll('.cs-input').forEach(el => {
+        originals[el.dataset.key] = el.value;
+      });
+
+      // Reset button
+      document.getElementById('cs-reset-btn').addEventListener('click', () => {
+        document.querySelectorAll('.cs-input').forEach(el => {
+          el.value = originals[el.dataset.key] || '';
+        });
+        showToast('Đã đặt lại giá trị ban đầu.', 'info');
+      });
+
+      // Save
+      document.getElementById('company-settings-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const saveBtn = document.getElementById('cs-save-btn');
+        const settings = {};
+        let changed = 0;
+        document.querySelectorAll('.cs-input').forEach(el => {
+          if (el.value !== originals[el.dataset.key]) {
+            settings[el.dataset.key] = el.value;
+            changed++;
+          }
+        });
+
+        if (changed === 0) {
+          showToast('Không có thay đổi nào.', 'info');
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+
+        try {
+          const result = await apiCall('/api/v1/company/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ settings }),
+          });
+          showToast(`✅ ${result.data.message}`, 'success');
+          // Update originals
+          for (const [k, v] of Object.entries(settings)) {
+            originals[k] = v;
+          }
+        } catch (err) {
+          showToast(`❌ ${err.message}`, 'error');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi';
+        }
+      });
+
+    } catch (err) {
+      tabContent.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  CLOSING ENTRIES — Kết chuyển cuối kỳ
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  async function loadClosingEntriesView() {
+    // 1. Load periods first
+    let periods = [];
+    try {
+      const pRes = await apiCall('/api/v1/periods');
+      periods = pRes.data || [];
+    } catch (e) {
+      tabContent.innerHTML = `<div class="alert alert-danger">Lỗi tải kỳ kế toán: ${e.message}</div>`;
+      return;
+    }
+
+    // Sort newest first
+    periods.sort((a, b) => {
+      if (a.period_year !== b.period_year) return b.period_year - a.period_year;
+      return (b.period_month || 0) - (a.period_month || 0);
+    });
+
+    const periodOptions = periods
+      .filter(p => p.period_type === 'monthly')
+      .map(p => `<option value="${p.id}">Tháng ${String(p.period_month).padStart(2,'0')}/${p.period_year} ${p.status === 'locked' ? '🔒' : ''}</option>`)
+      .join('');
+
+    tabContent.innerHTML = `
+      <div style="margin-bottom:20px;">
+        <div class="panel-toolbar" style="flex-wrap:wrap;gap:12px;">
+          <div class="panel-toolbar-left" style="gap:10px;">
+            <label style="font-weight:600;font-size:13px;white-space:nowrap;">Chọn kỳ:</label>
+            <select id="ce-period-select" class="form-select" style="min-width:200px;">${periodOptions}</select>
+            <button id="ce-preview-btn" class="btn btn-primary" style="white-space:nowrap;">
+              <i class="fa-solid fa-magnifying-glass"></i> Xem trước
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="ce-result"></div>
+    `;
+
+    document.getElementById('ce-preview-btn').addEventListener('click', loadClosingPreview);
+    // Auto-load first period
+    loadClosingPreview();
+  }
+
+  async function loadClosingPreview() {
+    const periodId = document.getElementById('ce-period-select')?.value;
+    const resultEl = document.getElementById('ce-result');
+    if (!periodId || !resultEl) return;
+
+    resultEl.innerHTML = '<div style="text-align:center;padding:30px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tính toán...</p></div>';
+
+    try {
+      const res = await apiCall(`/api/v1/closing/${periodId}/preview`);
+      const d = res.data;
+
+      // Build KPI cards
+      const isProfitable = d.summary.isProfitable;
+      const pnlIcon = isProfitable ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down';
+      const pnlColor = isProfitable ? 'var(--success)' : 'var(--danger)';
+      const pnlLabel = isProfitable ? 'Lãi' : 'Lỗ';
+
+      let existingBadge = '';
+      if (d.existingClosing) {
+        existingBadge = `
+          <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
+            <i class="fa-solid fa-check-circle" style="color:var(--success);font-size:18px;"></i>
+            <div>
+              <strong style="color:var(--success);">Kỳ này đã có bút toán kết chuyển</strong>
+              <span style="color:var(--text-muted);font-size:12px;margin-left:8px;">
+                ${d.existingClosing.sttRec} — bởi ${d.existingClosing.createdBy} lúc ${new Date(d.existingClosing.createdAt).toLocaleString('vi-VN')}
+              </span>
+            </div>
+            <button id="ce-reverse-btn" class="btn btn-danger" style="margin-left:auto;white-space:nowrap;">
+              <i class="fa-solid fa-rotate-left"></i> Hoàn tác
+            </button>
+          </div>`;
+      }
+
+      let lockedWarning = '';
+      if (d.period.status === 'locked') {
+        lockedWarning = `
+          <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius-sm);padding:10px 16px;margin-bottom:16px;">
+            <i class="fa-solid fa-lock" style="color:#f59e0b;"></i>
+            <strong style="color:#f59e0b;">Kỳ đã khóa</strong> — mở lại kỳ trước khi thực hiện kết chuyển hoặc hoàn tác.
+          </div>`;
+      }
+
+      // Build lines table
+      let linesHtml = '';
+      if (d.lines.length > 0) {
+        const rows = d.lines.map((l, i) => `
+          <tr>
+            <td style="text-align:center;">${i+1}</td>
+            <td><code>${l.tk_no}</code></td>
+            <td><code>${l.tk_co}</code></td>
+            <td style="text-align:right;font-weight:500;">${formatVND(l.amount)}</td>
+            <td style="color:var(--text-secondary);font-size:12px;">${l.dien_giai}</td>
+          </tr>`).join('');
+
+        const totalAmount = d.lines.reduce((s, l) => s + l.amount, 0);
+
+        linesHtml = `
+          <table class="data-table" style="font-size:13px;margin-top:16px;">
+            <thead>
+              <tr>
+                <th style="width:40px;">STT</th>
+                <th style="width:90px;">TK Nợ</th>
+                <th style="width:90px;">TK Có</th>
+                <th style="width:130px;text-align:right;">Số tiền</th>
+                <th>Diễn giải</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+              <tr style="border-top:2px solid var(--border-color);font-weight:700;">
+                <td colspan="3">Tổng cộng (${d.lines.length} bút toán)</td>
+                <td style="text-align:right;color:var(--primary);">${formatVND(totalAmount)}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>`;
+      } else {
+        linesHtml = '<div style="text-align:center;padding:30px;color:var(--text-muted);"><i class="fa-solid fa-check-circle" style="font-size:24px;color:var(--success);"></i><p style="margin-top:8px;">Không có số dư cần kết chuyển trong kỳ này.</p></div>';
+      }
+
+      resultEl.innerHTML = `
+        ${existingBadge}
+        ${lockedWarning}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px;">
+          <div class="glass-card stat-card" style="padding:16px;">
+            <div class="stat-label"><i class="fa-solid fa-arrow-up" style="color:#34d399;"></i> Tổng doanh thu</div>
+            <div class="stat-value" style="color:#34d399;font-size:18px;">${formatVND(d.summary.totalRevenue)}</div>
+          </div>
+          <div class="glass-card stat-card" style="padding:16px;">
+            <div class="stat-label"><i class="fa-solid fa-arrow-down" style="color:#f87171;"></i> Tổng chi phí</div>
+            <div class="stat-value" style="color:#f87171;font-size:18px;">${formatVND(d.summary.totalExpense)}</div>
+          </div>
+          <div class="glass-card stat-card" style="padding:16px;">
+            <div class="stat-label"><i class="fa-solid ${pnlIcon}" style="color:${pnlColor};"></i> ${pnlLabel} trong kỳ</div>
+            <div class="stat-value" style="color:${pnlColor};font-size:18px;">${formatVND(Math.abs(d.summary.profitLoss))}</div>
+          </div>
+          <div class="glass-card stat-card" style="padding:16px;">
+            <div class="stat-label"><i class="fa-solid fa-list" style="color:var(--primary);"></i> Số bút toán</div>
+            <div class="stat-value" style="color:var(--primary);font-size:18px;">${d.summary.lineCount}</div>
+          </div>
+        </div>
+
+        <h4 style="font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:8px;">
+          <i class="fa-solid fa-book"></i> Chi tiết bút toán kết chuyển — Tháng ${String(d.period.month).padStart(2,'0')}/${d.period.year}
+        </h4>
+        ${linesHtml}
+
+        ${!d.existingClosing && d.lines.length > 0 ? `
+        <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+          <button id="ce-execute-btn" class="btn btn-primary" style="padding:10px 28px;font-size:14px;font-weight:600;" ${d.period.status === 'locked' ? 'disabled' : ''}>
+            <i class="fa-solid fa-play"></i> Thực hiện kết chuyển
+          </button>
+        </div>` : ''}
+      `;
+
+      // Wire execute button
+      const execBtn = document.getElementById('ce-execute-btn');
+      if (execBtn) {
+        execBtn.addEventListener('click', async () => {
+          if (!confirm(`Bạn có chắc muốn thực hiện kết chuyển cuối kỳ ${d.period.month}/${d.period.year}?\n\nHệ thống sẽ ghi ${d.lines.length} bút toán kết chuyển vào sổ cái.`)) return;
+          execBtn.disabled = true;
+          execBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
+          try {
+            const exRes = await apiCall(`/api/v1/closing/${periodId}/execute`, { method: 'POST' });
+            showToast(`✅ ${exRes.data.message}`, 'success');
+            loadClosingPreview();
+          } catch (err) {
+            showToast(`❌ ${err.message}`, 'error');
+            execBtn.disabled = false;
+            execBtn.innerHTML = '<i class="fa-solid fa-play"></i> Thực hiện kết chuyển';
+          }
+        });
+      }
+
+      // Wire reverse button
+      const revBtn = document.getElementById('ce-reverse-btn');
+      if (revBtn) {
+        revBtn.addEventListener('click', async () => {
+          if (!confirm(`Bạn có chắc muốn HOÀN TÁC kết chuyển kỳ ${d.period.month}/${d.period.year}?\n\nTất cả bút toán kết chuyển (${d.existingClosing.sttRec}) sẽ bị xóa khỏi sổ cái.`)) return;
+          revBtn.disabled = true;
+          revBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang hoàn tác...';
+          try {
+            const rvRes = await apiCall(`/api/v1/closing/${periodId}/reverse`, { method: 'POST' });
+            showToast(`✅ ${rvRes.data.message}`, 'success');
+            loadClosingPreview();
+          } catch (err) {
+            showToast(`❌ ${err.message}`, 'error');
+            revBtn.disabled = false;
+            revBtn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Hoàn tác';
+          }
+        });
+      }
+
+    } catch (err) {
+      resultEl.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
+    }
+  }
+
 });
+

@@ -172,11 +172,11 @@
 | Hạng mục | Mức ưu tiên | Ghi chú |
 |---|---|---|
 | Deploy lên VPS và test toàn hệ thống | 🔴 P0 | Chờ người phụ trách test |
-| Bút toán kết chuyển tự động cuối kỳ | 🟡 P1 | Sinh bút toán DT/CP → 421, bút toán đảo ngược |
+| Bút toán kết chuyển tự động cuối kỳ | ✅ Done | Service + Controller + UI hoàn chỉnh (preview/execute/reverse) |
 | Posting Rules cấu hình được | 🟡 P1 | Chuyển hard-code → bảng `posting_rules` |
 | BCLCTT gián tiếp (B03 PP gián tiếp) | 🟡 P1 | Cần bút toán điều chỉnh thủ công |
 | Hóa đơn điện tử (NĐ 254/2026) | 🟡 P1 | Đã hiệu lực 01/07/2026 |
-| Xuất Excel/PDF cho báo cáo | 🟡 P2 | exceljs + puppeteer/pdfmake |
+| Xuất Excel cho báo cáo (TT99) | ✅ Done | B01/B02/B03 + CĐPS — exceljs, header/chữ ký chuẩn TT99 |
 | Thuyết minh BCTC (B09) | 🟡 P2 | Nhập thuyết minh có kiểm soát |
 | FX Revalue → ghi sổ tự động | 🟡 P2 | Hiện chỉ có preview, chưa ghi ct00 |
 | Blueprint ERP dệt-may | 🟢 P3 | Chờ khảo sát nghiệp vụ |

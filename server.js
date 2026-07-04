@@ -72,6 +72,12 @@ import { printVoucher }        from './src/controllers/printController.js';
 import {
   getClosingPreview, postClosingEntries, postReverseClosing
 } from './src/controllers/closingEntryController.js';
+import {
+  exportFinancialStatement, exportTrialBalance
+} from './src/controllers/exportController.js';
+import {
+  getCompanySettings, updateCompanySettings
+} from './src/controllers/companyController.js';
 
 dotenv.config();
 
@@ -221,6 +227,14 @@ app.get('/api/v1/print/:type/:id',             authenticateToken, printVoucher);
 app.get('/api/v1/closing/:periodId/preview',   authenticateToken, requirePermission('admin.view'),    getClosingPreview);
 app.post('/api/v1/closing/:periodId/execute',  authenticateToken, requirePermission('admin.manage'),  postClosingEntries);
 app.post('/api/v1/closing/:periodId/reverse',  authenticateToken, requirePermission('admin.manage'),  postReverseClosing);
+
+// Xuất Excel — Export
+app.get('/api/v1/export/fs',                   authenticateToken, requirePermission('reports.view'),  exportFinancialStatement);
+app.get('/api/v1/export/tb',                   authenticateToken, requirePermission('reports.view'),  exportTrialBalance);
+
+// Thiết lập doanh nghiệp — Company Settings
+app.get('/api/v1/company/settings',            authenticateToken, requirePermission('admin.view'),    getCompanySettings);
+app.put('/api/v1/company/settings',            authenticateToken, requirePermission('admin.manage'),  updateCompanySettings);
 
 // Health Check API
 app.get('/api/v1/health', (req, res) => {
