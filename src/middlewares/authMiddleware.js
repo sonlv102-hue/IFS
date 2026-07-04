@@ -5,9 +5,13 @@ dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'minierp_jwt_secret_key_2026_safe';
 
+// Admin luôn có full quyền — bypass mọi permission check
+const isAdmin = (user) => user && user.role === 'admin';
+
 export function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  // Cho phép token qua query param ?token= (dùng cho window.open() print popup)
+  const token = (authHeader && authHeader.split(' ')[1]) || req.query.token;
 
   if (!token) {
     return res.status(401).json({
@@ -37,18 +41,17 @@ export function authenticateToken(req, res, next) {
 
 export function requirePermission(permissionCode) {
   return (req, res, next) => {
-    if (!req.user || !req.user.permissions) {
+    if (!req.user) {
       return res.status(403).json({
         success: false,
-        error: {
-          code: 'FORBIDDEN',
-          message: 'Bạn không có quyền thực hiện hành động này.'
-        }
+        error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện hành động này.' }
       });
     }
 
-    const hasPermission = req.user.permissions.includes(permissionCode);
-    if (!hasPermission) {
+    // Admin luôn được phép — không cần kiểm tra permissions table
+    if (isAdmin(req.user)) return next();
+
+    if (!req.user.permissions || !req.user.permissions.includes(permissionCode)) {
       return res.status(403).json({
         success: false,
         error: {
@@ -65,7 +68,17 @@ export function requirePermission(permissionCode) {
 export function requireVoucherPermission(action) {
   return (req, res, next) => {
     const { type } = req.params;
-    if (!req.user || !req.user.permissions) {
+    if (!req.user) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện hành động này.' }
+      });
+    }
+
+    // Admin luôn được phép — không cần kiểm tra permissions table
+    if (isAdmin(req.user)) return next();
+
+    if (!req.user.permissions) {
       return res.status(403).json({
         success: false,
         error: { code: 'FORBIDDEN', message: 'Bạn không có quyền thực hiện hành động này.' }

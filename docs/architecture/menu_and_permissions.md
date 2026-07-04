@@ -1,70 +1,125 @@
-# 3. Cấu trúc Menu & Ma trận Phân quyền Hệ thống
+# 3. Cấu trúc Menu & Ma trận Phân Quyền Hệ Thống
 
-Tài liệu này đặc tả thiết kế phân hệ giao diện (Menu) và cơ chế phân quyền chi tiết (Role-Based Access Control - RBAC) của hệ thống MiniERP mới.
+Tài liệu này cập nhật theo thực tế source code hiện có của MiniERP vào ngày 2026-07-04. Nội dung tập trung vào menu đang được render trong giao diện SPA và luồng nghiệp vụ kế toán ưu tiên để phát triển tiếp theo.
 
----
+Luồng làm việc ưu tiên hiện tại là:
 
-## 3.1. Cấu trúc Menu Hệ thống
-
-Hệ thống được tổ chức thành 7 phân vùng menu chính trên giao diện Web:
-
-| Menu Cấp 1 | Menu Cấp 2 | Mục đích | Bảng sử dụng chính | Quyền tối thiểu | Trạng thái |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Trang tổng quan** | Dashboard tài chính | Hiển thị biểu đồ doanh thu, thu chi quỹ, công nợ đến hạn. | `ct00` (đọc qua View) | `dashboard.view` | Hiện thị |
-| **2. Danh mục** | Tài khoản kế toán | Khai báo và xem cây tài khoản. | `dmtk` | `accounts.view` | Hiển thị |
-| | Khách hàng & Đối tác | Quản lý Khách hàng, NCC, Nhân viên. | `dmkh` | `partners.view` | Hiển thị |
-| | Quyển chứng từ | Cấu hình quyển số và số hóa đơn. | `dmqs` | `serials.view` | Hiển thị |
-| **3. Nghiệp vụ** | Phiếu kế toán | Lập và ghi sổ phiếu kế toán (`PK1`). | `ph11`, `ct11`, `ct00` | `jv.view` | Hiển thị |
-| | Thu chi tiền mặt | Lập phiếu thu (`PT1`), phiếu chi (`PC1`).| `ph41`, `ct41`, `ph46`, `ct46` | `cash.view` | Hiển thị |
-| | Thu chi ngân hàng | Lập giấy báo có (`BC1`), báo nợ (`BN1`).| `ph51`, `ct51`, `ph56`, `ct56` | `bank.view` | Hiển thị |
-| **4. Tra cứu** | Nhật ký chung | Tra cứu nhật ký ghi sổ giao dịch. | `ctnkc`, `ct00` | `ledger.view` | Hiển thị |
-| | Sử dụng hóa đơn | Tra cứu việc cấp số, hủy hóa đơn. | `cthhd` | `invoices.view` | Hiển thị |
-| **5. Báo cáo** | Sổ quỹ tiền mặt | Báo cáo chi tiết thu chi tồn quỹ. | `ct00`, `dmtk` (qua view) | `reports.cash` | Hiển thị |
-| | Sổ tiền gửi ngân hàng | Báo cáo chi tiết tiền gửi theo tài khoản. | `ct00`, `dmtk` (qua view) | `reports.bank` | Hiển thị |
-| | Sổ chi tiết công nợ | Báo cáo công nợ chi tiết theo đối tác. | `ct00`, `dmkh` (qua view) | `reports.ar_ap` | Hiển thị |
-| | Cân đối tài khoản | Bảng cân đối phát sinh tài khoản kế toán. | `ct00`, `dmtk` (qua view) | `reports.ledger` | Hiển thị |
-| **6. Cấu hình** | Quy tắc hạch toán | Thiết lập định khoản tự động, loại NX. | `dmnx`, `dmbpht` | `config.view` | Quản trị |
-| **7. Quản trị hệ thống**| Người dùng & Vai trò | Phân quyền, cấp tài khoản nhân viên. | `userpro` | `admin.view` | Quản trị |
-| | Nhật ký hoạt động | Xem lịch sử thao tác hệ thống (Audit log). | `userlogs`, `tblDDLEventLog` | `admin.audit` | Quản trị |
+Chứng từ phát sinh → Hạch toán → Đối chiếu → Khóa sổ → Báo cáo
 
 ---
 
-## 3.2. Ma trận Phân quyền chi tiết (Permissions Matrix)
+## 3.1. Trạng thái hiện tại
 
-Hệ thống phân quyền chi tiết xuống từng hành động của API backend (kiểm tra Token và Permission thay vì chỉ ẩn nút giao diện).
+### Đã triển khai trong code hiện tại
+- Đăng nhập và xác thực bằng JWT.
+- Phân quyền theo permission code như `dashboard.view`, `jv.view`, `reports.view`, `admin.view`, `admin.manage`.
+- Giao diện SPA có sidebar động, render theo quyền người dùng.
+- Module chứng từ: PK1, PT1/PC1, BC1/BN1.
+- Module báo cáo: bảng cân đối phát sinh, sổ chi tiết tài khoản, sổ nhật ký chung, TT200 và báo cáo tài chính đa khung.
+- Quản trị người dùng: tạo user, khóa/mở tài khoản, gán vai trò, đặt lại mật khẩu.
+- Nhật ký hệ thống: `audit_logs`.
 
-### Danh mục mã quyền hệ thống (Permission Codes):
-- `*.view`: Xem danh sách và chi tiết.
-- `*.create`: Tạo mới dữ liệu.
-- `*.update`: Sửa dữ liệu bản nháp.
-- `*.delete`: Xóa dữ liệu bản nháp (soft delete/hủy).
-- `*.approve`: Ghi sổ kế toán (Post / Approve).
-- `*.cancel`: Hủy ghi sổ kế toán (Unpost / Cancel).
-- `*.export`: Xuất file excel/báo cáo.
+### Menu đang chạy thực tế
+Menu hiện tại được render từ frontend theo quyền, gồm các nhóm chính:
 
-### Ma trận vai trò và quyền hạn:
+1. Tổng quan
+   - Dashboard kế toán
 
-| Vai trò | Xem (`view`) | Tạo (`create`) | Sửa (`update`) | Xóa (`delete`) | Duyệt (`approve`) | Hủy (`cancel`) | Xuất (`export`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Quản trị hệ thống (Admin)** | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| **Kế toán trưởng (Chief Accountant)**| ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| **Kế toán tổng hợp (General Accountant)**| ✔ | ✔ | ✔ | ✔ | ❌ | ❌ | ✔ |
-| **Kế toán thanh toán (Cashier)** | ✔ | ✔ | ✔ | ✔ | ❌ | ❌ | ✔ |
-| **Thủ quỹ (Treasurer)** | ✔ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Ban giám đốc (Director/Auditor)** | ✔ | ❌ | ❌ | ❌ | ❌ | ❌ | ✔ |
+2. Danh mục từ điển
+   - Tài khoản kế toán
+   - Khách hàng & đối tác
+
+3. Nhiệm vụ & giao dịch
+   - Phiếu kế toán (PK1)
+   - Thu chi tiền mặt
+   - Thu chi ngân hàng
+
+4. Báo cáo & kiểm toán
+   - Bảng cân đối phát sinh
+   - Sổ quỹ / sổ chi tiết
+   - Sổ nhật ký chung
+   - Báo cáo tài chính
+   - Nhật ký hệ thống
+
+5. Quản trị hệ thống
+   - Quản lý người dùng
+   - Quản lý vai trò & quyền
 
 ---
 
-## 3.3. Quy tắc Xác thực Quyền tại Backend (API Security Rule)
+## 3.2. Cấu trúc menu theo luồng nghiệp vụ
 
-Mọi API thay đổi trạng thái hoặc ghi dữ liệu bắt buộc phải đi qua Middleware xác thực:
-```javascript
-// Ví dụ kiểm tra quyền trên API sửa đổi chứng từ
-router.put('/api/v1/cash-payments/:id', 
-  authenticateJWT, 
-  requirePermission('cash.update'), 
-  cashPaymentController.update
-);
-```
-- **Xác thực JWT:** Lấy thông tin user đăng nhập và danh sách quyền gán trực tiếp hoặc qua vai trò (Roles).
-- **requirePermission:** So khớp mã quyền yêu cầu với danh sách quyền của user. Nếu không thỏa mãn, lập tức trả về mã HTTP `403 Forbidden` và ghi nhận một cảnh báo bảo mật vào log hệ thống.
+### A. Chứng từ phát sinh
+- Tổng quan kế toán
+- Phiếu kế toán (PK1)
+- Thu chi tiền mặt (PT1/PC1)
+- Thu chi ngân hàng (BC1/BN1)
+- Danh mục tài khoản
+- Danh mục khách hàng & đối tác
+
+### B. Hạch toán
+- Ghi sổ chứng từ
+- Hủy ghi sổ
+- Nhật ký chung
+- Sổ cái / sổ chi tiết tài khoản
+
+### C. Đối chiếu
+- Đối chiếu tài khoản ngân hàng / quỹ
+- Đối chiếu công nợ
+- Đối chiếu chứng từ với sổ cái
+
+### D. Khóa sổ
+- Khóa kỳ kế toán
+- Mở lại kỳ kế toán
+- Cảnh báo kỳ chưa khóa
+
+### E. Báo cáo
+- Bảng cân đối phát sinh
+- Sổ quỹ / sổ chi tiết
+- Sổ nhật ký chung
+- Báo cáo tài chính TT200 / TT99
+- Báo cáo quản trị và phân tích
+
+---
+
+## 3.3. Ma trận quyền hiện tại
+
+### Vai trò hiện có
+- Admin: toàn quyền hệ thống.
+- Kế toán trưởng: xem và xử lý chứng từ, báo cáo, hủy ghi sổ.
+- Kế toán viên: tạo/sửa/xóa chứng từ, xem báo cáo.
+- Thủ quỹ: chỉ xem dữ liệu quỹ, ngân hàng và dashboard.
+
+### Permission đang dùng
+- `dashboard.view`
+- `accounts.view`
+- `partners.view`
+- `partners.create`
+- `partners.update`
+- `jv.view`
+- `jv.create`
+- `jv.update`
+- `jv.delete`
+- `jv.approve`
+- `jv.cancel`
+- `cash.view`
+- `cash.create`
+- `bank.view`
+- `bank.create`
+- `reports.view`
+- `admin.view`
+- `admin.manage`
+
+### Nguyên tắc triển khai tiếp theo
+- Menu phải render theo `user.permissions`.
+- Các module mới cần thêm permission riêng thay vì dùng chung toàn hệ thống.
+- Luồng đối chiếu, khóa sổ và báo cáo nên được nhóm thành menu con riêng trong từng phân hệ.
+
+---
+
+## 3.4. Lộ trình ưu tiên
+
+1. Hoàn thiện menu theo luồng nghiệp vụ thật: chứng từ phát sinh → hạch toán → đối chiếu → khóa sổ → báo cáo.
+2. Bổ sung màn hình đối chiếu công nợ, khóa sổ, phân bổ chi phí và kế toán sản xuất.
+3. Mở rộng API cho CRM/SCM/MES.
+4. Tăng cường kiểm thử và chuẩn hóa response/error cho toàn bộ API.

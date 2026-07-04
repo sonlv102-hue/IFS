@@ -1,7 +1,8 @@
 import sql from 'mssql';
 import dotenv from 'dotenv';
 
-dotenv.config();
+// local.env (gitignored) takes precedence over .env (later files in the list override earlier ones)
+dotenv.config({ path: ['.env', 'local.env'], override: true });
 
 const dbConfig = {
   server: process.env.DB_HOST || 'localhost',

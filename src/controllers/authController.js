@@ -76,17 +76,24 @@ export async function login(req, res) {
     const roleCode = role ? role.role_code : 'user';
     const roleName = role ? role.role_name : 'Người dùng';
 
-    const permissionsResult = await new sql.Request(pool)
-      .input('userId', sql.UniqueIdentifier, user.id)
-      .query(`
-        SELECT DISTINCT p.code
-        FROM user_roles ur
-        JOIN role_permissions rp ON ur.role_id = rp.role_id
-        JOIN permissions p ON rp.permission_id = p.id
-        WHERE ur.user_id = @userId
-      `);
-
-    const permissions = permissionsResult.recordset.map(row => row.code);
+    // Admin luôn có full quyền — lấy TẤT CẢ permissions trong hệ thống
+    let permissions;
+    if (roleCode === 'admin') {
+      const allPerms = await new sql.Request(pool)
+        .query('SELECT code FROM permissions');
+      permissions = allPerms.recordset.map(r => r.code);
+    } else {
+      const permissionsResult = await new sql.Request(pool)
+        .input('userId', sql.UniqueIdentifier, user.id)
+        .query(`
+          SELECT DISTINCT p.code
+          FROM user_roles ur
+          JOIN role_permissions rp ON ur.role_id = rp.role_id
+          JOIN permissions p ON rp.permission_id = p.id
+          WHERE ur.user_id = @userId
+        `);
+      permissions = permissionsResult.recordset.map(row => row.code);
+    }
 
     // 4. Generate JWT Token
     const payload = {
@@ -126,5 +133,76 @@ export async function login(req, res) {
         message: 'Đã xảy ra lỗi hệ thống khi đăng nhập.'
       }
     });
+  }
+}
+
+/**
+ * GET /api/v1/auth/me
+ * Re-query DB for current user's fresh permissions and return updated user object.
+ * Called by the frontend on every app startup to keep permissions in sync with DB.
+ */
+export async function refreshMe(req, res) {
+  try {
+    const pool = await poolPromise;
+    const userId = req.user.userId;
+
+    // Get latest role
+    const rolesResult = await new sql.Request(pool)
+      .input('userId', sql.UniqueIdentifier, userId)
+      .query(`
+        SELECT r.code AS role_code, r.name AS role_name
+        FROM user_roles ur
+        JOIN roles r ON ur.role_id = r.id
+        WHERE ur.user_id = @userId
+      `);
+
+    const role = rolesResult.recordset[0];
+    const roleCode = role ? role.role_code : 'user';
+    const roleName = role ? role.role_name : 'Người dùng';
+
+    // Admin luôn có full quyền — lấy TẤT CẢ permissions trong hệ thống
+    let permissions;
+    if (roleCode === 'admin') {
+      const allPerms = await new sql.Request(pool).query('SELECT code FROM permissions');
+      permissions = allPerms.recordset.map(r => r.code);
+    } else {
+      const permsResult = await new sql.Request(pool)
+        .input('userId', sql.UniqueIdentifier, userId)
+        .query(`
+          SELECT DISTINCT p.code
+          FROM user_roles ur
+          JOIN role_permissions rp ON ur.role_id = rp.role_id
+          JOIN permissions p ON rp.permission_id = p.id
+          WHERE ur.user_id = @userId
+        `);
+      permissions = permsResult.recordset.map(r => r.code);
+    }
+
+    // Issue a fresh token
+    const payload = {
+      userId: req.user.userId,
+      username: req.user.username,
+      role: roleCode,
+      roleName: roleName,
+      permissions: permissions
+    };
+    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '8h' });
+
+    return res.json({
+      success: true,
+      data: {
+        token,
+        user: {
+          username: req.user.username,
+          email: req.user.email,
+          role: roleCode,
+          roleName: roleName,
+          permissions
+        }
+      }
+    });
+  } catch (err) {
+    console.error('refreshMe error:', err);
+    return res.status(500).json({ success: false, error: { code: 'SERVER_ERROR', message: 'Lỗi hệ thống.' } });
   }
 }

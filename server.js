@@ -5,12 +5,21 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 // Import Controllers and Middlewares
-import { login } from './src/controllers/authController.js';
+import { login, refreshMe } from './src/controllers/authController.js';
 import { getFinancialMetrics } from './src/controllers/dashboardController.js';
 import { authenticateToken, requirePermission, requireVoucherPermission } from './src/middlewares/authMiddleware.js';
 import { getAccounts, getAccountByTk } from './src/controllers/accountController.js';
 import { getPartners, getPartnerByMa, createPartner } from './src/controllers/partnerController.js';
 import { getSerials } from './src/controllers/serialController.js';
+import { getBranches } from './src/controllers/branchController.js';
+import {
+  getUsers,
+  getRoles,
+  createUser,
+  setUserStatus,
+  setUserRoles,
+  resetPassword
+} from './src/controllers/userController.js';
 import {
   getVouchers,
   getVoucherById,
@@ -21,11 +30,48 @@ import {
   unpostVoucher
 } from './src/controllers/voucherController.js';
 import {
+  listAssets, importAssets, computeDep, previewDep, postDep, unpostDep,
+  depSchedule, assetMovement, faReconcile,
+  listTools, importTools, computeAlloc, previewAlloc, postAlloc, unpostAlloc,
+  allocSchedule, toolMovement, toolReconcile
+} from './src/controllers/assetController.js';
+import {
+  listEmployees, importEmployees, setEmployeeStatus,
+  importAttendance, getAttendance,
+  computeRun, listRuns, getRunDetail, approveRun, postRun, unpostRun, getPayslip
+} from './src/controllers/payrollController.js';
+import {
+  getInsRules, computeInsRun, listInsRuns, getInsRunDetail,
+  postInsRun, unpostInsRun, reconcileInsurance
+} from './src/controllers/insuranceController.js';
+import {
   getTrialBalance,
   getAccountLedger,
   getGeneralJournal,
+  getTT200BalanceSheet,
+  getTT200IncomeStatement,
+  getFinancialStatement,
   getAuditLogs
 } from './src/controllers/reportController.js';
+import {
+  getCurrencies,
+  createCurrency,
+  updateCurrency,
+  deleteCurrency,
+  getExchangeRates,
+  getCurrentRates,
+  createExchangeRate,
+  updateExchangeRate,
+  deleteExchangeRate
+} from './src/controllers/currencyController.js';
+import {
+  listPeriods, lockPeriod, unlockPeriod, checkPeriodDate
+} from './src/controllers/periodController.js';
+import { getFxRevaluePreview } from './src/controllers/fxRevalueController.js';
+import { printVoucher }        from './src/controllers/printController.js';
+import {
+  getClosingPreview, postClosingEntries, postReverseClosing
+} from './src/controllers/closingEntryController.js';
 
 dotenv.config();
 
@@ -44,6 +90,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Authentication API
 app.post('/api/v1/auth/login', login);
+app.get('/api/v1/auth/me', authenticateToken, refreshMe);   // Refresh permissions from DB
 
 // Dashboard API (Protected)
 app.get('/api/v1/dashboard/metrics', 
@@ -64,6 +111,9 @@ app.post('/api/v1/partners', authenticateToken, requirePermission('partners.crea
 // Serials APIs (Protected)
 app.get('/api/v1/serials', authenticateToken, getSerials);
 
+// Branches / Đơn vị cơ sở (Protected - any authenticated user, needed for report filters)
+app.get('/api/v1/branches', authenticateToken, getBranches);
+
 // Vouchers APIs (Protected)
 app.get('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('view'), getVouchers);
 app.get('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('view'), getVoucherById);
@@ -78,10 +128,99 @@ app.get('/api/v1/reports/trial-balance', authenticateToken, requirePermission('r
 app.get('/api/v1/reports/account-ledger', authenticateToken, requirePermission('reports.view'), getAccountLedger);
 app.get('/api/v1/reports/general-journal', authenticateToken, requirePermission('reports.view'), getGeneralJournal);
 
+// TT200 Financial Statements (Protected) - dùng cho các kỳ đến hết 2025
+app.get('/api/v1/reports/tt200/balance-sheet', authenticateToken, requirePermission('reports.view'), getTT200BalanceSheet);
+app.get('/api/v1/reports/tt200/income-statement', authenticateToken, requirePermission('reports.view'), getTT200IncomeStatement);
+
+// Financial Statements - đa khung pháp lý, tự chọn theo kỳ (TT99 từ 01/01/2026)
+app.get('/api/v1/reports/fs', authenticateToken, requirePermission('reports.view'), getFinancialStatement);
+
 // Audit System logs (Protected - Admin only)
 app.get('/api/v1/reports/audit-logs', authenticateToken, requirePermission('admin.view'), getAuditLogs);
 
+// Fixed Assets - TSCĐ (Protected)
+app.get('/api/v1/fa/assets', authenticateToken, requirePermission('assets.view'), listAssets);
+app.post('/api/v1/fa/assets/import', authenticateToken, requirePermission('assets.manage'), importAssets);
+app.post('/api/v1/fa/assets/:id/movements', authenticateToken, requirePermission('assets.manage'), assetMovement);
+app.post('/api/v1/fa/depreciation/compute', authenticateToken, requirePermission('assets.manage'), computeDep);
+app.get('/api/v1/fa/depreciation/preview', authenticateToken, requirePermission('assets.view'), previewDep);
+app.post('/api/v1/fa/depreciation/post', authenticateToken, requirePermission('assets.manage'), postDep);
+app.post('/api/v1/fa/depreciation/unpost', authenticateToken, requirePermission('assets.manage'), unpostDep);
+app.get('/api/v1/fa/depreciation/schedule', authenticateToken, requirePermission('assets.view'), depSchedule);
+app.get('/api/v1/fa/reconcile', authenticateToken, requirePermission('assets.view'), faReconcile);
 
+// Tools - CCDC (Protected)
+app.get('/api/v1/tools', authenticateToken, requirePermission('assets.view'), listTools);
+app.post('/api/v1/tools/import', authenticateToken, requirePermission('assets.manage'), importTools);
+app.post('/api/v1/tools/:id/movements', authenticateToken, requirePermission('assets.manage'), toolMovement);
+app.post('/api/v1/tools/allocation/compute', authenticateToken, requirePermission('assets.manage'), computeAlloc);
+app.get('/api/v1/tools/allocation/preview', authenticateToken, requirePermission('assets.view'), previewAlloc);
+app.post('/api/v1/tools/allocation/post', authenticateToken, requirePermission('assets.manage'), postAlloc);
+app.post('/api/v1/tools/allocation/unpost', authenticateToken, requirePermission('assets.manage'), unpostAlloc);
+app.get('/api/v1/tools/allocation/schedule', authenticateToken, requirePermission('assets.view'), allocSchedule);
+app.get('/api/v1/tools/reconcile', authenticateToken, requirePermission('assets.view'), toolReconcile);
+
+// Payroll - Chấm công & Tiền lương (Protected)
+app.get('/api/v1/hr/employees', authenticateToken, requirePermission('payroll.view'), listEmployees);
+app.post('/api/v1/hr/employees/import', authenticateToken, requirePermission('payroll.manage'), importEmployees);
+app.put('/api/v1/hr/employees/:id/status', authenticateToken, requirePermission('payroll.manage'), setEmployeeStatus);
+app.get('/api/v1/hr/attendance', authenticateToken, requirePermission('payroll.view'), getAttendance);
+app.post('/api/v1/hr/attendance/import', authenticateToken, requirePermission('payroll.manage'), importAttendance);
+app.get('/api/v1/payroll/runs', authenticateToken, requirePermission('payroll.view'), listRuns);
+app.post('/api/v1/payroll/runs/compute', authenticateToken, requirePermission('payroll.manage'), computeRun);
+app.get('/api/v1/payroll/runs/:id', authenticateToken, requirePermission('payroll.view'), getRunDetail);
+app.post('/api/v1/payroll/runs/:id/approve', authenticateToken, requirePermission('payroll.manage'), approveRun);
+app.post('/api/v1/payroll/runs/:id/post', authenticateToken, requirePermission('payroll.manage'), postRun);
+app.post('/api/v1/payroll/runs/:id/unpost', authenticateToken, requirePermission('payroll.manage'), unpostRun);
+app.get('/api/v1/payroll/runs/:id/payslip/:empId', authenticateToken, requirePermission('payroll.view'), getPayslip);
+
+// Insurance - BHXH & Công đoàn (Protected)
+app.get('/api/v1/insurance/rules', authenticateToken, requirePermission('insurance.view'), getInsRules);
+app.get('/api/v1/insurance/runs', authenticateToken, requirePermission('insurance.view'), listInsRuns);
+app.post('/api/v1/insurance/runs/compute', authenticateToken, requirePermission('insurance.manage'), computeInsRun);
+app.get('/api/v1/insurance/runs/:id', authenticateToken, requirePermission('insurance.view'), getInsRunDetail);
+app.post('/api/v1/insurance/runs/:id/post', authenticateToken, requirePermission('insurance.manage'), postInsRun);
+app.post('/api/v1/insurance/runs/:id/unpost', authenticateToken, requirePermission('insurance.manage'), unpostInsRun);
+app.get('/api/v1/insurance/reconcile', authenticateToken, requirePermission('insurance.view'), reconcileInsurance);
+
+// User Management (Protected - requires admin.manage)
+app.get('/api/v1/users', authenticateToken, requirePermission('admin.manage'), getUsers);
+app.get('/api/v1/roles', authenticateToken, requirePermission('admin.manage'), getRoles);
+app.post('/api/v1/users', authenticateToken, requirePermission('admin.manage'), createUser);
+app.put('/api/v1/users/:id/status', authenticateToken, requirePermission('admin.manage'), setUserStatus);
+app.put('/api/v1/users/:id/roles', authenticateToken, requirePermission('admin.manage'), setUserRoles);
+app.post('/api/v1/users/:id/reset-password', authenticateToken, requirePermission('admin.manage'), resetPassword);
+
+
+
+// Currency & Exchange Rates APIs (Protected)
+app.get('/api/v1/currencies',                  authenticateToken, requirePermission('admin.view'),    getCurrencies);
+app.post('/api/v1/currencies',                 authenticateToken, requirePermission('admin.view'),    createCurrency);
+app.put('/api/v1/currencies/:ma',              authenticateToken, requirePermission('admin.view'),    updateCurrency);
+app.delete('/api/v1/currencies/:ma',           authenticateToken, requirePermission('admin.view'),    deleteCurrency);
+
+app.get('/api/v1/exchange-rates/current',      authenticateToken,                                    getCurrentRates);
+app.get('/api/v1/exchange-rates',              authenticateToken, requirePermission('admin.view'),    getExchangeRates);
+app.post('/api/v1/exchange-rates',             authenticateToken, requirePermission('admin.view'),    createExchangeRate);
+app.put('/api/v1/exchange-rates/:id',          authenticateToken, requirePermission('admin.view'),    updateExchangeRate);
+app.delete('/api/v1/exchange-rates/:id',       authenticateToken, requirePermission('admin.view'),    deleteExchangeRate);
+
+// Accounting Periods (Kỳ kế toán / Khóa sổ)
+app.get('/api/v1/periods',                     authenticateToken, requirePermission('admin.view'),    listPeriods);
+app.get('/api/v1/periods/check',               authenticateToken,                                     checkPeriodDate);
+app.post('/api/v1/periods/:id/lock',           authenticateToken, requirePermission('admin.manage'),  lockPeriod);
+app.post('/api/v1/periods/:id/unlock',         authenticateToken, requirePermission('admin.manage'),  unlockPeriod);
+
+// FX Revalue (Đánh giá lại ngoại tệ)
+app.get('/api/v1/reports/fx-revalue',          authenticateToken, requirePermission('admin.view'), getFxRevaluePreview);
+
+// In chứng từ — Print Voucher (HTML popup, auth via token query param hoặc cookie)
+app.get('/api/v1/print/:type/:id',             authenticateToken, printVoucher);
+
+// Kết chuyển cuối kỳ (Closing Entries)
+app.get('/api/v1/closing/:periodId/preview',   authenticateToken, requirePermission('admin.view'),    getClosingPreview);
+app.post('/api/v1/closing/:periodId/execute',  authenticateToken, requirePermission('admin.manage'),  postClosingEntries);
+app.post('/api/v1/closing/:periodId/reverse',  authenticateToken, requirePermission('admin.manage'),  postReverseClosing);
 
 // Health Check API
 app.get('/api/v1/health', (req, res) => {

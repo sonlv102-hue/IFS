@@ -1,8 +1,15 @@
 import { sql, poolPromise } from '../config/db.js';
+import { computeBalanceSheet, computeIncomeStatement } from '../services/tt200Service.js';
+import {
+  getFrameworkForDate,
+  computeBalanceSheetV2,
+  computeIncomeStatementV2,
+  computeCashFlowV2
+} from '../services/financialReportService.js';
 
 // 1. TRIAL BALANCE REPORT (Bảng cân đối phát sinh tài khoản)
 export async function getTrialBalance(req, res) {
-  const { fromDate, toDate } = req.query;
+  const { fromDate, toDate, branch } = req.query;
 
   if (!fromDate || !toDate) {
     return res.status(400).json({
@@ -16,72 +23,71 @@ export async function getTrialBalance(req, res) {
     const result = await new sql.Request(pool)
       .input('fromDate', sql.DateTime, new Date(fromDate))
       .input('toDate', sql.DateTime, new Date(toDate))
+      .input('branch', sql.VarChar, branch && branch.trim() !== '' ? branch.trim() : null)
       .query(`
-        WITH OpeningBalance AS (
-            SELECT tk, 
-                   SUM(ps_no) AS open_no, 
-                   SUM(ps_co) AS open_co
+        WITH OpeningYear AS (
+            -- Số dư đầu năm của năm chứa fromDate (lọc theo đơn vị cơ sở nếu có)
+            SELECT tk,
+                   SUM(du_no00) AS year_no,
+                   SUM(du_co00) AS year_co
+            FROM cdtk
+            WHERE nam = YEAR(@fromDate)
+              AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
+            GROUP BY tk
+        ),
+        OpeningMove AS (
+            -- Phát sinh từ đầu năm đến trước fromDate
+            SELECT tk,
+                   SUM(ps_no) AS mv_no,
+                   SUM(ps_co) AS mv_co
             FROM ct00
-            WHERE ngay_ct < @fromDate AND status = '2'
+            WHERE ngay_ct >= DATEFROMPARTS(YEAR(@fromDate), 1, 1)
+              AND ngay_ct < @fromDate AND status = '2'
+              AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
             GROUP BY tk
         ),
         PeriodBalance AS (
-            SELECT tk, 
-                   SUM(ps_no) AS period_no, 
+            SELECT tk,
+                   SUM(ps_no) AS period_no,
                    SUM(ps_co) AS period_co
             FROM ct00
             WHERE ngay_ct >= @fromDate AND ngay_ct <= @toDate AND status = '2'
+              AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
             GROUP BY tk
         )
         SELECT t.tk, t.ten_tk, t.loai_tk,
-               COALESCE(o.open_no, 0) AS open_no,
-               COALESCE(o.open_co, 0) AS open_co,
+               COALESCE(y.year_no, 0) + COALESCE(m.mv_no, 0) AS open_no,
+               COALESCE(y.year_co, 0) + COALESCE(m.mv_co, 0) AS open_co,
                COALESCE(p.period_no, 0) AS period_no,
                COALESCE(p.period_co, 0) AS period_co
         FROM dmtk t
-        LEFT JOIN OpeningBalance o ON t.tk = o.tk
+        LEFT JOIN OpeningYear y ON t.tk = y.tk
+        LEFT JOIN OpeningMove m ON t.tk = m.tk
         LEFT JOIN PeriodBalance p ON t.tk = p.tk
-        WHERE o.open_no IS NOT NULL OR o.open_co IS NOT NULL OR p.period_no IS NOT NULL OR p.period_co IS NOT NULL
+        WHERE y.tk IS NOT NULL OR m.tk IS NOT NULL OR p.tk IS NOT NULL
         ORDER BY t.tk
       `);
 
-    // Process and calculate opening/closing balances based on account nature
+    // Netting: dư ròng bên Nợ dương → cột Nợ, âm → cột Có (không phụ thuộc loai_tk,
+    // vì loai_tk trong dữ liệu thật chỉ nhận giá trị 0/1 và không phản ánh tính chất Nợ/Có)
     const trialBalance = result.recordset.map(row => {
       const openNo = parseFloat(row.open_no);
       const openCo = parseFloat(row.open_co);
       const periodNo = parseFloat(row.period_no);
       const periodCo = parseFloat(row.period_co);
-      const loaiTk = row.loai_tk || '1'; // '1' = Asset/Debit, '2' = Liability/Credit
 
       let openingDebit = 0;
       let openingCredit = 0;
       let closingDebit = 0;
       let closingCredit = 0;
 
-      // Opening Balance Netting
-      if (loaiTk === '1') {
-        const net = openNo - openCo;
-        if (net > 0) openingDebit = net;
-        else openingCredit = -net;
-      } else {
-        const net = openCo - openNo;
-        if (net > 0) openingCredit = net;
-        else openingDebit = -net;
-      }
+      const openNet = openNo - openCo;
+      if (openNet > 0) openingDebit = openNet;
+      else openingCredit = -openNet;
 
-      // Closing Balance Netting
-      const totalNo = openNo + periodNo;
-      const totalCo = openCo + periodCo;
-      
-      if (loaiTk === '1') {
-        const net = totalNo - totalCo;
-        if (net > 0) closingDebit = net;
-        else closingCredit = -net;
-      } else {
-        const net = totalCo - totalNo;
-        if (net > 0) closingCredit = net;
-        else closingDebit = -net;
-      }
+      const closeNet = openNet + periodNo - periodCo;
+      if (closeNet > 0) closingDebit = closeNet;
+      else closingCredit = -closeNet;
 
       return {
         tk: row.tk.trim(),
@@ -93,7 +99,11 @@ export async function getTrialBalance(req, res) {
         closing_debit: closingDebit,
         closing_credit: closingCredit
       };
-    });
+    }).filter(r =>
+      r.opening_debit !== 0 || r.opening_credit !== 0 ||
+      r.period_debit !== 0 || r.period_credit !== 0 ||
+      r.closing_debit !== 0 || r.closing_credit !== 0
+    );
 
     return res.json({
       success: true,
@@ -111,7 +121,7 @@ export async function getTrialBalance(req, res) {
 
 // 2. ACCOUNT LEDGER REPORT (Sổ chi tiết tài khoản / Sổ quỹ)
 export async function getAccountLedger(req, res) {
-  const { fromDate, toDate, account } = req.query;
+  const { fromDate, toDate, account, branch } = req.query;
 
   if (!fromDate || !toDate || !account) {
     return res.status(400).json({
@@ -125,40 +135,39 @@ export async function getAccountLedger(req, res) {
     const request = new sql.Request(pool)
       .input('fromDate', sql.DateTime, new Date(fromDate))
       .input('toDate', sql.DateTime, new Date(toDate))
-      .input('account', sql.VarChar, account);
+      .input('account', sql.VarChar, account)
+      .input('branch', sql.VarChar, branch && branch.trim() !== '' ? branch.trim() : null);
 
-    // 1. Get Opening Balance Netting before fromDate
+    // 1. Opening balance = số dư đầu năm (cdtk) + phát sinh từ đầu năm đến trước fromDate
     const openResult = await request.query(`
-      SELECT 
-        COALESCE(SUM(ps_no), 0) AS open_no, 
-        COALESCE(SUM(ps_co), 0) AS open_co
-      FROM ct00
-      WHERE tk = @account AND ngay_ct < @fromDate AND status = '2'
+      SELECT
+        (SELECT COALESCE(SUM(du_no00 - du_co00), 0) FROM cdtk
+          WHERE tk = @account AND nam = YEAR(@fromDate)
+            AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)) AS year_open,
+        (SELECT COALESCE(SUM(ps_no - ps_co), 0) FROM ct00
+          WHERE tk = @account AND status = '2'
+            AND ngay_ct >= DATEFROMPARTS(YEAR(@fromDate), 1, 1)
+            AND ngay_ct < @fromDate
+            AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)) AS pre_period_move
     `);
-    
-    const openNo = openResult.recordset[0].open_no;
-    const openCo = openResult.recordset[0].open_co;
 
-    // Get Account details to check nature
     const acctDetailResult = await new sql.Request(pool)
       .input('account', sql.VarChar, account)
       .query('SELECT loai_tk, ten_tk FROM dmtk WHERE tk = @account');
-    
-    const loaiTk = acctDetailResult.recordset[0]?.loai_tk || '1';
+
+    const loaiTk = acctDetailResult.recordset[0]?.loai_tk ?? 1;
     const tenTk = acctDetailResult.recordset[0]?.ten_tk || '';
-    
-    let openingBalance = 0;
-    if (loaiTk === '1') {
-      openingBalance = openNo - openCo; // assets usually have Debit balances
-    } else {
-      openingBalance = openCo - openNo; // liabilities usually have Credit balances
-    }
+
+    // Quy ước dấu thống nhất với Bảng cân đối: dương = dư Nợ, âm = dư Có
+    const openingBalance = parseFloat(openResult.recordset[0].year_open)
+      + parseFloat(openResult.recordset[0].pre_period_move);
 
     // 2. Get Period Ledger entries
     const entriesResult = await request.query(`
       SELECT ngay_ct, so_ct, ma_ct, tk_du, ps_no, ps_co, dien_giai, ma_kh, stt_rec
       FROM ct00
       WHERE tk = @account AND ngay_ct >= @fromDate AND ngay_ct <= @toDate AND status = '2'
+        AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
       ORDER BY ngay_ct, so_ct, stt_rec0
     `);
 
@@ -168,11 +177,7 @@ export async function getAccountLedger(req, res) {
       const psNo = parseFloat(row.ps_no);
       const psCo = parseFloat(row.ps_co);
 
-      if (loaiTk === '1') {
-        runningBalance += (psNo - psCo);
-      } else {
-        runningBalance += (psCo - psNo);
-      }
+      runningBalance += (psNo - psCo);
 
       return {
         ngay_ct: row.ngay_ct,
@@ -211,7 +216,99 @@ export async function getAccountLedger(req, res) {
 
 // 3. GENERAL JOURNAL REPORT (Sổ nhật ký chung)
 export async function getGeneralJournal(req, res) {
-  const { fromDate, toDate } = req.query;
+  const { fromDate, toDate, branch, page = 1, limit = 1000 } = req.query;
+
+  if (!fromDate || !toDate) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Yêu cầu ngày bắt đầu (fromDate) và ngày kết thúc (toDate).' }
+    });
+  }
+
+  const pageNum = Math.max(1, parseInt(page) || 1);
+  const limitNum = Math.min(5000, Math.max(1, parseInt(limit) || 1000));
+  const offset = (pageNum - 1) * limitNum;
+
+  try {
+    const pool = await poolPromise;
+    const request = new sql.Request(pool)
+      .input('fromDate', sql.DateTime, new Date(fromDate))
+      .input('toDate', sql.DateTime, new Date(toDate))
+      .input('branch', sql.VarChar, branch && branch.trim() !== '' ? branch.trim() : null)
+      .input('offset', sql.Int, offset)
+      .input('limit', sql.Int, limitNum);
+
+    const countResult = await request.query(`
+      SELECT COUNT(*) AS total FROM ct00
+      WHERE ngay_ct >= @fromDate AND ngay_ct <= @toDate AND status = '2'
+        AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
+    `);
+
+    const result = await request.query(`
+        SELECT ngay_ct, so_ct, ma_ct, tk, tk_du, ps_no, ps_co, dien_giai, ma_kh, stt_rec
+        FROM ct00
+        WHERE ngay_ct >= @fromDate AND ngay_ct <= @toDate AND status = '2'
+          AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
+        ORDER BY ngay_ct, so_ct, stt_rec, stt_rec0
+        OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
+      `);
+
+    return res.json({
+      success: true,
+      data: result.recordset,
+      meta: {
+        total: countResult.recordset[0].total,
+        page: pageNum,
+        limit: limitNum
+      }
+    });
+
+  } catch (err) {
+    console.error('Error in getGeneralJournal:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Truy xuất sổ nhật ký chung thất bại.' }
+    });
+  }
+}
+
+// 3b. TT200 - BẢNG CÂN ĐỐI KẾ TOÁN (B01-DN)
+export async function getTT200BalanceSheet(req, res) {
+  const { date, branch } = req.query;
+
+  if (!date) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Yêu cầu tham số ngày lập báo cáo (date).' }
+    });
+  }
+
+  try {
+    const pool = await poolPromise;
+    const { rows, meta } = await computeBalanceSheet(pool, date, branch);
+
+    // Kiểm soát cân đối: 270 (Tổng tài sản) phải bằng 440 (Tổng nguồn vốn)
+    const ts = rows.find(r => r.ma_so === '270');
+    const nv = rows.find(r => r.ma_so === '440');
+    const balanceCheck = {
+      tong_tai_san: ts ? ts.cuoi_ky : null,
+      tong_nguon_von: nv ? nv.cuoi_ky : null,
+      chenh_lech: ts && nv ? ts.cuoi_ky - nv.cuoi_ky : null
+    };
+
+    return res.json({ success: true, data: { rows, balance_check: balanceCheck, meta } });
+  } catch (err) {
+    console.error('Error in getTT200BalanceSheet:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Lập Bảng cân đối kế toán (TT200) thất bại.' }
+    });
+  }
+}
+
+// 3c. TT200 - BÁO CÁO KẾT QUẢ KINH DOANH (B02-DN)
+export async function getTT200IncomeStatement(req, res) {
+  const { fromDate, toDate, branch } = req.query;
 
   if (!fromDate || !toDate) {
     return res.status(400).json({
@@ -222,26 +319,85 @@ export async function getGeneralJournal(req, res) {
 
   try {
     const pool = await poolPromise;
-    const result = await new sql.Request(pool)
-      .input('fromDate', sql.DateTime, new Date(fromDate))
-      .input('toDate', sql.DateTime, new Date(toDate))
-      .query(`
-        SELECT ngay_ct, so_ct, ma_ct, tk, tk_du, ps_no, ps_co, dien_giai, ma_kh, stt_rec
-        FROM ct00
-        WHERE ngay_ct >= @fromDate AND ngay_ct <= @toDate AND status = '2'
-        ORDER BY ngay_ct, so_ct, stt_rec, stt_rec0
-      `);
+    const rows = await computeIncomeStatement(pool, fromDate, toDate, branch);
+    return res.json({ success: true, data: { rows } });
+  } catch (err) {
+    console.error('Error in getTT200IncomeStatement:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Lập Báo cáo kết quả kinh doanh (TT200) thất bại.' }
+    });
+  }
+}
+
+// 3d. BÁO CÁO TÀI CHÍNH HỢP NHẤT ĐA KHUNG PHÁP LÝ (TT99 từ 2026, TT200 cho kỳ trước)
+// GET /api/v1/reports/fs?report=B01|B02|B03&date=...&fromDate=...&toDate=...&branch=...
+export async function getFinancialStatement(req, res) {
+  const { report, date, fromDate, toDate, branch,
+          period_type = 'annual', compareFrom, compareTo } = req.query;
+
+  if (!['B01', 'B02', 'B03'].includes(report)) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Tham số report phải là B01, B02 hoặc B03.' }
+    });
+  }
+  const anchorDate = report === 'B01' ? date : toDate;
+  if (!anchorDate || (report !== 'B01' && !fromDate)) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Thiếu tham số kỳ báo cáo (date hoặc fromDate/toDate).' }
+    });
+  }
+
+  try {
+    const pool = await poolPromise;
+    const framework = await getFrameworkForDate(pool, anchorDate);
+    if (!framework) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'NO_FRAMEWORK', message: 'Không xác định được chế độ kế toán cho kỳ này.' }
+      });
+    }
+
+    let result;
+    try {
+      if (report === 'B01') {
+        result = await computeBalanceSheetV2(pool, framework, date, branch, period_type);
+      } else if (report === 'B02') {
+        result = await computeIncomeStatementV2(pool, framework, fromDate, toDate, branch,
+          period_type, compareFrom || null, compareTo || null);
+      } else {
+        result = await computeCashFlowV2(pool, framework, fromDate, toDate, branch,
+          period_type, compareFrom || null, compareTo || null);
+      }
+    } catch (engineErr) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'TEMPLATE_NOT_AVAILABLE',
+          message: `${engineErr.message}. Với kỳ thuộc TT200 (đến hết 2025), dùng menu "Báo cáo tài chính (TT200)".`
+        }
+      });
+    }
 
     return res.json({
       success: true,
-      data: result.recordset
+      data: {
+        framework: {
+          code: framework.framework_code,
+          name: framework.framework_name,
+          legal_document: framework.legal_document
+        },
+        period_type,
+        ...result
+      }
     });
-
   } catch (err) {
-    console.error('Error in getGeneralJournal:', err);
+    console.error('Error in getFinancialStatement:', err);
     return res.status(500).json({
       success: false,
-      error: { code: 'SERVER_ERROR', message: 'Truy xuất sổ nhật ký chung thất bại.' }
+      error: { code: 'SERVER_ERROR', message: 'Lập báo cáo tài chính thất bại.' }
     });
   }
 }

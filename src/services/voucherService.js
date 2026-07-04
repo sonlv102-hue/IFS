@@ -27,6 +27,8 @@ export class VoucherService {
     const soCt = header.so_ct || '';
     const dienGiaiChung = header.dien_giai || '';
     const user = header.user_id || 'system';
+    // Đơn vị cơ sở của chứng từ; dữ liệu cũ có thể NULL -> mặc định đơn vị chính 'CTY'
+    const maDvcs = (header.ma_dvcs && String(header.ma_dvcs).trim()) || 'CTY';
 
     if (ma_ct === 'PK1') {
       // For Journal Vouchers: details contain both Debit and Credit lines
@@ -184,13 +186,14 @@ export class VoucherService {
         .input('ma_kh', sql.VarChar, line.ma_kh)
         .input('status', sql.Char(1), line.status)
         .input('user_id', sql.Int, 1)
+        .input('ma_dvcs', sql.VarChar, maDvcs)
         .query(`
           INSERT INTO ct00 (
-            stt_rec, stt_rec0, ma_ct, ngay_ct, ngay_lct, so_ct, dien_giai, 
-            tk, tk_du, ps_no, ps_co, ma_kh, status, user_id, date0, date
+            stt_rec, stt_rec0, ma_ct, ngay_ct, ngay_lct, so_ct, dien_giai,
+            tk, tk_du, ps_no, ps_co, ma_kh, status, user_id, ma_dvcs, date0, date
           ) VALUES (
-            @stt_rec, @stt_rec0, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @dien_giai, 
-            @tk, @tk_du, @ps_no, @ps_co, @ma_kh, @status, @user_id, GETDATE(), GETDATE()
+            @stt_rec, @stt_rec0, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @dien_giai,
+            @tk, @tk_du, @ps_no, @ps_co, @ma_kh, @status, @user_id, @ma_dvcs, GETDATE(), GETDATE()
           )
         `);
     }

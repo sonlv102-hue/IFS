@@ -1,128 +1,207 @@
-# 5. Danh sách Đặc tả API dự kiến (API Specification)
+# 5. Đặc Tả API Hiện Tại của MiniERP
 
-Tài liệu này đặc tả danh sách các API RESTful cốt lõi dành cho hệ thống MiniERP mới, bao gồm các phương thức truy cập, quyền hạn yêu cầu, các bảng dữ liệu tác động và cấu trúc dữ liệu giao tiếp.
+Tài liệu này mô tả các API đã được triển khai trong hệ thống hiện tại, không chỉ các API dự kiến. Nội dung cập nhật theo code backend và frontend đang chạy vào ngày 2026-07-04.
 
 ---
 
-## 5.1. Mô hình Phản hồi chuẩn (Standard API Response Wrapper)
+## 5.1. Mô hình phản hồi chuẩn
 
-Mọi phản hồi từ backend API đều tuân thủ cấu trúc JSON thống nhất sau:
+Tất cả API đều trả về JSON theo cấu trúc:
 
-### Phản hồi thành công:
 ```json
 {
   "success": true,
-  "data": { ... },
+  "data": { "...": "..." },
   "message": "Thực hiện thành công"
 }
 ```
 
-### Phản hồi lỗi:
+Khi lỗi:
+
 ```json
 {
   "success": false,
   "error": {
     "code": "ERROR_CODE",
-    "message": "Chi tiết thông báo lỗi cho người dùng",
-    "details": [
-      "Trường 'tk_i' không được để trống.",
-      "Tài khoản '1111' đã ngừng hoạt động."
-    ]
+    "message": "Chi tiết lỗi"
   }
 }
 ```
 
 ---
 
-## 5.2. Danh sách API nghiệp vụ chính
+## 5.2. Nhóm API xác thực
 
-### 1. Nhóm API Quản lý Phiếu Kế toán (`PK1`)
+### 1. Đăng nhập
+- URL: `/api/v1/auth/login`
+- Method: `POST`
+- Body: `{ "username", "password" }`
+- Response: JWT token và thông tin user gồm role, permissions.
 
-#### 1.1. Lấy danh sách Phiếu Kế toán
-- **URL:** `/api/v1/journal-vouchers`
-- **Method:** `GET`
-- **Quyền yêu cầu:** `jv.view`
-- **Tham số đầu vào (Query Params):**
-  - `page` (int, mặc định 1)
-  - `limit` (int, mặc định 20)
-  - `start_date` (string, ISO-8601 date)
-  - `end_date` (string, ISO-8601 date)
-  - `status` (string, '0' = Draft, '2' = Posted)
-  - `search` (string, lọc theo so_ct hoặc dien_giai)
-- **Bảng đọc (Read):** `v_PH11` (view đầu phiếu kết hợp thông tin phụ), `v_CT11`
-- **Response Data:** Mảng các đối tượng phiếu kế toán đã phân trang.
-
-#### 1.2. Tạo mới Phiếu Kế toán (Draft)
-- **URL:** `/api/v1/journal-vouchers`
-- **Method:** `POST`
-- **Quyền yêu cầu:** `jv.create`
-- **Validation Rules:**
-  - `ngay_ct`: Bắt buộc, định dạng ngày tháng hợp lệ.
-  - `details`: Mảng tối thiểu 1 dòng hạch toán.
-  - Mỗi dòng trong `details` phải có: `tk_i` (tài khoản tồn tại trong `dmtk`), `ps_no` hoặc `ps_co` > 0.
-  - Tổng số tiền phát sinh Nợ phải bằng tổng phát sinh Có trên toàn phiếu.
-- **Bảng ghi (Write):** `ph11` (Header), `ct11` (Detail)
-- **Transaction:** Bắt buộc (ROLLBACK nếu ghi lỗi bất kỳ dòng nào).
-
-#### 1.3. Cập nhật Phiếu Kế toán
-- **URL:** `/api/v1/journal-vouchers/{id}`
-- **Method:** `PUT`
-- **Quyền yêu cầu:** `jv.update`
-- **Validation Rules:**
-  - Chứng từ phải ở trạng thái Bản nháp (`status = '0'`).
-  - Dữ liệu đầu vào tương tự như API tạo mới.
-- **Bảng ghi (Write):** Xóa dữ liệu cũ trong `ct11` theo `stt_rec`, ghi lại danh sách `details` mới, cập nhật `ph11`.
-- **Transaction:** Bắt buộc.
-
-#### 1.4. Xóa Phiếu Kế toán (Soft Delete)
-- **URL:** `/api/v1/journal-vouchers/{id}`
-- **Method:** `DELETE`
-- **Quyền yêu cầu:** `jv.delete`
-- **Validation Rules:** Chứng từ phải ở trạng thái Bản nháp (`status = '0'`).
-- **Bảng ghi (Write):** Di chuyển dữ liệu sang bảng sao lưu `x_ph11`/`x_ct11` và xóa khỏi `ph11`/`ct11`.
-- **Transaction:** Bắt buộc.
-
-#### 1.5. Ghi sổ Phiếu Kế toán (Post / Approve)
-- **URL:** `/api/v1/journal-vouchers/{id}/approve`
-- **Method:** `POST`
-- **Quyền yêu cầu:** `jv.approve`
-- **Logic xử lý Backend:**
-  1. Kiểm tra trạng thái hiện tại phải là Bản nháp (`status = '0'`).
-  2. Đổi trạng thái trong `ph11.status = '2'`.
-  3. Triệu gọi Stored Procedure `GLCTPK1-Post` để hạch toán ghi sổ kép vào Sổ cái `ct00`.
-  4. Đăng ký sử dụng số hóa đơn chứng từ vào `cthhd`.
-  5. Đánh chỉ mục nhật ký chung vào `ctnkc`.
-- **Bảng ghi (Write):** `ph11`, `ct00`, `cthhd`, `ctnkc`
-- **Transaction:** Bắt buộc (Bao gồm cả việc gọi SP hạch toán).
-
-#### 1.6. Hủy ghi sổ Phiếu Kế toán (Unpost / Cancel)
-- **URL:** `/api/v1/journal-vouchers/{id}/cancel`
-- **Method:** `POST`
-- **Quyền yêu cầu:** `jv.cancel`
-- **Logic xử lý Backend:**
-  1. Kiểm tra trạng thái hiện tại phải là Đã ghi sổ (`status = '2'`).
-  2. Đổi trạng thái trong `ph11.status = '0'`.
-  3. Xóa các dòng hạch toán liên quan trong `ct00` (kích hoạt trigger sao lưu tự động sang `ct00history`).
-  4. Thu hồi số chứng từ trong `cthhd`.
-- **Bảng ghi (Write):** `ph11`, `ct00`, `cthhd`
-- **Transaction:** Bắt buộc.
+### 2. Health check
+- URL: `/api/v1/health`
+- Method: `GET`
+- Public: có thể gọi không cần token.
 
 ---
 
-### 2. Nhóm API Quản lý Danh mục Khách hàng (`dmkh`)
+## 5.3. Nhóm API dashboard và danh mục
 
-#### 2.1. Lấy danh sách Khách hàng/Đối tác
-- **URL:** `/api/v1/partners`
-- **Method:** `GET`
-- **Quyền yêu cầu:** `partners.view`
-- **Tham số đầu vào:** `page`, `limit`, `search` (tìm kiếm theo mã hoặc tên), `type` ('customer' = Khách hàng, 'supplier' = Nhà cung cấp, 'employee' = Nhân viên).
-- **Bảng đọc (Read):** `dmkh`
+### 3. Dashboard metrics
+- URL: `/api/v1/dashboard/metrics`
+- Method: `GET`
+- Permission: `dashboard.view`
 
-#### 2.2. Tạo mới Khách hàng/Đối tác
-- **URL:** `/api/v1/partners`
-- **Method:** `POST`
-- **Quyền yêu cầu:** `partners.create`
-- **Validation Rules:**
-  - `ma_kh`: Bắt buộc, không trùng lặp, độ dài tối đa 16 ký tự.
-  - `ten_kh`: Bắt buộc, độ dài tối đa 254 ký tự.
-- **Bảng ghi (Write):** `dmkh`
+### 4. Danh mục tài khoản
+- URL: `/api/v1/accounts`
+- Method: `GET`
+- Permission: `accounts.view`
+
+### 5. Danh mục đối tác
+- URL: `/api/v1/partners`
+- Method: `GET`
+- Permission: `partners.view`
+
+### 6. Tạo đối tác mới
+- URL: `/api/v1/partners`
+- Method: `POST`
+- Permission: `partners.create`
+
+---
+
+## 5.4. Nhóm API chứng từ
+
+### 7. Danh sách chứng từ theo loại
+- URL: `/api/v1/vouchers/:type`
+- Method: `GET`
+- Permission: `jv.view`, `cash.view`, `bank.view` tùy loại chứng từ.
+- Ví dụ: `PK1`, `PT1`, `PC1`, `BC1`, `BN1`.
+
+### 8. Chi tiết chứng từ
+- URL: `/api/v1/vouchers/:type/:id`
+- Method: `GET`
+
+### 9. Tạo chứng từ mới
+- URL: `/api/v1/vouchers/:type`
+- Method: `POST`
+- Permission: `jv.create` hoặc `cash.create`/`bank.create`.
+
+### 10. Cập nhật chứng từ
+- URL: `/api/v1/vouchers/:type/:id`
+- Method: `PUT`
+
+### 11. Xóa chứng từ
+- URL: `/api/v1/vouchers/:type/:id`
+- Method: `DELETE`
+- Permission: `jv.delete`.
+
+### 12. Ghi sổ chứng từ
+- URL: `/api/v1/vouchers/:type/:id/post`
+- Method: `POST`
+- Permission: `jv.approve` hoặc mức tương đương theo phân hệ.
+
+### 13. Hủy ghi sổ chứng từ
+- URL: `/api/v1/vouchers/:type/:id/unpost`
+- Method: `POST`
+- Permission: `jv.cancel`.
+
+---
+
+## 5.5. Nhóm API báo cáo
+
+### 14. Bảng cân đối phát sinh
+- URL: `/api/v1/reports/trial-balance`
+- Method: `GET`
+- Permission: `reports.view`
+
+### 15. Sổ chi tiết tài khoản
+- URL: `/api/v1/reports/account-ledger`
+- Method: `GET`
+- Permission: `reports.view`
+
+### 16. Sổ nhật ký chung
+- URL: `/api/v1/reports/general-journal`
+- Method: `GET`
+- Permission: `reports.view`
+
+### 17. Báo cáo tài chính TT200
+- URL: `/api/v1/reports/tt200/balance-sheet`
+- Method: `GET`
+- Permission: `reports.view`
+
+### 18. Báo cáo kết quả kinh doanh TT200
+- URL: `/api/v1/reports/tt200/income-statement`
+- Method: `GET`
+- Permission: `reports.view`
+
+### 19. Báo cáo tài chính đa khung pháp lý
+- URL: `/api/v1/reports/fs`
+- Method: `GET`
+- Permission: `reports.view`
+
+---
+
+## 5.6. Nhóm API quản trị
+
+### 20. Nhật ký hệ thống
+- URL: `/api/v1/reports/audit-logs`
+- Method: `GET`
+- Permission: `admin.view`
+
+### 21. Danh sách người dùng
+- URL: `/api/v1/users`
+- Method: `GET`
+- Permission: `admin.manage`
+
+### 22. Danh sách vai trò
+- URL: `/api/v1/roles`
+- Method: `GET`
+- Permission: `admin.manage`
+
+### 23. Tạo người dùng mới
+- URL: `/api/v1/users`
+- Method: `POST`
+- Permission: `admin.manage`
+
+### 24. Khóa / Mở tài khoản người dùng
+- URL: `/api/v1/users/:id/status`
+- Method: `PUT`
+- Permission: `admin.manage`
+
+### 25. Gán vai trò người dùng
+- URL: `/api/v1/users/:id/roles`
+- Method: `PUT`
+- Permission: `admin.manage`
+
+### 26. Đặt lại mật khẩu
+- URL: `/api/v1/users/:id/reset-password`
+- Method: `POST`
+- Permission: `admin.manage`
+
+---
+
+## 5.7. Nhóm API tiện ích
+
+### 27. Danh sách quyển số (Serials)
+- URL: `/api/v1/serials`
+- Method: `GET`
+- Permission: authenticated user
+
+### 28. Danh sách đơn vị cơ sở (Branches)
+- URL: `/api/v1/branches`
+- Method: `GET`
+- Permission: authenticated user
+
+---
+
+## 5.8. Lộ trình API tiếp theo
+
+Các API sắp mở rộng trong giai đoạn tiếp theo:
+- Báo cáo giữa niên độ TT99.
+- BCLCTT gián tiếp.
+- In 33 mẫu chứng từ TT99.
+- Đối chiếu công nợ.
+- Khóa sổ kỳ kế toán.
+- Phân bổ chi phí và giá vốn.
+- Tích hợp với CRM/SCM/MES.
+- Import dữ liệu từ Excel và hệ thống bên ngoài.

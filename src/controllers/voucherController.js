@@ -1,6 +1,7 @@
 import { sql, poolPromise } from '../config/db.js';
 import { VoucherService, getHeaderTableName, getDetailTableName } from '../services/voucherService.js';
 import { logAudit } from '../utils/logger.js';
+import { checkDateLocked } from '../services/periodService.js';
 
 // Helper to resolve prefix for stt_rec
 function getSttRecPrefix(maCt) {
@@ -33,6 +34,55 @@ async function generateSttRec(maCt, pool) {
   }
   const newNumPart = numPart + 1;
   return prefix + newNumPart.toString().padStart(8, '0');
+}
+
+// Validate voucher payload before insert/update. Returns an error message or null if valid.
+function validateVoucherPayload(type, header, details) {
+  const isPK1 = type.toUpperCase() === 'PK1';
+
+  if (!isPK1) {
+    if (!header.tk || String(header.tk).trim() === '') {
+      return 'Thiếu tài khoản quỹ/ngân hàng (tk) trên đầu phiếu.';
+    }
+  }
+
+  for (let i = 0; i < details.length; i++) {
+    const d = details[i];
+    const row = i + 1;
+    if (!d.tk_i || String(d.tk_i).trim() === '') {
+      return `Dòng ${row}: thiếu tài khoản hạch toán (tk_i).`;
+    }
+    if (isPK1) {
+      const psNo = parseFloat(d.ps_no || 0);
+      const psCo = parseFloat(d.ps_co || 0);
+      if (isNaN(psNo) || isNaN(psCo) || psNo < 0 || psCo < 0) {
+        return `Dòng ${row}: số tiền phát sinh Nợ/Có không hợp lệ.`;
+      }
+      if (psNo === 0 && psCo === 0) {
+        return `Dòng ${row}: phải có phát sinh Nợ hoặc Có lớn hơn 0.`;
+      }
+    } else {
+      const tien = parseFloat(d.tien || 0);
+      if (isNaN(tien) || tien <= 0) {
+        return `Dòng ${row}: số tiền phải lớn hơn 0.`;
+      }
+    }
+  }
+
+  if (isPK1) {
+    const totalNo = details.reduce((s, d) => s + parseFloat(d.ps_no || 0), 0);
+    const totalCo = details.reduce((s, d) => s + parseFloat(d.ps_co || 0), 0);
+    if (Math.abs(totalNo - totalCo) > 0.01) {
+      return `Chứng từ không cân đối: Tổng Nợ (${totalNo.toFixed(2)}) khác Tổng Có (${totalCo.toFixed(2)}).`;
+    }
+  } else {
+    const tTien = parseFloat(header.t_tien || 0);
+    const totalTien = details.reduce((s, d) => s + parseFloat(d.tien || 0), 0);
+    if (Math.abs(totalTien - tTien) > 0.01) {
+      return `Tổng tiền chi tiết (${totalTien.toFixed(2)}) không khớp tổng tiền đầu phiếu (${tTien.toFixed(2)}).`;
+    }
+  }
+  return null;
 }
 
 // 1. GET ALL VOUCHERS
@@ -159,7 +209,32 @@ export async function createVoucher(req, res) {
     });
   }
 
+  const validationError = validateVoucherPayload(type, header, details);
+  if (validationError) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: validationError }
+    });
+  }
+
   const pool = await poolPromise;
+
+  // Kiểm tra kỳ đã khóa (admin bắp qua)
+  if (req.user.role !== 'admin') {
+    const dateToCheck = header.ngay_ct || new Date().toISOString().slice(0,10);
+    const { locked, period } = await checkDateLocked(pool, dateToCheck);
+    if (locked) {
+      const p = period;
+      return res.status(409).json({
+        success: false,
+        error: {
+          code: 'PERIOD_LOCKED',
+          message: `Kỳ ${p.period_year}/${String(p.period_month).padStart(2,'0')} đã bị khóa (khóa bởi ${p.locked_by}). Không thể tạo chứng từ trong kỳ này.`
+        }
+      });
+    }
+  }
+
   const transaction = new sql.Transaction(pool);
 
   try {
@@ -178,6 +253,8 @@ export async function createVoucher(req, res) {
     const dienGiai = header.dien_giai || '';
     const tTien = parseFloat(header.t_tien || 0);
 
+    const maDvcs = (header.ma_dvcs && String(header.ma_dvcs).trim()) || 'CTY';
+
     const headRequest = new sql.Request(transaction)
       .input('stt_rec', sql.VarChar, stt_rec)
       .input('ma_ct', sql.VarChar, type)
@@ -185,12 +262,13 @@ export async function createVoucher(req, res) {
       .input('so_ct', sql.VarChar, soCt)
       .input('t_tien', sql.Numeric(19,4), tTien)
       .input('dien_giai', sql.NVarChar, dienGiai)
+      .input('ma_dvcs', sql.VarChar, maDvcs)
       .input('user_id', sql.Int, 1);
 
     if (type === 'PK1') {
       await headRequest.query(`
-        INSERT INTO ph11 (stt_rec, ma_ct, ngay_ct, ngay_lct, so_ct, t_tien, dien_giai, status, user_id, date0, date)
-        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @t_tien, @dien_giai, '0', @user_id, GETDATE(), GETDATE())
+        INSERT INTO ph11 (stt_rec, ma_ct, ngay_ct, ngay_lct, so_ct, t_tien, dien_giai, status, user_id, ma_dvcs, date0, date)
+        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @t_tien, @dien_giai, '0', @user_id, @ma_dvcs, GETDATE(), GETDATE())
       `);
     } else {
       // Cash/Bank headers require tk (source account) and ma_kh (default partner)
@@ -199,8 +277,8 @@ export async function createVoucher(req, res) {
         .input('ma_kh', sql.VarChar, header.ma_kh || '');
 
       await headRequest.query(`
-        INSERT INTO ${headerTable} (stt_rec, ma_ct, ngay_ct, ngay_lct, so_ct, tk, ma_kh, t_tien, dien_giai, status, user_id, date0, date)
-        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @tk, @ma_kh, @t_tien, @dien_giai, '0', @user_id, GETDATE(), GETDATE())
+        INSERT INTO ${headerTable} (stt_rec, ma_ct, ngay_ct, ngay_lct, so_ct, tk, ma_kh, t_tien, dien_giai, status, user_id, ma_dvcs, date0, date)
+        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @tk, @ma_kh, @t_tien, @dien_giai, '0', @user_id, @ma_dvcs, GETDATE(), GETDATE())
       `);
     }
 
@@ -275,6 +353,14 @@ export async function updateVoucher(req, res) {
     });
   }
 
+  const updateValidationError = validateVoucherPayload(type, header, details);
+  if (updateValidationError) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: updateValidationError }
+    });
+  }
+
   const pool = await poolPromise;
 
   // Check current status
@@ -314,28 +400,31 @@ export async function updateVoucher(req, res) {
     const user = req.user.username;
 
     // Update Header
+    const updMaDvcs = (header.ma_dvcs && String(header.ma_dvcs).trim()) || 'CTY';
+
     const headRequest = new sql.Request(transaction)
       .input('stt_rec', sql.VarChar, id)
       .input('ngay_ct', sql.DateTime, ngayCt)
       .input('so_ct', sql.VarChar, soCt)
       .input('t_tien', sql.Numeric(19,4), tTien)
       .input('dien_giai', sql.NVarChar, dienGiai)
+      .input('ma_dvcs', sql.VarChar, updMaDvcs)
       .input('user_id', sql.Int, 1);
 
     if (type === 'PK1') {
       await headRequest.query(`
-        UPDATE ph11 
-        SET ngay_ct = @ngay_ct, ngay_lct = @ngay_ct, so_ct = @so_ct, t_tien = @t_tien, dien_giai = @dien_giai, date = GETDATE()
+        UPDATE ph11
+        SET ngay_ct = @ngay_ct, ngay_lct = @ngay_ct, so_ct = @so_ct, t_tien = @t_tien, dien_giai = @dien_giai, ma_dvcs = @ma_dvcs, date = GETDATE()
         WHERE stt_rec = @stt_rec
       `);
     } else {
       headRequest
         .input('tk', sql.VarChar, header.tk || '')
         .input('ma_kh', sql.VarChar, header.ma_kh || '');
-      
+
       await headRequest.query(`
-        UPDATE ${headerTable} 
-        SET ngay_ct = @ngay_ct, ngay_lct = @ngay_ct, so_ct = @so_ct, tk = @tk, ma_kh = @ma_kh, t_tien = @t_tien, dien_giai = @dien_giai, date = GETDATE()
+        UPDATE ${headerTable}
+        SET ngay_ct = @ngay_ct, ngay_lct = @ngay_ct, so_ct = @so_ct, tk = @tk, ma_kh = @ma_kh, t_tien = @t_tien, dien_giai = @dien_giai, ma_dvcs = @ma_dvcs, date = GETDATE()
         WHERE stt_rec = @stt_rec
       `);
     }
