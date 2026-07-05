@@ -100,6 +100,27 @@ export async function unlockPeriod(pool, id, username, reason) {
 }
 
 /**
+ * Kiểm tra kỳ khóa cho một ngày hạch toán, ném lỗi nếu bị khóa — dùng ở đầu mọi thao
+ * tác Sửa/Xóa/Ghi sổ/Hủy ghi sổ của MỌI phân hệ (chứng từ, TSCĐ, CCDC, lương, BHXH,
+ * kết chuyển, UNC...). Áp dụng cho MỌI người dùng, kể cả admin: khóa kỳ là ràng buộc
+ * toàn vẹn dữ liệu (không phải permission RBAC) — muốn sửa dữ liệu trong kỳ đã khóa
+ * phải Mở lại kỳ trước (có audit trail tại period_unlock_log), không âm thầm ghi đè.
+ */
+export async function assertPeriodOpen(pool, date) {
+  const { locked, period } = await checkDateLocked(pool, date);
+  if (locked) {
+    const p = period;
+    const err = new Error(
+      `Kỳ ${p.period_year}/${String(p.period_month).padStart(2, '0')} đã bị khóa (khóa bởi ${p.locked_by}). ` +
+      `Vui lòng mở lại kỳ kế toán (có ghi lý do) trước khi thao tác trên dữ liệu thuộc kỳ này.`
+    );
+    err.status = 409;
+    err.code = 'PERIOD_LOCKED';
+    throw err;
+  }
+}
+
+/**
  * Kiểm tra ngày chứng từ có rơi vào kỳ đang khóa không.
  * @returns {{ locked: boolean, period?: object }}
  */

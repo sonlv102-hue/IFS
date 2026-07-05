@@ -1,7 +1,7 @@
 import { sql, poolPromise } from '../config/db.js';
 import { VoucherService, getHeaderTableName, getDetailTableName } from '../services/voucherService.js';
 import { logAudit } from '../utils/logger.js';
-import { checkDateLocked } from '../services/periodService.js';
+import { assertPeriodOpen } from '../services/periodService.js';
 
 // Helper to resolve prefix for stt_rec
 function getSttRecPrefix(maCt) {
@@ -219,20 +219,15 @@ export async function createVoucher(req, res) {
 
   const pool = await poolPromise;
 
-  // Kiểm tra kỳ đã khóa (admin bắp qua)
-  if (req.user.role !== 'admin') {
-    const dateToCheck = header.ngay_ct || new Date().toISOString().slice(0,10);
-    const { locked, period } = await checkDateLocked(pool, dateToCheck);
-    if (locked) {
-      const p = period;
-      return res.status(409).json({
-        success: false,
-        error: {
-          code: 'PERIOD_LOCKED',
-          message: `Kỳ ${p.period_year}/${String(p.period_month).padStart(2,'0')} đã bị khóa (khóa bởi ${p.locked_by}). Không thể tạo chứng từ trong kỳ này.`
-        }
-      });
+  try {
+    // Kiểm tra kỳ đã khóa — áp dụng cho mọi người dùng, kể cả admin
+    const dateToCheck = header.ngay_ct || new Date().toISOString().slice(0, 10);
+    await assertPeriodOpen(pool, dateToCheck);
+  } catch (lockErr) {
+    if (lockErr.code === 'PERIOD_LOCKED') {
+      return res.status(lockErr.status).json({ success: false, error: { code: lockErr.code, message: lockErr.message } });
     }
+    throw lockErr;
   }
 
   const transaction = new sql.Transaction(pool);
@@ -369,7 +364,7 @@ export async function updateVoucher(req, res) {
 
   const statusCheck = await new sql.Request(pool)
     .input('stt_rec', sql.VarChar, id)
-    .query(`SELECT status, user_id FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+    .query(`SELECT status, user_id, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
 
   if (statusCheck.recordset.length === 0) {
     return res.status(404).json({
@@ -387,6 +382,17 @@ export async function updateVoucher(req, res) {
         message: 'Chứng từ đã ghi sổ. Bắt buộc phải Hủy ghi sổ (Unpost) trước khi chỉnh sửa.'
       }
     });
+  }
+
+  try {
+    // Kiểm tra kỳ khóa cho cả ngày hạch toán hiện tại và ngày mới định sửa sang
+    await assertPeriodOpen(pool, currentVoucher.ngay_ct);
+    if (header.ngay_ct) await assertPeriodOpen(pool, header.ngay_ct);
+  } catch (lockErr) {
+    if (lockErr.code === 'PERIOD_LOCKED') {
+      return res.status(lockErr.status).json({ success: false, error: { code: lockErr.code, message: lockErr.message } });
+    }
+    throw lockErr;
   }
 
   const transaction = new sql.Transaction(pool);
@@ -501,7 +507,7 @@ export async function deleteVoucher(req, res) {
     // Check status first
     const statusCheck = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
-      .query(`SELECT status, user_id FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      .query(`SELECT status, user_id, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
 
     if (statusCheck.recordset.length === 0) {
       return res.status(404).json({
@@ -519,6 +525,15 @@ export async function deleteVoucher(req, res) {
           message: 'Chứng từ đã ghi sổ. Không thể xóa chứng từ đang ghi sổ.'
         }
       });
+    }
+
+    try {
+      await assertPeriodOpen(pool, currentVoucher.ngay_ct);
+    } catch (lockErr) {
+      if (lockErr.code === 'PERIOD_LOCKED') {
+        return res.status(lockErr.status).json({ success: false, error: { code: lockErr.code, message: lockErr.message } });
+      }
+      throw lockErr;
     }
 
     const transaction = new sql.Transaction(pool);
@@ -578,6 +593,15 @@ export async function postVoucher(req, res) {
       });
     }
 
+    try {
+      await assertPeriodOpen(pool, header.ngay_ct);
+    } catch (lockErr) {
+      if (lockErr.code === 'PERIOD_LOCKED') {
+        return res.status(lockErr.status).json({ success: false, error: { code: lockErr.code, message: lockErr.message } });
+      }
+      throw lockErr;
+    }
+
     const detailsResult = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
       .query(`SELECT * FROM ${detailTable} WHERE stt_rec = @stt_rec ORDER BY stt_rec0`);
@@ -633,7 +657,7 @@ export async function unpostVoucher(req, res) {
   try {
     const headerResult = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
-      .query(`SELECT status FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      .query(`SELECT status, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
 
     const header = headerResult.recordset[0];
     if (!header) {
@@ -648,6 +672,15 @@ export async function unpostVoucher(req, res) {
         success: false,
         error: { code: 'NOT_POSTED', message: 'Chứng từ đang ở trạng thái nháp, không cần hủy ghi sổ.' }
       });
+    }
+
+    try {
+      await assertPeriodOpen(pool, header.ngay_ct);
+    } catch (lockErr) {
+      if (lockErr.code === 'PERIOD_LOCKED') {
+        return res.status(lockErr.status).json({ success: false, error: { code: lockErr.code, message: lockErr.message } });
+      }
+      throw lockErr;
     }
 
     const transaction = new sql.Transaction(pool);
@@ -685,4 +718,68 @@ export async function unpostVoucher(req, res) {
       }
     });
   }
+}
+
+// 8. BATCH POST — Ghi sổ hàng loạt (Lỗi 9 — trước đây phải ghi sổ từng chứng từ một)
+// Mỗi chứng từ xử lý trong transaction riêng: một chứng từ lỗi (khóa kỳ, mất cân đối,
+// TK không hợp lệ...) không làm rollback các chứng từ khác đã ghi sổ thành công.
+export async function batchPostVouchers(req, res) {
+  const { type } = req.params;
+  const { ids } = req.body;
+
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Cần danh sách stt_rec (ids) để ghi sổ hàng loạt.' }
+    });
+  }
+
+  const pool = await poolPromise;
+  const headerTable = getHeaderTableName(type);
+  const detailTable = getDetailTableName(type);
+  const results = [];
+
+  for (const id of ids) {
+    try {
+      const headerResult = await new sql.Request(pool)
+        .input('stt_rec', sql.VarChar, id)
+        .query(`SELECT * FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      const header = headerResult.recordset[0];
+      if (!header) { results.push({ id, success: false, message: 'Không tìm thấy chứng từ.' }); continue; }
+      if (header.status === '2') { results.push({ id, success: false, message: 'Đã ghi sổ từ trước.' }); continue; }
+
+      await assertPeriodOpen(pool, header.ngay_ct);
+
+      const detailsResult = await new sql.Request(pool)
+        .input('stt_rec', sql.VarChar, id)
+        .query(`SELECT * FROM ${detailTable} WHERE stt_rec = @stt_rec ORDER BY stt_rec0`);
+
+      const transaction = new sql.Transaction(pool);
+      await transaction.begin();
+      try {
+        header.user_id = req.user.username;
+        await VoucherService.postVoucher(id, type, header, detailsResult.recordset, transaction);
+        await logAudit(req.user.username, 'POST', headerTable, id, { status: '0' }, { status: '2' }, req.ip);
+        await transaction.commit();
+        results.push({ id, success: true, message: 'Ghi sổ thành công.' });
+      } catch (postErr) {
+        await transaction.rollback();
+        results.push({ id, success: false, message: postErr.message || 'Lỗi hạch toán kép.' });
+      }
+    } catch (err) {
+      results.push({ id, success: false, message: err.message || 'Lỗi không xác định.' });
+    }
+  }
+
+  const successCount = results.filter(r => r.success).length;
+  return res.json({
+    success: true,
+    data: {
+      results,
+      total: results.length,
+      successCount,
+      failCount: results.length - successCount,
+      message: `Đã ghi sổ ${successCount}/${results.length} chứng từ.`
+    }
+  });
 }

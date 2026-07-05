@@ -12,7 +12,9 @@
  *
  * Áp dụng cho: TK nhóm 1 (tiền mặt/gửi NH ngoại tệ), TK 131, TK 331 có số dư NT ≠ 0
  */
-import { sql } from '../config/db.js';
+import { sql, poolPromise } from '../config/db.js';
+import { PostingEngine } from './postingEngine.js';
+import { assertPeriodOpen } from './periodService.js';
 
 // Nhóm TK thường có số dư ngoại tệ
 const FX_ACCOUNT_PREFIXES = ['1112','1122','1132','131','331','136','138','141','211','242'];
@@ -57,6 +59,10 @@ export async function computeFxPositions(pool, toDate, fromDate, branch, maNtFil
     : curRes.recordset;
 
   const branchClause = branch ? `AND RTRIM(c.ma_dvcs) = '${branch}'` : '';
+  // Chỉ đánh giá lại các khoản mục tiền tệ (tiền, phải thu, phải trả có gốc ngoại tệ)
+  // theo đúng chuẩn mực — trước đây thiếu điều kiện này nên preview có thể gồm cả TK
+  // doanh thu/chi phí phát sinh bằng ngoại tệ (không thuộc đối tượng đánh giá lại).
+  const acctPrefixClause = FX_ACCOUNT_PREFIXES.map(p => `RTRIM(c.tk) LIKE '${p}%'`).join(' OR ');
 
   const results = [];
 
@@ -86,6 +92,7 @@ export async function computeFxPositions(pool, toDate, fromDate, branch, maNtFil
         AND c.ngay_ct >= @fromD
         AND c.ngay_ct <= @toD
         AND c.status = '2'
+        AND (${acctPrefixClause})
         ${branchClause}
       GROUP BY RTRIM(c.tk)
       HAVING ABS(SUM(c.ps_no_nt) - SUM(c.ps_co_nt)) > 0.001
@@ -126,9 +133,10 @@ export async function computeFxPositions(pool, toDate, fromDate, branch, maNtFil
         chenh_lech:        Math.round(chenh_lech),
         loai_chenh_lech:   chenh_lech > 0 ? 'lai' : 'lo',
         nature,
-        // Định khoản đề xuất
-        dk_no:  chenh_lech > 0 ? tkTrim : '635',
-        dk_co:  chenh_lech > 0 ? '515'  : tkTrim,
+        // Định khoản đề xuất — dùng TK chi tiết chênh lệch tỷ giá chưa thực hiện
+        // (5157/6357), không dùng TK tổng hợp 515/635 (có TK con, không ghi sổ được).
+        dk_no:  chenh_lech > 0 ? tkTrim : '6357',
+        dk_co:  chenh_lech > 0 ? '5157' : tkTrim,
         so_tien_dk: Math.abs(Math.round(chenh_lech)),
       });
     }
@@ -149,4 +157,69 @@ export async function computeFxPositions(pool, toDate, fromDate, branch, maNtFil
       chenh_lech_thuan: Math.round(tongLai + tongLo),
     }
   };
+}
+
+function sourceRefFor(toDate, branch) {
+  return `REVALUE:${branch || 'ALL'}:${toDate}`;
+}
+
+/**
+ * Ghi sổ tự động bút toán đánh giá lại ngoại tệ qua Posting Engine (Lỗi 8 —
+ * trước đây chỉ có preview, kế toán phải lập PK1 thủ công ngoài giao diện).
+ * Mỗi dòng chênh lệch tự quyết định Nợ/Có (TK ngoại tệ hay 515/635) — không
+ * hard-code tài khoản, Posting Engine kiểm theo posting_rules FX_REVALUE.
+ */
+export async function postFxRevalue(toDate, fromDate, branch, username) {
+  const pool = await poolPromise;
+  await assertPeriodOpen(pool, toDate);
+
+  const preview = await computeFxPositions(pool, toDate, fromDate || null, branch || null, null);
+  if (!preview.lines.length) throw new Error('Không có chênh lệch tỷ giá nào cần ghi sổ trong kỳ này.');
+
+  const tx = new sql.Transaction(pool);
+  await tx.begin();
+  try {
+    const result = await PostingEngine.postEvent({
+      eventCode: 'FX_REVALUE',
+      sourceModule: 'FX',
+      sourceRef: sourceRefFor(toDate, branch),
+      maCt: 'CL1',
+      ngayCt: toDate,
+      dienGiai: `Đánh giá lại số dư ngoại tệ đến ${toDate}`,
+      maDvcs: branch || 'CTY',
+      username,
+      lines: preview.lines.map(l => ({
+        tk_no: l.dk_no, tk_co: l.dk_co, amount: l.so_tien_dk,
+        dien_giai: `Chênh lệch tỷ giá TK ${l.tk} (${l.ma_nt}) — ${l.loai_chenh_lech === 'lai' ? 'lãi' : 'lỗ'}`,
+      })),
+    }, tx);
+    await tx.commit();
+    return { ...result, lineCount: preview.lines.length, summary: preview.summary };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+}
+
+/** Hủy ghi sổ bút toán đánh giá lại ngoại tệ đã ghi cho (toDate, branch). */
+export async function unpostFxRevalue(toDate, branch, username) {
+  const pool = await poolPromise;
+  const ref = sourceRefFor(toDate, branch);
+  const evRes = await pool.request()
+    .input('ref', sql.VarChar, ref)
+    .query(`SELECT id, ngay_ct FROM acc_events WHERE source_module = 'FX' AND source_ref = @ref AND status = '2'`);
+  if (!evRes.recordset.length) throw new Error('Chưa ghi sổ đánh giá lại ngoại tệ cho kỳ này.');
+  const ev = evRes.recordset[0];
+  await assertPeriodOpen(pool, ev.ngay_ct);
+
+  const tx = new sql.Transaction(pool);
+  await tx.begin();
+  try {
+    await PostingEngine.reverseEvent(ev.id, username, tx);
+    await tx.commit();
+    return { eventId: ev.id };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
 }

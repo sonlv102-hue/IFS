@@ -1,4 +1,5 @@
 import { sql } from '../config/db.js';
+import { validateDetailAccount } from './postingEngine.js';
 
 /**
  * Core Service xử lý Ghi sổ (Post) và Hủy ghi sổ (Unpost) cho mọi loại chứng từ
@@ -168,6 +169,23 @@ export class VoucherService {
 
       if (d.remainingAmount <= 0.001) i++;
       if (c.remainingAmount <= 0.001) j++;
+    }
+
+    // 4b. Kiểm soát tài khoản: chặn hạch toán vào TK tổng hợp hoặc TK không tồn tại
+    // trong danh mục dmtk (cùng quy tắc validateDetailAccount của Posting Engine —
+    // trước đây VoucherService không kiểm tra, cho phép ghi tự do vào TK cha/TK rác).
+    const seenAccounts = new Set();
+    for (const line of glLines) {
+      for (const rawTk of [line.tk, line.tk_du]) {
+        // tk_i đọc từ ct11/ct41/... là cột CHAR cố định độ dài, có khoảng trắng đệm —
+        // phải trim trước khi so khớp LIKE trong validateDetailAccount, nếu không
+        // việc dò "có TK con hay không" sẽ luôn sai (không khớp được prefix).
+        const tk = String(rawTk).trim();
+        if (!seenAccounts.has(tk)) {
+          await validateDetailAccount(tk, transaction);
+          seenAccounts.add(tk);
+        }
+      }
     }
 
     // 5. Insert GL lines into ct00

@@ -1,246 +1,236 @@
-# GO-LIVE READINESS — Chốt tình trạng sẵn sàng vận hành MiniERP
+# GO-LIVE READINESS — MiniERP
 
 **Ngày đánh giá:** 2026-07-05
-**Phiên bản:** Đánh giá lần 1
-**Nguồn dữ liệu:** CHECKPOINT.md, 03-accounting-core-audit.md, 06-gap-analysis.md, modules/report-tt99.md, integration/*.md, acceptance/BK-T01.md
+**Nguồn:** CHECKPOINT.md · acceptance/BK-T01.md · integration/*.md
+**FINAL-ACCEPTANCE.md:** Chưa tồn tại
 
 ---
 
-## 1. Lỗi P0 còn tồn tại
+## ⚠️ KẾT LUẬN: PILOT READY (có điều kiện)
 
-> [!CAUTION]
-> 3 lỗi P0 chưa được sửa — tất cả nằm trong lõi hạch toán kế toán.
-
-| # | Mã | Mô tả | Nguồn | Ảnh hưởng |
-|---|---|---|---|---|
-| 1 | ACC-P0-01 | **Khóa sổ (Period Lock) vô hiệu** đối với Sửa/Xóa/Post/Unpost chứng từ | 03-accounting-core-audit §2.1 | Số liệu kỳ đã khóa có thể bị sửa đổi → BCTC không đáng tin cậy |
-| 2 | ACC-P0-02 | **Admin bypass khóa kỳ** — role admin bỏ qua kiểm tra period lock | 03-accounting-core-audit §2.2 | Admin sửa dữ liệu đã khóa mà không có audit trail |
-| 3 | ACC-P0-03 | **Voucher Service không validate TK tổng hợp/TK rác** — cho phép hạch toán vào TK cha hoặc TK không tồn tại | 03-accounting-core-audit §2.3 | Sổ cái chứa dữ liệu không hợp lệ → CĐPS sai |
+> [!IMPORTANT]
+> MiniERP **chưa đạt PRODUCTION READY** nhưng đủ điều kiện **PILOT READY** cho kỳ chạy song song có giám sát, **với điều kiện** 3 lỗi P0 phải được sửa trước ngày bắt đầu pilot.
+>
+> Lõi kế toán (GL, voucher, posting, BCTC TT99) được thiết kế tốt. Rủi ro chính nằm ở tính toàn vẹn dữ liệu do lỗi P0 — không phải thiếu tính năng.
 
 ---
 
-## 2. Lỗi P1 còn tồn tại
+## 1. Lỗi chặn triển khai
 
-| # | Mã | Mô tả | Nguồn |
+### P0 — Phải sửa trước bất kỳ triển khai nào
+
+| # | Mã | Mô tả | File cần sửa |
 |---|---|---|---|
-| 1 | ACC-P1-01 | Thiếu UNIQUE constraint `(source_module, source_ref)` trên `acc_events` → risk hạch toán trùng | 03-accounting-core-audit §2.4 |
-| 2 | ACC-P1-02 | Hoàn tác hạch toán bằng DELETE trực tiếp ct00 — mất lịch sử sổ cái | 03-accounting-core-audit §2.5 |
-| 3 | ACC-P1-03 | Thiếu FK giữa ct00 ↔ dmtk/dmkh | 03-accounting-core-audit §2.6 |
-| 4 | RPT-04 | Thiếu Excel export Sổ cái | report-tt99.md |
-| 5 | RPT-06 | Thiếu Excel export Sổ nhật ký chung | report-tt99.md |
-| 6 | RPT-12 | B02 (KQKD) thiếu view giao diện riêng | report-tt99.md |
-| 7 | RPT-15 | B03 (LCTT) thiếu view giao diện riêng | report-tt99.md |
-| 8 | RPT-19 | Thuyết minh BCTC (B05-DN) chưa triển khai | report-tt99.md |
-| 9 | RPT-20 | Thiếu sổ chi tiết công nợ phải thu theo đối tác | report-tt99.md |
-| 10 | RPT-22 | Thiếu sổ chi tiết công nợ phải trả theo đối tác | report-tt99.md |
-| 11 | RPT-24 | Thiếu Sổ TSCĐ theo mẫu TT99 | report-tt99.md |
-| 12 | RPT-26 | Thiếu Sổ CCDC theo mẫu | report-tt99.md |
-| 13 | RPT-27 | Thiếu Sổ chi phí SX / Thẻ giá thành | report-tt99.md |
-| 14 | PAY-01 | Thanh toán lương chưa triển khai (Nợ 334/Có 111) | payroll-cycle.md |
-| 15 | PAY-02 | Điều chỉnh công chỉ có schema, không có API/UI | payroll-cycle.md |
-| 16 | PAY-03 | Phiếu lương không có UI (API tồn tại) | payroll-cycle.md |
-| 17 | PAY-04 | Báo cáo lương = 0 | payroll-cycle.md |
+| 1 | **ACC-P0-01** | **Khóa kỳ (Period Lock) vô hiệu** — API cho phép sửa/xóa/post/unpost chứng từ trong kỳ đã khóa | `src/controllers/voucherController.js` — thêm `checkDateLocked` vào updateVoucher, deleteVoucher, unpostVoucher |
+| 2 | **ACC-P0-02** | **Admin bypass khóa kỳ** — role `admin` bỏ qua period lock, sửa dữ liệu đã khóa mà không để lại audit trail | `voucherController.js` — xóa điều kiện `req.user.role !== 'admin'` khi kiểm tra lock |
+| 3 | **ACC-P0-03** | **VoucherService không validate TK tổng hợp/rác** — hạch toán được vào TK cha hoặc TK không tồn tại → sổ cái sai | `src/services/voucherService.js` — thêm `validateDetailAccount()` vào postVoucher |
+
+### P1 — Phải sửa trước PRODUCTION READY
+
+| # | Mã | Mô tả |
+|---|---|---|
+| 4 | **ACC-P1-01** | Thiếu UNIQUE constraint `(source_module, source_ref)` trên `acc_events` → risk hạch toán trùng lương/BHXH/khấu hao |
+| 5 | **ACC-P1-02** | Unpost xóa trực tiếp `ct00` — mất lịch sử sổ cái (chỉ trigger backup, không đảo bút toán) |
+| 6 | **RPT-04** | Thiếu Excel export Sổ cái |
+| 7 | **RPT-06** | Thiếu Excel export Sổ nhật ký chung |
+| 8 | **RPT-12** | B02 (KQKD) không có view giao diện riêng |
+| 9 | **RPT-15** | B03 (LCTT) không có view giao diện riêng |
+| 10 | **RPT-19** | Thuyết minh BCTC (B05-DN) chưa triển khai |
+| 11 | **RPT-20/22** | Thiếu sổ chi tiết công nợ theo đối tác (AR 131 / AP 331) |
+| 12 | **PAY-01** | Thanh toán lương chưa có module — không record Nợ 334/Có 111/112 tự động |
+| 13 | **PAY-02** | Điều chỉnh công chỉ có DB schema, không có API/UI |
+| 14 | **PAY-03** | Phiếu lương: API tồn tại nhưng không có UI/print |
+| 15 | **PAY-04** | Báo cáo lương/BHXH tháng = 0 chức năng |
 
 ---
 
-## 3. Chức năng cốt lõi còn PARTIAL / BROKEN / TODO
+## 2. Chức năng cốt lõi chưa DONE
 
-### PARTIAL (có backend nhưng chưa đầy đủ)
+### Chức năng PARTIAL (hoạt động nhưng chưa đủ)
 
-| Chức năng | Thiếu gì |
-|---|---|
-| Danh mục TK ngân hàng (bank-accounts) | Thiếu test tích hợp (BK-T03) |
-| Ủy nhiệm chi (bank-unc) | Thiếu test tích hợp (BK-T04) |
-| Báo cáo B02/B03 | API hoạt động, thiếu view riêng |
-| Sổ quỹ / Sổ TGNH | Dùng chung view cash-ledger, thiếu mẫu TT99 riêng |
-| Phiếu lương | API tồn tại, không có UI/print |
-| Điều chỉnh công | Schema tồn tại, không có API/UI |
-
-### TODO (chưa có backend)
-
-| Nhóm | Số mục menu | Ghi chú |
+| Chức năng | Thiếu gì | Ảnh hưởng vận hành |
 |---|---|---|
-| Mua hàng (PR→PO→GR→Invoice) | — | Chưa thiết kế |
-| Bán hàng (SO→Delivery→Invoice) | — | Chưa thiết kế |
-| Công nợ phải thu (AR) | 16 mục | Chỉ có danh mục KH |
-| Công nợ phải trả (AP) | 16 mục | Dashboard query 331 |
-| Tồn kho & Kho | 17 mục | Chờ Blueprint ERP |
-| Chi phí & Giá thành | 22 mục | Chờ Blueprint ERP |
-| Sản xuất | 0 mục (logic) | Chờ Blueprint ERP |
-| Ngân sách | 15 mục | Chưa thiết kế |
-| Thuế | — | TNCN chưa có component |
-| Thuyết minh BCTC (B05) | 1 mục | Chưa có template |
+| **Danh mục TK ngân hàng** | Test tích hợp (BK-T03) | Thấp — giao diện hoạt động |
+| **Ủy nhiệm chi (UNC)** | Test tích hợp (BK-T04) | Trung bình — phê duyệt 6 bước hoạt động |
+| **BCTC B02/B03** | Thiếu view riêng (dùng tab chung) | Thấp — API hoạt động, xuất Excel được |
+| **Sổ quỹ / Sổ TGNH** | Mẫu sổ TT99 riêng | Thấp — xem qua Account Ledger |
+| **Điều chỉnh công** | API + UI | Cao — kế toán lương phải điều chỉnh thủ công qua SQL |
+| **Phiếu lương** | UI + print | Trung bình — API có, không xem/in được |
 
-**Tổng:** 55 DONE / ~6 PARTIAL / 186 TODO trên 241 menu items.
+### Chức năng TODO (hoàn toàn chưa có)
+
+| Nhóm | Số menu items | Ảnh hưởng |
+|---|---|---|
+| Mua hàng (PR→PO→GR→Invoice) | — | **Cao** — nhập thủ công PK1 |
+| Bán hàng (SO→Delivery→Invoice) | — | **Cao** — nhập thủ công PK1 |
+| Công nợ AR (16 mục) | 16 | **Cao** — chỉ xem qua Account Ledger |
+| Công nợ AP (16 mục) | 16 | **Cao** — tương tự AR |
+| Tồn kho & Kho (17 mục) | 17 | **Cao** — chờ Blueprint ERP |
+| Sản xuất / Giá thành (22 mục) | 22 | **Cao** — chờ Blueprint ERP |
+| Thanh toán lương | — | **Cao** — workaround PC1/BN1 |
+| Báo cáo lương / BHXH tháng | — | **Trung bình** — xem trong modal |
+| Thuyết minh BCTC B05-DN | 1 | **Cao** — bắt buộc TT99 |
+| Ngân sách | 15 | Thấp — không bắt buộc |
+| Thuế TNCN (component) | — | Trung bình — phải thêm thủ công |
+
+**Thống kê:** 55 DONE / ~6 PARTIAL / 180 TODO trên tổng 241 menu items.
 
 ---
 
-## 4. Chức năng DONE chưa có biên bản nghiệm thu
+## 3. Test chưa đạt
 
-| Chức năng | FEATURE_REGISTRY | Biên bản |
+| Test suite | Kết quả hiện tại | Ghi chú |
 |---|---|---|
-| Phiếu kế toán (PK1) | done | ❌ Chưa có |
-| Phiếu thu (PT1) | done | ❌ Chưa có |
-| Phiếu chi (PC1) | done | ❌ Chưa có |
-| Báo Có (BC1) | done | ❌ Chưa có |
-| Báo Nợ (BN1) | done | ❌ Chưa có |
-| Bảng CĐPS | done | ❌ Chưa có |
-| Sổ chi tiết TK | done | ❌ Chưa có |
-| Sổ nhật ký chung | done | ❌ Chưa có |
-| BCTC TT99 (B01) | done | ❌ Chưa có |
-| Tài sản cố định | done | ❌ Chưa có |
-| Công cụ dụng cụ | done | ❌ Chưa có |
-| Tiền lương | done | ❌ Chưa có |
-| BHXH & Công đoàn | done | ❌ Chưa có |
-| Kết chuyển cuối kỳ | done | ❌ Chưa có |
-| Thiết lập doanh nghiệp | done | ❌ Chưa có |
-| Dashboard | done | ❌ Chưa có |
-| BK-T01 (Migration NH) | done | ✅ [BK-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/BK-T01.md) |
+| `testBankMigration.js` | ✅ **16/16 PASS** | Schema bank accounts |
+| `testBankMigrationAcceptance.js` | ✅ **27/27 PASS** | Acceptance bank |
+| `testBankMenu.js` | ✅ **50/50 PASS** | Navigation |
+| **Voucher service (PK1/PT1/PC1/BC1/BN1)** | ❌ **Chưa có test** | Không có test file |
+| **PostingEngine** | ❌ **Chưa có test** | 4 event codes không có test |
+| **BCTC TT99 (B01/B02/B03)** | ❌ **Chưa có test** | `testReports.js` tồn tại nhưng chưa rõ coverage |
+| **Closing entries** | ❌ **Chưa có test** | KC1 không có test regression |
+| **TSCĐ khấu hao** | ❌ **Chưa có test** | FA_DEP_POST không có test |
+| **Lương + BHXH posting** | ❌ **Chưa có test** | PR_SALARY, INS_EMPLOYER không có test |
+| **UNC 6 trạng thái** | ❌ **Chưa có test** | BK-T04 còn mở |
+| **Period Lock enforcement** | ❌ **Chưa có test** | P0-01 chưa sửa → test sẽ fail |
+| **Regression sau sửa P0** | ❌ **Chưa chạy** | Cần sau khi sửa P0 |
 
 > [!WARNING]
-> 16/17 chức năng DONE chưa có biên bản nghiệm thu chính thức. Chỉ BK-T01 có biên bản.
+> Không có CI/CD pipeline. Toàn bộ test chạy thủ công bằng `node`. Không có test tự động khi deploy.
 
 ---
 
-## 5. Các test đang fail
+## 4. Dữ liệu cần chuẩn bị cho UAT
 
-| Test suite | Kết quả | Ghi chú |
-|---|---|---|
-| `testBankMigration.js` | ✅ 16/16 PASS | Schema test |
-| `testBankMigrationAcceptance.js` | ✅ 27/27 PASS | Acceptance test |
-| `testBankMenu.js` | ✅ 50/50 PASS | Navigation test |
-| Full test suite | ❓ Chưa chạy | Không có lệnh `npm test` hoặc CI/CD |
+### 4.1 Dữ liệu master (phải có trước khi bắt đầu UAT)
 
-> [!NOTE]
-> Không phát hiện test fail. Tuy nhiên, test coverage rất thấp — chỉ có 93 test cho module Ngân hàng. Các module DONE khác (voucher, TSCĐ, CCDC, lương, BHXH, báo cáo) **chưa có test suite riêng** ngoài `testReports.js`.
-
----
-
-## 6. Vấn đề CHẶN triển khai production
-
-| # | Vấn đề | Lý do chặn | Hành động cần thiết |
+| Dữ liệu | Bảng DB | Cách nhập | Kiểm tra |
 |---|---|---|---|
-| 1 | **3 lỗi P0 accounting core** | Dữ liệu kỳ đã khóa có thể bị sửa → BCTC không tin cậy | Sửa `checkDateLocked` trong voucherController + bỏ admin bypass + thêm validateDetailAccount vào VoucherService |
-| 2 | **Thiếu UNIQUE acc_events** | Risk hạch toán trùng (lương, BHXH, khấu hao) | ALTER TABLE ADD UNIQUE constraint |
-| 3 | **Voucher sử dụng TK tổng hợp** | Sổ cái chứa dữ liệu sai → CĐPS, BCTC lệch | Thêm validateDetailAccount vào voucherService.js |
-| 4 | **Chưa có test cho modules DONE** | Không thể verify regression khi sửa P0 | Cần ít nhất smoke test cho 5 loại voucher + posting |
-| 5 | **16 chức năng DONE thiếu biên bản** | Không có baseline nghiệm thu | Cần nghiệm thu trước go-live |
+| **Danh mục tài khoản (CoA)** | `dmtk` | Import từ hệ thống cũ | Đủ 4 cấp, không TK rác |
+| **Danh sách khách hàng** | `dmkh` (type=customer) | Import | Có mã, tên, địa chỉ, MST |
+| **Danh sách nhà cung cấp** | `dmkh` (type=vendor) | Import | Tương tự KH |
+| **Danh sách nhân viên** | `hr_employees` | Import | Có bậc lương, TK 334, loại lao động |
+| **Danh mục BHXH** | `ins_rule_versions` | Đã seed | Kiểm tra tỷ lệ đúng 2026 |
+| **Thành phần lương** | `pr_components` | Đã seed | Thêm TNCN (TK 3335) |
+| **TK ngân hàng doanh nghiệp** | `dm_bank_accounts` | Nhập tay | Đủ TK 112x, số TK NH |
+| **Thông tin doanh nghiệp** | `company_settings` | Nhập tay | Tên, MST, địa chỉ, người ký BCTC |
+| **Kỳ kế toán** | `accounting_periods` | Tạo thủ công | Tháng/quý/năm UAT |
+
+### 4.2 Số dư đầu kỳ (Opening Balance)
+
+| Dữ liệu | Bảng | Phương pháp | Kiểm tra |
+|---|---|---|---|
+| **Số dư TK tổng hợp đầu năm** | `cdtk` | Import từ bảng CĐPS năm trước | Tổng dư Nợ = dư Có |
+| **Số dư công nợ theo đối tác (131/331)** | `cdkh` | Import từ sổ chi tiết cũ | Tổng `cdkh` TK 131 = `cdtk` TK 131 |
+| **Số dư TSCĐ** | `fixed_assets` | Import danh sách TSCĐ | Tổng nguyên giá = cdtk TK 211 |
+| **Số dư CCDC** | `prepaid_expenses` | Import bảng phân bổ | Tổng chưa phân bổ = cdtk TK 242 |
+| **Số dư tạm ứng nhân viên** | `cdtk` TK 141 | Nhập trực tiếp | Khớp danh sách tạm ứng |
+
+### 4.3 Cấu hình nghiệp vụ
+
+| Cấu hình | Nơi thiết lập | Ghi chú |
+|---|---|---|
+| Phương pháp tính giá xuất kho | Chưa có module | Ghi nhận là giới hạn UAT |
+| Tỷ lệ BHXH/BHYT/BHTN đúng 2026 | `ins_rule_versions` | Kiểm tra lại tỷ lệ |
+| TK chi phí theo loại lao động | `ins_expense_map` | 622/627/641/642 |
+| TK mặc định cho từng loại CT | Posting rules | Kiểm tra dr/cr prefixes |
+| Mẫu số chứng từ | `so_ct` counter | Đặt prefix theo doanh nghiệp |
 
 ---
 
-## 7. Vấn đề CÓ THỂ chuyển sang giai đoạn sau
+## 5. Chu trình cần chạy thử bằng dữ liệu thật
 
-| # | Vấn đề | Lý do có thể hoãn |
-|---|---|---|
-| 1 | Module mua/bán hàng (PUR-01, SAL-01) | Chờ Blueprint ERP, workaround bằng PK1/BC1/BN1 |
-| 2 | Module sản xuất/tồn kho (PRD-01→06) | Chờ Blueprint ERP, workaround bằng PK1 |
-| 3 | Ngân sách (15 mục menu) | Chưa thiết kế, không ảnh hưởng hạch toán |
-| 4 | Thuyết minh BCTC B05-DN (RPT-19) | Có thể soạn ngoài hệ thống |
-| 5 | Sổ TSCĐ/CCDC mẫu TT99 (RPT-24, 26) | View FA/CCDC hoạt động, thiếu mẫu in chuẩn |
-| 6 | Báo cáo quản trị (7 mục) | Không bắt buộc pháp lý |
-| 7 | B03 phương pháp gián tiếp (RPT-17) | Phương pháp trực tiếp đã hoạt động |
-| 8 | Excel export sổ cái/NKC (RPT-04, 06) | Xem online hoạt động, in Excel chưa có |
-| 9 | Sổ quỹ/TGNH mẫu riêng (RPT-23) | Dùng chung cash-ledger, đúng data |
-| 10 | Tuổi nợ AR/AP (RPT-21) | Chưa có module AR/AP đầy đủ |
-| 11 | View riêng B02/B03 (RPT-12, 15) | Truy cập qua tab tt200 chung vẫn được |
-| 12 | Thanh toán lương tự động (PAY-01) | Workaround bằng PC1/BN1 |
-| 13 | Phiếu lương UI/PDF (PAY-03) | API tồn tại, có thể bổ sung sau |
-| 14 | Báo cáo lương/BHXH (PAY-04) | Xem trong modal run detail |
-| 15 | Provisional lines B01 (RPT-08) | Cần input kế toán trưởng |
+Sắp xếp theo độ ưu tiên — phải pass theo thứ tự:
 
----
+### Vòng 1 — Kiểm tra lõi kế toán (Trước pilot)
 
-## 8. KẾT LUẬN
+| # | Chu trình | Bước kiểm tra | Tiêu chí pass |
+|---|---|---|---|
+| 1 | **PT1 → Ghi sổ → Sổ cái** | Tạo phiếu thu, post, xem ledger TK 111 | Sổ cái cân, TK 111 tăng |
+| 2 | **PC1 → Ghi sổ → Sổ cái** | Tạo phiếu chi, post, xem ledger TK 111 | TK 111 giảm đúng |
+| 3 | **BC1 → Ghi sổ → Sổ cái** | Thu tiền KH, post, TK 112 + 131 | Cân đối 2 TK |
+| 4 | **BN1 → Ghi sổ → Sổ cái** | Chi phí NH, post, TK 112 giảm | Cân đối |
+| 5 | **PK1 → Ghi sổ → Sổ cái** | Bút toán điều chỉnh, post | Nợ = Có |
+| 6 | **Khóa kỳ → thử sửa CT** | Khóa tháng, thử edit CT trong tháng đã khóa | **Phải bị từ chối** (P0-01) |
+| 7 | **CĐPS sau 5 CT trên** | Xem trial balance | Tổng PS Nợ = PS Có |
 
-# ⚠️ NOT READY
+### Vòng 2 — Lương & BHXH (Tuần 1 pilot)
 
-**MiniERP chưa sẵn sàng triển khai production.**
+| # | Chu trình | Bước | Tiêu chí pass |
+|---|---|---|---|
+| 8 | **Import công → Tính lương → Duyệt → Hạch toán** | Nhập chấm công 1 tháng, compute, approve, post | Nợ 622/641/642 = Có 334 |
+| 9 | **BHXH + Công đoàn → Hạch toán** | Compute insurance, post | Nợ 334 = Có 3383/3384/3386; Nợ 622x = Có 338x |
+| 10 | **Thanh toán lương** (workaround) | PC1: Nợ 334 / Có 111 | Sổ cái TK 334 về 0 sau TT |
+| 11 | **Đối chiếu lương** | Tổng TK 334 PS Nợ = bảng lương | Lệch = 0 |
 
-### Lý do chính:
+### Vòng 3 — TSCĐ & CCDC (Tuần 1-2 pilot)
 
-1. **3 lỗi P0 trong lõi hạch toán** — khóa kỳ vô hiệu, admin bypass, TK tổng hợp không validate. Dữ liệu sổ cái (ct00) không đảm bảo tính toàn vẹn → mọi BCTC dựa trên ct00 đều không đáng tin cậy.
+| # | Chu trình | Bước | Tiêu chí pass |
+|---|---|---|---|
+| 12 | **Ghi tăng TSCĐ → Khấu hao → Sổ cái** | Tạo TS, run depreciation, post | Nợ 6421/641/627 = Có 2141 |
+| 13 | **Ghi tăng CCDC → Phân bổ → Sổ cái** | Tạo CCDC, phân bổ tháng, post | Nợ 6273/641 = Có 242 |
+| 14 | **Đối chiếu TSCĐ** | Tổng TK 211/2141 = sổ TSCĐ | Lệch = 0 |
 
-2. **Risk hạch toán trùng** — thiếu UNIQUE constraint trên acc_events. Module lương, BHXH, khấu hao có thể ghi sổ 2 lần cho cùng một kỳ.
+### Vòng 4 — BCTC cuối kỳ (Cuối tháng pilot)
 
-3. **16/17 chức năng DONE chưa nghiệm thu** — không có baseline để xác nhận chức năng hoạt động đúng.
+| # | Chu trình | Bước | Tiêu chí pass |
+|---|---|---|---|
+| 15 | **Kết chuyển cuối kỳ** | Preview → Execute closing KC1 | TK 5xx/6xx dư = 0 sau kết chuyển |
+| 16 | **Xem B01** | Tổng TS = Tổng NV, balance_check = true | Cân đối |
+| 17 | **Xuất Excel B01** | Download file | File mở được, số liệu khớp màn hình |
+| 18 | **Đối chiếu BCTC** | So B01 MiniERP với hệ thống cũ | Chênh lệch ≤ 1,000 VND hoặc có giải thích |
 
-### Điều kiện chuyển sang PILOT READY:
+### Vòng 5 — UNC (Song song vòng 2-3)
 
-| # | Điều kiện | Ước lượng |
-|---|---|---|
-| 1 | Sửa 3 lỗi P0 (khóa kỳ + admin bypass + validate TK) | 1 ngày |
-| 2 | Thêm UNIQUE constraint acc_events | 0.5 ngày |
-| 3 | Nghiệm thu 5 loại voucher (PK1/PT1/PC1/BC1/BN1) | 2 ngày |
-| 4 | Nghiệm thu posting engine + closing entries | 1 ngày |
-| 5 | Nghiệm thu BCTC TT99 (B01/B02/B03) | 1 ngày |
-| 6 | Smoke test toàn hệ thống | 1 ngày |
-| **Tổng** | | **~6.5 ngày** |
-
-### Điều kiện chuyển sang PRODUCTION READY:
-
-Tất cả điều kiện PILOT + thêm:
-
-| # | Điều kiện | Ước lượng |
-|---|---|---|
-| 7 | Nghiệm thu còn lại (TSCĐ, CCDC, Lương, BHXH, Dashboard, Thiết lập) | 4 ngày |
-| 8 | Excel export sổ cái + NKC | 2 ngày |
-| 9 | View riêng B02/B03 | 2 ngày |
-| 10 | Sổ chi tiết công nợ theo đối tác (AR/AP) | 3 ngày |
-| 11 | Test regression suite đầy đủ | 3 ngày |
-| 12 | CI/CD pipeline | 2 ngày |
-| **Tổng thêm** | | **~16 ngày** |
+| # | Chu trình | Bước | Tiêu chí pass |
+|---|---|---|---|
+| 19 | **Tạo UNC → Duyệt 6 bước → Post** | draft→pending→approved→sent→paid→posted | Nợ 331/TK_chi / Có 112 |
+| 20 | **Chống trùng thanh toán** | Tạo 2 UNC cùng ref → thử submit | UNC thứ 2 bị từ chối |
 
 ---
 
-## Bản đồ trạng thái hệ thống
+## 6. Việc ưu tiên tiếp theo — DUY NHẤT
 
-```mermaid
-pie title "241 Menu Items — Trạng thái"
-    "DONE (55)" : 55
-    "PARTIAL (6)" : 6
-    "TODO (180)" : 180
+> [!IMPORTANT]
+> **Sửa 3 lỗi P0 trong voucherController.js và voucherService.js.**
+>
+> Không có việc nào quan trọng hơn. Mọi thứ khác — nghiệm thu, UAT, pilot — đều bị chặn hoặc vô nghĩa nếu kỳ đã khóa có thể bị sửa và TK tổng hợp có thể bị hạch toán.
+>
+> **Ước lượng:** 1 ngày làm việc cho cả 3 lỗi + viết regression test.
+>
+> **File cần sửa:**
+> - `f:\MiniERP\src\controllers\voucherController.js` — thêm `checkDateLocked` vào 4 hàm
+> - `f:\MiniERP\src\services\voucherService.js` — thêm `validateDetailAccount()` vào postVoucher
+> - `f:\MiniERP\scripts\migrations\` — ADD UNIQUE constraint `acc_events(source_module, source_ref)`
+>
+> **Điều kiện nghiệm thu:** Test: khóa kỳ → thử edit/post/unpost trong kỳ đã khóa → phải nhận lỗi 403/400. Test: post PK1 với TK tổng hợp → phải bị từ chối.
+
+---
+
+## Bản đồ trạng thái nhanh
+
+```
+Hệ thống lõi            Lõi lương & BH        Lõi báo cáo
+──────────────           ──────────────         ─────────────
+ct00       ✅ DONE       Tính lương  ✅ DONE    B01 TT99   ✅ DONE
+Voucher    ✅ DONE*      BHXH        ✅ DONE    B02/B03    ⚠️ PARTIAL
+Posting    ✅ DONE*      Công đoàn   ✅ DONE    CĐPS       ✅ DONE
+Closing    ✅ DONE       Duyệt       ✅ DONE    NKC        ✅ DONE
+TSCĐ       ✅ DONE       Hạch toán   ✅ DONE    Sổ chi tiết✅ DONE
+CCDC       ✅ DONE       Thanh toán  ❌ TODO    Sổ CN KH   ❌ TODO
+UNC        ⚠️ PARTIAL   Phiếu lương ⚠️ PARTIAL B05 TM     ❌ TODO
+Period Lock 🔴 P0 BUG   Báo cáo     ❌ TODO    Excel sổ   ❌ TODO
+
+Module vận hành
+─────────────────
+Mua hàng   ❌ TODO (chờ Blueprint)
+Bán hàng   ❌ TODO (chờ Blueprint)
+Tồn kho    ❌ TODO (chờ Blueprint)
+Sản xuất   ❌ TODO (chờ Blueprint)
+
+* = DONE về chức năng nhưng có lỗi P0 chưa sửa
 ```
 
-```mermaid
-flowchart TB
-    subgraph DONE["✅ DONE — Hoạt động"]
-        V["5 loại Voucher<br/>PK1/PT1/PC1/BC1/BN1"]
-        GL["Sổ cái ct00<br/>+ History"]
-        POST["Posting Engine<br/>+ Voucher Service"]
-        RPT["BCTC TT99<br/>B01/B02/B03"]
-        TB["Bảng CĐPS<br/>+ Sổ chi tiết"]
-        FA["TSCĐ + CCDC<br/>+ Khấu hao/Phân bổ"]
-        PAY["Lương + BHXH<br/>+ Công đoàn"]
-        CLOSE["Kết chuyển<br/>cuối kỳ"]
-    end
+---
 
-    subgraph PARTIAL["⚠️ PARTIAL"]
-        UNC["UNC (thiếu test)"]
-        BANK["Danh mục TK NH"]
-        B02["B02/B03 view"]
-    end
-
-    subgraph TODO["❌ TODO — Chưa triển khai"]
-        PUR["Mua hàng"]
-        SAL["Bán hàng"]
-        INV["Tồn kho"]
-        PROD["Sản xuất"]
-        AR["Công nợ PT"]
-        AP["Công nợ PP"]
-        BUD["Ngân sách"]
-    end
-
-    subgraph BLOCKER["🔴 P0 BLOCKER"]
-        P0["3 lỗi lõi<br/>hạch toán"]
-    end
-
-    P0 -->|chặn| GL
-    GL --> RPT
-    GL --> TB
-    POST --> GL
-    V --> POST
-    FA --> POST
-    PAY --> POST
-    CLOSE --> GL
-    UNC --> POST
-```
+*Cập nhật lần này: 2026-07-05 | Lần trước: 2026-07-05 (lần 1)*
+*Tài liệu liên quan: [CHECKPOINT.md](file:///f:/MiniERP/docs/project-audit/CHECKPOINT.md) · [PARALLEL-RUN-PLAN.md](file:///f:/MiniERP/docs/go-live/PARALLEL-RUN-PLAN.md)*

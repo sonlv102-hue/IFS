@@ -27,7 +27,8 @@ import {
   updateVoucher,
   deleteVoucher,
   postVoucher,
-  unpostVoucher
+  unpostVoucher,
+  batchPostVouchers
 } from './src/controllers/voucherController.js';
 import {
   listAssets, importAssets, computeDep, previewDep, postDep, unpostDep,
@@ -51,7 +52,8 @@ import {
   getTT200BalanceSheet,
   getTT200IncomeStatement,
   getFinancialStatement,
-  getAuditLogs
+  getAuditLogs,
+  getReversalHistory
 } from './src/controllers/reportController.js';
 import {
   getCurrencies,
@@ -67,7 +69,7 @@ import {
 import {
   listPeriods, lockPeriod, unlockPeriod, checkPeriodDate
 } from './src/controllers/periodController.js';
-import { getFxRevaluePreview } from './src/controllers/fxRevalueController.js';
+import { getFxRevaluePreview, postFxRevalueHandler, unpostFxRevalueHandler } from './src/controllers/fxRevalueController.js';
 import { printVoucher }        from './src/controllers/printController.js';
 import {
   getClosingPreview, postClosingEntries, postReverseClosing
@@ -85,6 +87,7 @@ import {
   getUncList, getUncDetail, postCreateUnc, putUpdateUnc, deleteUncHandler,
   makeTransitionHandler, postUncHandler, unpostUncHandler, copyUncHandler, printUnc
 } from './src/controllers/uncController.js';
+import { getReconcileSummary } from './src/controllers/reconcileController.js';
 
 dotenv.config();
 
@@ -135,6 +138,7 @@ app.put('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermissio
 app.delete('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('delete'), deleteVoucher);
 app.post('/api/v1/vouchers/:type/:id/post', authenticateToken, requireVoucherPermission('approve'), postVoucher);
 app.post('/api/v1/vouchers/:type/:id/unpost', authenticateToken, requireVoucherPermission('cancel'), unpostVoucher);
+app.post('/api/v1/vouchers/:type/batch-post', authenticateToken, requireVoucherPermission('approve'), batchPostVouchers);
 
 // Financial Reports APIs (Protected)
 app.get('/api/v1/reports/trial-balance', authenticateToken, requirePermission('reports.view'), getTrialBalance);
@@ -150,6 +154,10 @@ app.get('/api/v1/reports/fs', authenticateToken, requirePermission('reports.view
 
 // Audit System logs (Protected - Admin only)
 app.get('/api/v1/reports/audit-logs', authenticateToken, requirePermission('admin.view'), getAuditLogs);
+app.get('/api/v1/reports/reversal-history', authenticateToken, requirePermission('reports.view'), getReversalHistory);
+
+// Đối chiếu tổng hợp Sổ cái ↔ sổ chi tiết phân hệ (TSCĐ/CCDC/Lương)
+app.get('/api/v1/reconcile/summary',           authenticateToken, requirePermission('reports.view'), getReconcileSummary);
 
 // Fixed Assets - TSCĐ (Protected)
 app.get('/api/v1/fa/assets', authenticateToken, requirePermission('assets.view'), listAssets);
@@ -226,6 +234,8 @@ app.post('/api/v1/periods/:id/unlock',         authenticateToken, requirePermiss
 
 // FX Revalue (Đánh giá lại ngoại tệ)
 app.get('/api/v1/reports/fx-revalue',          authenticateToken, requirePermission('admin.view'), getFxRevaluePreview);
+app.post('/api/v1/reports/fx-revalue/post',    authenticateToken, requirePermission('jv.approve'),  postFxRevalueHandler);
+app.post('/api/v1/reports/fx-revalue/unpost',  authenticateToken, requirePermission('jv.cancel'),   unpostFxRevalueHandler);
 
 // In chứng từ — Print Voucher (HTML popup, auth via token query param hoặc cookie)
 app.get('/api/v1/print/:type/:id',             authenticateToken, printVoucher);

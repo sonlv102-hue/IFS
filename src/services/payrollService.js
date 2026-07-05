@@ -1,5 +1,6 @@
 import { sql, poolPromise } from '../config/db.js';
 import { PostingEngine } from './postingEngine.js';
+import { assertPeriodOpen } from './periodService.js';
 
 /**
  * Phân hệ Chấm công - Tiền lương (IFRS.docx ch.20 — lõi Phase B).
@@ -390,6 +391,7 @@ export class PayrollService {
       }
     }
     if (!salaryGroups.size) throw new Error('Kỳ lương không có dòng thu nhập để ghi sổ');
+    await assertPeriodOpen(pool, periodEnd(run.period));
 
     const tx = new sql.Transaction(pool);
     await tx.begin();
@@ -438,6 +440,7 @@ export class PayrollService {
     const run = (await pool.request().input('id', sql.Int, runId)
       .query('SELECT * FROM pr_runs WHERE id = @id')).recordset[0];
     if (!run) throw new Error('Không tìm thấy kỳ lương');
+    await assertPeriodOpen(pool, periodEnd(run.period));
 
     const tx = new sql.Transaction(pool);
     await tx.begin();
@@ -472,6 +475,35 @@ export class PayrollService {
               JOIN pr_runs r ON r.id = l.run_id
               WHERE l.run_id = @rid AND l.emp_id = @eid
               ORDER BY l.comp_type DESC, l.comp_code`);
+    return rs.recordset;
+  }
+
+  /** Đối chiếu bảng lương (TK 334 theo tk_334) với sổ cái (ma_ct='LG1') trong kỳ. */
+  static async reconcile(period, branch) {
+    const pool = await poolPromise;
+    const rs = await pool.request()
+      .input('period', sql.Char(6), period)
+      .input('branch', sql.VarChar, branch || null)
+      .query(`SELECT sub.tk AS tk, sub.sub_amount, ISNULL(gl.gl_amount, 0) AS gl_amount,
+                sub.sub_amount - ISNULL(gl.gl_amount, 0) AS diff
+              FROM (
+                SELECT RTRIM(e.tk_334) AS tk, SUM(l.amount + ISNULL(l.adjustment, 0)) AS sub_amount
+                FROM pr_run_lines l
+                JOIN pr_runs r ON r.id = l.run_id
+                JOIN hr_employees e ON e.id = l.emp_id
+                WHERE r.period = @period AND r.status = '2' AND l.comp_type = 'EARNING'
+                  AND (@branch IS NULL OR r.ma_dvcs = @branch)
+                GROUP BY RTRIM(e.tk_334)
+              ) sub
+              LEFT JOIN (
+                SELECT RTRIM(tk) AS tk, SUM(ps_co) AS gl_amount
+                FROM ct00
+                WHERE ma_ct = 'LG1' AND status = '2'
+                  AND YEAR(ngay_ct) = CAST(SUBSTRING(@period,1,4) AS INT)
+                  AND MONTH(ngay_ct) = CAST(SUBSTRING(@period,5,2) AS INT)
+                  AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
+                GROUP BY RTRIM(tk)
+              ) gl ON gl.tk = sub.tk`);
     return rs.recordset;
   }
 }

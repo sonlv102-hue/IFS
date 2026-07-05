@@ -1,5 +1,6 @@
 import { sql, poolPromise } from '../config/db.js';
 import { PostingEngine } from './postingEngine.js';
+import { assertPeriodOpen } from './periodService.js';
 
 /**
  * Phân hệ BHXH và Công đoàn (IFRS.docx ch.21 — lõi Phase C).
@@ -178,6 +179,7 @@ export class InsuranceService {
       }
     }
     if (!erGroups.size && !empGroups.size) throw new Error('Không có số liệu để ghi sổ');
+    await assertPeriodOpen(pool, periodEnd(run.period));
 
     const tx = new sql.Transaction(pool);
     await tx.begin();
@@ -226,6 +228,7 @@ export class InsuranceService {
       .query('SELECT * FROM ins_runs WHERE id = @id')).recordset[0];
     if (!run) throw new Error('Không tìm thấy phiên bảo hiểm');
     if (run.status !== '2') throw new Error('Phiên chưa ghi sổ');
+    await assertPeriodOpen(pool, periodEnd(run.period));
 
     const tx = new sql.Transaction(pool);
     await tx.begin();

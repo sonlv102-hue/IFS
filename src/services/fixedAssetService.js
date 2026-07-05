@@ -1,5 +1,6 @@
 import { sql, poolPromise } from '../config/db.js';
 import { PostingEngine } from './postingEngine.js';
+import { assertPeriodOpen } from './periodService.js';
 
 /**
  * Phân hệ Tài sản cố định (IFRS.docx ch.19 — lõi Phase A).
@@ -259,6 +260,7 @@ export class FixedAssetService {
   static async postPeriod(period, branch, username) {
     if (!validPeriod(period)) throw new Error('Kỳ sai định dạng YYYYMM');
     const pool = await poolPromise;
+    await assertPeriodOpen(pool, periodEnd(period));
     const groups = await this.previewPeriod(period, branch);
     if (!groups.length) throw new Error('Không có dòng khấu hao nháp nào trong kỳ để ghi sổ');
 
@@ -310,6 +312,7 @@ export class FixedAssetService {
   /** Hoàn tác khấu hao kỳ (18.9/19.12 "Hoàn tác"): đảo sự kiện, trả schedules về nháp. */
   static async unpostPeriod(period, branch, username) {
     const pool = await poolPromise;
+    await assertPeriodOpen(pool, periodEnd(period));
     const evs = await pool.request()
       .input('ref', sql.VarChar, `DEP:${period}`)
       .input('branch', sql.VarChar, branch || null)

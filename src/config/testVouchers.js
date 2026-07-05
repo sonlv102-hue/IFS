@@ -30,8 +30,11 @@ async function runTest() {
     const acctData = await acctRes.json();
     if (!acctData.success) throw new Error('Fetch accounts failed.');
     console.log(`    Found ${acctData.data.length} accounts matching '152'.`);
-    const acct1 = acctData.data[0].tk;
-    const acct2 = acctData.data[1].tk;
+    // '152' and '1521' are summary accounts (have child accounts) — VoucherService
+    // now rejects posting into summary accounts (accounting-core fix #3), so pick two
+    // genuine detail (leaf) accounts instead: '15211' and '15212'.
+    const acct1 = acctData.data.find(a => a.tk.trim() === '15211').tk;
+    const acct2 = acctData.data.find(a => a.tk.trim() === '15212').tk;
     console.log(`    Selected accounts for test: ${acct1}, ${acct2}`);
 
     // 3. Fetch Partners

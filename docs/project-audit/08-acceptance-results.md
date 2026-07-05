@@ -109,4 +109,31 @@ cùng working tree, cũng thực hiện rà soát toàn hệ thống. Đã dừn
 Kết quả: `npm test` hợp nhất 9 bộ (4 gốc + `testBankMigration` + `testBankMigrationAcceptance` +
 `testBankMenu` + `testBankAccounts` + `testBankUncWorkflow`) — **tất cả PASS**, exit code 0.
 
+## Đợt 2026-07-05 (tiếp) — Xử lý 10 lỗi lõi hạch toán (03-accounting-core-audit.md, Track B)
+
+Theo yêu cầu trực tiếp "xử lý luôn 10 lỗi hạch toán", đã xử lý toàn bộ 10 phát hiện của Track B.
+Chi tiết đầy đủ (bảng ánh xạ lỗi → file, lý do hoãn Lỗi 6/7, các bug phát sinh trong lúc sửa và
+cách xử lý) tại **`docs/project-audit/accounting-core-fixes.md`**. Tóm tắt:
+
+| # | Lỗi | Trạng thái |
+|---|-----|-----------|
+| 1 | Khóa kỳ vô hiệu khi Sửa/Xóa/Ghi sổ/Hủy ghi sổ | DONE — mở rộng sang cả TSCĐ/CCDC/Lương/BHXH (audit gốc chỉ nêu voucherController) |
+| 2 | Admin bypass khóa kỳ | DONE — bỏ hoàn toàn, admin phải Mở lại kỳ trước |
+| 3 | VoucherService không kiểm soát TK tổng hợp/rác | DONE — phát hiện thêm bug trim padding khi tích hợp, đã sửa |
+| 4 | Thiếu ràng buộc chống ghi trùng `acc_events` | DONE — filtered unique index (migration 012) |
+| 5 | Hoàn tác bằng xóa mất lịch sử trên sổ cái chính | DONE (giải pháp thay thế an toàn hơn) — API+UI tra cứu `ct00history` thay vì đổi cơ chế ghi/xóa đang chạy ổn định |
+| 6 | Thiếu FK vật lý `ct00`→`dmtk`/`dmkh` | **Hoãn có chủ đích** — cần audit orphan trước (612/754 bảng gốc thiếu PK) |
+| 7 | Chuẩn hóa trạng thái `0`/`2` vs chuỗi | **Hoãn có chủ đích** — refactor toàn hệ thống, không phải bug điểm |
+| 8 | FX Revalue chưa ghi sổ tự động | DONE — phát hiện thêm 2 bug pre-existing (TK tổng hợp 515/635, thiếu lọc TK tiền tệ), đã sửa cả hai |
+| 9 | Thiếu ghi sổ hàng loạt | DONE — API + UI mới tại menu "Ghi sổ hàng loạt" |
+| 10 | Thiếu đối chiếu tự động `ct00` ↔ sổ chi tiết | DONE — API + UI gộp 3 phân hệ (TSCĐ/CCDC/Lương), phát hiện thêm bug cột `tk_334` sai bảng, đã sửa |
+
+**Test:** thêm `src/config/testAccountingCoreFixes.js` (12 kiểm tra) vào `npm test`. Sửa lại 2 test
+có sẵn (`testVouchers.js`, `testStability.js`) vốn vô tình dùng tài khoản tổng hợp làm dữ liệu test
+— nay bị Lỗi 3 chặn đúng, phải đổi sang tài khoản chi tiết thật. `npm test` hợp nhất **10 bộ — tất
+cả PASS**, exit code 0.
+
+**Migration đã thêm:** 012 (`012_accounting_core_fixes_up/down.sql`) — chạy nhiều lần trên
+MinERP_DEV để xác nhận idempotent qua từng vòng sửa lỗi phát sinh.
+
 ## (Các đợt sau bổ sung tại đây)

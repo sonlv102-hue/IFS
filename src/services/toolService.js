@@ -1,5 +1,6 @@
 import { sql, poolPromise } from '../config/db.js';
 import { PostingEngine } from './postingEngine.js';
+import { assertPeriodOpen } from './periodService.js';
 
 /**
  * Phân hệ Công cụ dụng cụ (IFRS.docx ch.18 — lõi Phase A).
@@ -217,6 +218,7 @@ export class ToolService {
   static async postPeriod(period, branch, username) {
     if (!validPeriod(period)) throw new Error('Kỳ sai định dạng YYYYMM');
     const pool = await poolPromise;
+    await assertPeriodOpen(pool, periodEnd(period));
     const groups = await this.previewPeriod(period, branch);
     if (!groups.length) throw new Error('Không có dòng phân bổ nháp nào trong kỳ để ghi sổ');
 
@@ -266,6 +268,7 @@ export class ToolService {
 
   static async unpostPeriod(period, branch, username) {
     const pool = await poolPromise;
+    await assertPeriodOpen(pool, periodEnd(period));
     const evs = await pool.request()
       .input('ref', sql.VarChar, `ALLOC:${period}`)
       .input('branch', sql.VarChar, branch || null)

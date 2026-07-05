@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node src/config/testLogin.js && node src/config/testVouchers.js && node src/config/testReports.js && node src/config/testStability.js && node src/config/testBankMigration.js && node src/config/testBankMigrationAcceptance.js && node src/config/testBankMenu.js && node src/config/testBankAccounts.js && node src/config/testBankUncWorkflow.js"
+    "test": "node src/config/testLogin.js && node src/config/testVouchers.js && node src/config/testReports.js && node src/config/testStability.js && node src/config/testBankMigration.js && node src/config/testBankMigrationAcceptance.js && node src/config/testBankMenu.js && node src/config/testBankAccounts.js && node src/config/testBankUncWorkflow.js && node src/config/testAccountingCoreFixes.js"
   },
   "keywords": [],
   "author": "",

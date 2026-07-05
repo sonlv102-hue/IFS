@@ -37,7 +37,7 @@ function matchPrefix(tk, prefixCsv) {
   return prefixCsv.split(',').some((p) => tk.startsWith(p.trim()));
 }
 
-async function validateDetailAccount(tk, transaction) {
+export async function validateDetailAccount(tk, transaction) {
   // TK hợp lệ để ghi sổ = tồn tại trong dmtk và KHÔNG có TK con
   // (sổ cái thực tế ghi cả vào TK như 141 dù cờ tk_sc='1', nên không dùng tk_sc)
   const rs = await new sql.Request(transaction)

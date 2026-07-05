@@ -1,6 +1,8 @@
 @echo off
 cd /d "%~dp0"
-node server.js
+echo Starting MiniERP server...
+start "" http://localhost:3000
+npm start
 if errorlevel 1 (
     echo.
     echo Server exited with an error.

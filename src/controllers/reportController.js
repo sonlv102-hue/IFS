@@ -449,3 +449,66 @@ export async function getAuditLogs(req, res) {
     });
   }
 }
+
+// LỊCH SỬ HẠCH TOÁN ĐÃ HỦY GHI SỔ (đọc ct00history — trigger trg_delete_ct00 tự
+// backup mọi dòng ct00 bị xóa khi hủy ghi sổ). Đáp ứng yêu cầu kiểm toán khắt khe:
+// mọi bút toán từng tồn tại phải truy vết được, kể cả sau khi hủy ghi sổ.
+export async function getReversalHistory(req, res) {
+  const { sttRec, fromDate, toDate, branch, page = 1, limit = 100 } = req.query;
+
+  if (!sttRec && (!fromDate || !toDate)) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Cần cung cấp sttRec, hoặc cặp fromDate/toDate.' }
+    });
+  }
+
+  const pageNum = Math.max(1, parseInt(page) || 1);
+  const limitNum = Math.min(1000, Math.max(1, parseInt(limit) || 100));
+  const offset = (pageNum - 1) * limitNum;
+
+  try {
+    const pool = await poolPromise;
+    // date_del có giờ:phút thực tế (không như ngay_ct chỉ có ngày) — toDate phải lấy
+    // đến hết ngày (23:59:59.999), nếu không truy vấn "trong ngày X" (from=to=X) sẽ
+    // chỉ khớp đúng thời điểm 00:00:00 và bỏ sót toàn bộ dữ liệu trong ngày.
+    const toDateEnd = toDate ? new Date(new Date(toDate).getTime() + 86399999) : null;
+    const request = new sql.Request(pool)
+      .input('sttRec', sql.VarChar, sttRec || null)
+      .input('fromDate', sql.DateTime, fromDate ? new Date(fromDate) : null)
+      .input('toDate', sql.DateTime, toDateEnd)
+      .input('branch', sql.VarChar, branch && branch.trim() !== '' ? branch.trim() : null)
+      .input('offset', sql.Int, offset)
+      .input('limit', sql.Int, limitNum);
+
+    const whereClause = `
+      WHERE (@sttRec IS NULL OR stt_rec = @sttRec)
+        AND (@fromDate IS NULL OR date_del >= @fromDate)
+        AND (@toDate IS NULL OR date_del <= @toDate)
+        AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
+    `;
+
+    const countResult = await request.query(`SELECT COUNT(*) AS total FROM ct00history ${whereClause}`);
+    const totalCount = countResult.recordset[0].total;
+
+    const result = await request.query(`
+      SELECT stt_rec, ma_ct, ngay_ct, so_ct, tk, tk_du, ps_no, ps_co, dien_giai,
+             date_del, time_del, host, ma_dvcs
+      FROM ct00history
+      ${whereClause}
+      ORDER BY date_del DESC, time_del DESC, stt_rec, tk
+      OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
+    `);
+
+    return res.json({
+      success: true,
+      data: { total: totalCount, page: pageNum, limit: limitNum, items: result.recordset }
+    });
+  } catch (err) {
+    console.error('Error in getReversalHistory:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Truy xuất lịch sử hạch toán đã hủy thất bại.' }
+    });
+  }
+}

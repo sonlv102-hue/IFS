@@ -93,10 +93,13 @@ async function runStabilityTests() {
     // --- TEST 3: COMPLEX N-N TWO-POINTER MATCHING ACCURACY ---
     console.log('\n[TEST 3] Complex N-N Double-Entry Posting Accuracy Test...');
     // We will post a voucher with 2 Debits and 2 Credits, totaling 1,000,000
-    // Debit 1: 1521 (300,000)
-    // Debit 2: 1522 (700,000)
+    // Debit 1: 15211 (300,000)
+    // Debit 2: 15212 (700,000)
     // Credit 1: 1111 (400,000)
-    // Credit 2: 1121 (600,000)
+    // Credit 2: 1112 (600,000)
+    // NOTE: '152' and '1521' are summary accounts (have child accounts) — VoucherService
+    // now rejects posting into summary accounts (accounting-core fix #3), so this test
+    // uses genuine detail (leaf) accounts: 15211/15212/1111/1112.
     const complexPayload = {
       header: {
         ngay_ct: new Date('2026-07-03'),
@@ -106,10 +109,10 @@ async function runStabilityTests() {
         ma_kh: 'ASUP000'
       },
       details: [
-        { tk_i: '152             ', ps_no: 300000.0, ps_co: 0, ma_kh_i: 'ASUP000' }, // 152
-        { tk_i: '1521            ', ps_no: 700000.0, ps_co: 0, ma_kh_i: 'ASUP000' }, // 1521
+        { tk_i: '15211           ', ps_no: 300000.0, ps_co: 0, ma_kh_i: 'ASUP000' }, // 15211
+        { tk_i: '15212           ', ps_no: 700000.0, ps_co: 0, ma_kh_i: 'ASUP000' }, // 15212
         { tk_i: '1111            ', ps_no: 0, ps_co: 400000.0, ma_kh_i: 'ASUP000' }, // 1111
-        { tk_i: '1121            ', ps_no: 0, ps_co: 600000.0, ma_kh_i: 'ASUP000' }  // 1121
+        { tk_i: '1112            ', ps_no: 0, ps_co: 600000.0, ma_kh_i: 'ASUP000' }  // 1112
       ]
     };
 
@@ -142,11 +145,11 @@ async function runStabilityTests() {
 
     // Verification of Two-pointer offsetting results:
     // Debit lines:
-    //   - 152 (300k) should match Credit 1111 (300k) -> remaining 1111 is 100k
-    //   - 1521 (700k) should match remaining Credit 1111 (100k) and Credit 1121 (600k)
+    //   - 15211 (300k) should match Credit 1111 (300k) -> remaining 1111 is 100k
+    //   - 15212 (700k) should match remaining Credit 1111 (100k) and Credit 1112 (600k)
     // Credit lines:
-    //   - 1111 (400k) matches 152 (300k) and 1521 (100k)
-    //   - 1121 (600k) matches 1521 (600k)
+    //   - 1111 (400k) matches 15211 (300k) and 15212 (100k)
+    //   - 1112 (600k) matches 15212 (600k)
     const expectedMatchCount = 6; // 3 matches * 2 lines (Debit + Credit side) = 6 rows
     if (matches.length === expectedMatchCount) {
       console.log(`    ✓ VERIFIED: Two-pointer algorithm correctly mapped offsets into ${expectedMatchCount} balanced ledger lines!`);

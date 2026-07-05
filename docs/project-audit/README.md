@@ -21,6 +21,7 @@ kế hoạch triển khai theo giai đoạn (G1 nền tảng → GĐ2 Ngân hàn
 | `06-gap-analysis.md` | Bảng chi tiết 14 chức năng Ngân hàng, nguyên nhân gốc |
 | `07-implementation-plan.md` | 6 giai đoạn, thiết kế UNC/sao kê chờ duyệt |
 | `08-acceptance-results.md` | Sổ nghiệm thu theo đợt — **có mục đối chiếu 2 phiên song song** |
+| `accounting-core-fixes.md` | Xử lý toàn bộ 10 lỗi lõi hạch toán của Track B (`03-accounting-core-audit.md`) — bảng ánh xạ lỗi→file, lý do hoãn Lỗi 6/7, các bug phát sinh trong lúc sửa |
 
 ## Track B — 00-project-map.md, 01-menu-placeholder-audit.md, 02-database-audit.md, 03-accounting-core-audit.md, CHECKPOINT.md, modules/, plans/, acceptance/
 

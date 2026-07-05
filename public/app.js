@@ -447,6 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'period-open',        label: 'Mở lại kỳ kế toán',                 icon: 'fa-solid fa-lock-open',        permission: 'jv.approve' },
         { id: 'trial-balance',      label: 'Bảng cân đối phát sinh',            icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view', tabTarget: 'trial-balance' },
         { id: 'audit-logs',         label: 'Nhật ký thay đổi',                   icon: 'fa-solid fa-user-shield',      permission: 'admin.view', tabTarget: 'audit-logs' },
+        { id: 'reversal-history',   label: 'Lịch sử hạch toán đã hủy',           icon: 'fa-solid fa-clock-rotate-left', permission: 'reports.view', tabTarget: 'reversal-history' },
       ]
     },
     {
@@ -569,6 +570,8 @@ document.addEventListener('DOMContentLoaded', () => {
     'setup-company':    'done',
     'bank-accounts':    'done',  // BK-T03 PASS — src/config/testBankAccounts.js
     'bank-unc':         'done',  // BK-T04 PASS — src/config/testBankUncWorkflow.js
+    'reversal-history': 'done',
+    'batch-post':       'done',
   };
 
   // Trạng thái của một menu item: ưu tiên tabTarget, sau đó id
@@ -937,6 +940,14 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Nhật Ký Kiểm Toán Hệ Thống';
       pageSubtitle.innerText = 'Theo dõi chi tiết lịch sử thao tác của các thành viên kế toán';
       loadAuditLogsView();
+    } else if (tabId === 'batch-post') {
+      pageTitle.innerText = 'Ghi Sổ Hàng Loạt';
+      pageSubtitle.innerText = 'Chọn nhiều chứng từ nháp để ghi sổ đồng thời — mỗi chứng từ xử lý độc lập, lỗi một chứng từ không ảnh hưởng các chứng từ khác';
+      loadBatchPostView();
+    } else if (tabId === 'reversal-history') {
+      pageTitle.innerText = 'Lịch Sử Hạch Toán Đã Hủy';
+      pageSubtitle.innerText = 'Toàn bộ bút toán từng ghi sổ rồi bị hủy — đọc từ ct00history, không thể xóa hay chỉnh sửa';
+      loadReversalHistoryView();
     } else if (tabId === 'setup-currency') {
       pageTitle.innerText = 'Loại tiền & Tỷ giá';
       pageSubtitle.innerText = 'Quản lý danh mục ngoại tệ và bảng tỷ giá theo ngày hiệu lực';
@@ -1281,12 +1292,60 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
         </div>
+
+        <div class="glass-card" style="padding:20px;margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h4 style="margin:0;font-family:var(--font-display);">Đối chiếu Sổ cái ↔ Sổ chi tiết phân hệ (TSCĐ / CCDC / Lương)</h4>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="month" id="rcs-period" value="${toDate.slice(0,7)}" style="padding:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);">
+              <button id="btn-rcs-run" class="btn btn-primary" style="padding:8px 16px;font-size:12px;"><i class="fa-solid fa-scale-balanced"></i> Đối chiếu kỳ</button>
+            </div>
+          </div>
+          <div id="rcs-result"><p class="text-muted" style="text-align:center;padding:16px;">Chọn kỳ (tháng/năm) rồi bấm Đối chiếu kỳ.</p></div>
+        </div>
       `;
 
       container.querySelectorAll('[data-nav]').forEach(btn => {
         btn.addEventListener('click', () => {
           MenuManager.setActive(btn.dataset.nav, btn.dataset.label || btn.textContent.trim());
         });
+      });
+
+      document.getElementById('btn-rcs-run').addEventListener('click', async () => {
+        const period = document.getElementById('rcs-period').value.replace('-', ''); // YYYYMM
+        const rEl = document.getElementById('rcs-result');
+        rEl.innerHTML = '<div style="text-align:center;padding:16px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+        try {
+          const branchQ = branch ? `&branch=${encodeURIComponent(branch)}` : '';
+          const rs = await apiCall(`/api/v1/reconcile/summary?period=${period}${branchQ}`);
+          const { sections, overallOk } = rs.data;
+          rEl.innerHTML = `
+            <div class="reconcile-pill ${overallOk ? 'status-posted' : 'status-draft'}" style="margin-bottom:12px;">
+              ${overallOk ? 'Khớp toàn bộ — không có chênh lệch' : 'Phát hiện chênh lệch — xem chi tiết bên dưới'}
+            </div>
+            ${sections.map(s => `
+              <div style="margin-bottom:12px;">
+                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">
+                  ${s.label} <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(${s.tkLabel})</span>
+                  ${s.ok ? '<span style="color:#22c55e;margin-left:8px;"><i class="fa-solid fa-circle-check"></i> Khớp</span>' : `<span style="color:#ef4444;margin-left:8px;"><i class="fa-solid fa-triangle-exclamation"></i> ${s.mismatchCount} TK lệch</span>`}
+                </div>
+                ${s.rows.length ? `
+                  <table class="data-table" style="font-size:12px;">
+                    <thead><tr><th>Tài khoản</th><th style="text-align:right;">Sổ chi tiết</th><th style="text-align:right;">Sổ cái</th><th style="text-align:right;">Chênh lệch</th></tr></thead>
+                    <tbody>${s.rows.map(r => `
+                      <tr>
+                        <td><code>${r.tk}</code></td>
+                        <td style="text-align:right;">${formatVND(r.sub_amount)}</td>
+                        <td style="text-align:right;">${formatVND(r.gl_amount)}</td>
+                        <td style="text-align:right;font-weight:600;color:${Math.abs(r.diff) > 1 ? '#ef4444' : 'var(--text-main)'};">${formatVND(r.diff)}</td>
+                      </tr>`).join('')}
+                    </tbody>
+                  </table>` : '<p class="text-muted" style="font-size:12px;">Không có số liệu trong kỳ.</p>'}
+              </div>`).join('')}
+          `;
+        } catch (err) {
+          rEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        }
       });
     } catch (err) {
       container.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
@@ -4543,6 +4602,165 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  BATCH POST — Ghi sổ hàng loạt
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function loadBatchPostView(type = 'PK1') {
+    tabContent.innerHTML = `
+      <div class="glass-card data-table-container">
+        <div class="search-container">
+          <div class="form-group" style="margin:0;"><label>Loại chứng từ</label>
+            <select id="bp-type">
+              <option value="PK1" ${type === 'PK1' ? 'selected' : ''}>Phiếu kế toán (PK1)</option>
+              <option value="PT1" ${type === 'PT1' ? 'selected' : ''}>Phiếu thu (PT1)</option>
+              <option value="PC1" ${type === 'PC1' ? 'selected' : ''}>Phiếu chi (PC1)</option>
+              <option value="BC1" ${type === 'BC1' ? 'selected' : ''}>Báo Có (BC1)</option>
+              <option value="BN1" ${type === 'BN1' ? 'selected' : ''}>Báo Nợ (BN1)</option>
+            </select></div>
+          <button id="btn-bp-load" class="btn btn-primary" style="align-self:flex-end;"><i class="fa-solid fa-rotate"></i> Tải danh sách nháp</button>
+          <button id="btn-bp-post" class="btn btn-primary" style="align-self:flex-end;margin-left:auto;" disabled><i class="fa-solid fa-check-double"></i> Ghi sổ đã chọn (<span id="bp-count">0</span>)</button>
+        </div>
+        <div id="bp-results"><div style="text-align:center;padding:24px;color:var(--text-muted);">Chọn loại chứng từ rồi bấm Tải danh sách nháp.</div></div>
+      </div>`;
+
+    async function loadDraftList() {
+      const t = document.getElementById('bp-type').value;
+      const results = document.getElementById('bp-results');
+      results.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+      try {
+        const res = await apiCall(`/api/v1/vouchers/${t}?page=1&limit=200`);
+        const drafts = res.data.items.filter(v => v.status !== '2');
+        if (!drafts.length) {
+          results.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Không có chứng từ nháp nào.</div>';
+          updateCount();
+          return;
+        }
+        results.innerHTML = `
+          <table class="data-table" style="font-size:13px;">
+            <thead><tr>
+              <th style="width:32px;"><input type="checkbox" id="bp-check-all"></th>
+              <th>Số chứng từ</th><th>Ngày HT</th><th>Diễn giải</th><th style="text-align:right;">Số tiền</th>
+            </tr></thead>
+            <tbody>${drafts.map(v => `
+              <tr>
+                <td><input type="checkbox" class="bp-check" value="${v.stt_rec}"></td>
+                <td><strong style="color:var(--primary);">${v.so_ct}</strong></td>
+                <td>${new Date(v.ngay_ct).toLocaleDateString('vi-VN')}</td>
+                <td>${v.dien_giai || ''}</td>
+                <td style="text-align:right;">${formatVND(v.t_tien)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+        document.getElementById('bp-check-all').addEventListener('change', (e) => {
+          document.querySelectorAll('.bp-check').forEach(c => c.checked = e.target.checked);
+          updateCount();
+        });
+        document.querySelectorAll('.bp-check').forEach(c => c.addEventListener('change', updateCount));
+        updateCount();
+      } catch (err) {
+        results.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    function updateCount() {
+      const n = document.querySelectorAll('.bp-check:checked').length;
+      document.getElementById('bp-count').textContent = n;
+      document.getElementById('btn-bp-post').disabled = n === 0;
+    }
+
+    document.getElementById('btn-bp-load').addEventListener('click', loadDraftList);
+    document.getElementById('btn-bp-post').addEventListener('click', async () => {
+      const t = document.getElementById('bp-type').value;
+      const ids = [...document.querySelectorAll('.bp-check:checked')].map(c => c.value);
+      if (!ids.length) return;
+      if (!confirm(`Ghi sổ ${ids.length} chứng từ đã chọn?`)) return;
+      try {
+        const r = await apiCall(`/api/v1/vouchers/${t}/batch-post`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ids }),
+        });
+        const { results, message } = r.data;
+        const failed = results.filter(x => !x.success);
+        showToast(failed.length ? `⚠️ ${message}` : `✅ ${message}`, failed.length ? 'error' : 'success');
+        if (failed.length) {
+          const details = failed.map(f => `${f.id}: ${f.message}`).join('\n');
+          alert(`Các chứng từ ghi sổ thất bại:\n${details}`);
+        }
+        loadDraftList();
+      } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+    });
+
+    await loadDraftList();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  REVERSAL HISTORY — Lịch sử hạch toán đã hủy (đọc ct00history)
+  // ═══════════════════════════════════════════════════════════════════════════
+  async function loadReversalHistoryView() {
+    const today = new Date().toISOString().slice(0, 10);
+    const monthAgo = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+
+    tabContent.innerHTML = `
+      <div class="glass-card data-table-container">
+        <div class="search-container">
+          <div class="form-group" style="margin:0;"><label>Từ ngày hủy</label>
+            <input type="date" id="rvh-from" value="${monthAgo}"></div>
+          <div class="form-group" style="margin:0;"><label>Đến ngày hủy</label>
+            <input type="date" id="rvh-to" value="${today}"></div>
+          <div class="form-group" style="margin:0;"><label>Số chứng từ (stt_rec, tùy chọn)</label>
+            <input type="text" id="rvh-sttrec" placeholder="VD: APK10079281"></div>
+          <button id="btn-rvh-search" class="btn btn-primary" style="align-self:flex-end;"><i class="fa-solid fa-search"></i> Tra cứu</button>
+        </div>
+        <div id="rvh-results">
+          <div style="text-align:center;padding:24px;color:var(--text-muted);">Chọn khoảng ngày hoặc nhập số chứng từ rồi bấm Tra cứu.</div>
+        </div>
+      </div>`;
+
+    async function runSearch() {
+      const from = document.getElementById('rvh-from').value;
+      const to = document.getElementById('rvh-to').value;
+      const sttRec = document.getElementById('rvh-sttrec').value.trim();
+      const results = document.getElementById('rvh-results');
+      results.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+
+      try {
+        const qs = sttRec ? `sttRec=${encodeURIComponent(sttRec)}` : `fromDate=${from}&toDate=${to}`;
+        const res = await apiCall(`/api/v1/reports/reversal-history?${qs}&limit=500`);
+        const { items, total } = res.data;
+        if (!items.length) {
+          results.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Không có bút toán nào bị hủy ghi sổ trong phạm vi tra cứu.</div>';
+          return;
+        }
+        const rows = items.map(r => `
+          <tr>
+            <td>${new Date(r.date_del).toLocaleDateString('vi-VN')} ${r.time_del || ''}</td>
+            <td><code>${r.stt_rec.trim()}</code></td>
+            <td>${r.ma_ct.trim()}</td>
+            <td>${new Date(r.ngay_ct).toLocaleDateString('vi-VN')}</td>
+            <td>${r.so_ct || ''}</td>
+            <td><code>${r.tk.trim()}</code></td>
+            <td><code>${(r.tk_du || '').trim()}</code></td>
+            <td style="text-align:right;">${parseFloat(r.ps_no) > 0 ? formatVND(r.ps_no) : ''}</td>
+            <td style="text-align:right;">${parseFloat(r.ps_co) > 0 ? formatVND(r.ps_co) : ''}</td>
+            <td>${r.dien_giai || ''}</td>
+          </tr>`).join('');
+        results.innerHTML = `
+          <table class="data-table" style="font-size:12px;">
+            <thead><tr>
+              <th>Thời điểm hủy</th><th>Số CT (stt_rec)</th><th>Loại</th><th>Ngày HT gốc</th><th>Số CT</th>
+              <th>TK</th><th>TK đối ứng</th><th style="text-align:right;">Nợ</th><th style="text-align:right;">Có</th><th>Diễn giải</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="pagination-footer"><div>Tổng ${total} dòng bút toán đã hủy ghi sổ</div></div>`;
+      } catch (err) {
+        results.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('btn-rvh-search').addEventListener('click', runSearch);
+  }
+
   // Display JSON diffs in modal popup
   function viewAuditJsonDetails(log) {
     const timeStr = new Date(log.created_at).toLocaleString('vi-VN');
@@ -5611,12 +5829,12 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
                 <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Lãi tỷ giá</div>
                 <div style="font-size:16px;font-weight:700;color:#22c55e;">+${fmt(summary.tong_lai)}</div>
-                <div style="font-size:10px;color:var(--text-muted);">Nợ TK / Có 515</div>
+                <div style="font-size:10px;color:var(--text-muted);">Nợ TK / Có 5157</div>
               </div>
               <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
                 <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Lỗ tỷ giá</div>
                 <div style="font-size:16px;font-weight:700;color:#ef4444;">(${fmt(summary.tong_lo)})</div>
-                <div style="font-size:10px;color:var(--text-muted);">Nợ 635 / Có TK</div>
+                <div style="font-size:10px;color:var(--text-muted);">Nợ 6357 / Có TK</div>
               </div>
               <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
                 <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Chênh lệch thuần</div>
@@ -5626,7 +5844,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <p class="text-muted" style="font-size:12px;text-align:center;margin-bottom:12px;">
               Đánh giá tại <strong>${new Date(toDate2+'T00:00:00').toLocaleDateString('vi-VN')}</strong>
               &nbsp;|&nbsp; Kỳ từ ${new Date(fromDate+'T00:00:00').toLocaleDateString('vi-VN')}
-              &nbsp;|&nbsp; Lãi → Nợ TK/Có <strong>515</strong> &nbsp;·&nbsp; Lỗ → Nợ <strong>635</strong>/Có TK
+              &nbsp;|&nbsp; Lãi → Nợ TK/Có <strong>5157</strong> &nbsp;·&nbsp; Lỗ → Nợ <strong>6357</strong>/Có TK
             </p>
             <table class="data-table" style="font-size:12px;">
               <thead><tr>
@@ -5645,12 +5863,38 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td colspan="3" class="text-right" style="color:${netC};">${netL}</td>
               </tr></tfoot>
             </table>
-            <div class="alert" style="margin-top:16px;border:1px solid rgba(250,204,21,0.3);border-radius:8px;padding:12px;font-size:12px;">
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+              <button id="btn-fxrv-unpost" class="btn btn-unpost"><i class="fa-solid fa-reply"></i> Hủy ghi sổ</button>
+              <button id="btn-fxrv-post" class="btn btn-primary"><i class="fa-solid fa-book"></i> Ghi sổ đánh giá lại</button>
+            </div>
+            <div class="alert" style="margin-top:12px;border:1px solid rgba(250,204,21,0.3);border-radius:8px;padding:12px;font-size:12px;">
               <i class="fa-solid fa-circle-info" style="color:#fbbf24;"></i>
-              <strong>Lưu ý:</strong> Đây là kết quả <em>xem trước</em> — chưa ghi vào sổ kế toán.
-              Kế toán trưởng cần lập chứng từ PK1 thủ công theo định khoản đề xuất trên.
+              Bấm <strong>Ghi sổ đánh giá lại</strong> để tự động sinh bút toán qua Posting Engine theo đúng
+              định khoản đề xuất ở trên (không cần lập PK1 thủ công). Có thể <strong>Hủy ghi sổ</strong> nếu
+              cần điều chỉnh lại số liệu trước khi khóa kỳ.
             </div>
           </div>`;
+
+          document.getElementById('btn-fxrv-post').addEventListener('click', async () => {
+            if (!confirm(`Ghi sổ đánh giá lại ngoại tệ đến ngày ${toDate2}?`)) return;
+            try {
+              const r = await apiCall('/api/v1/reports/fx-revalue/post', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ toDate: toDate2, fromDate }),
+              });
+              showToast(`✅ ${r.data.message}`, 'success');
+            } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+          });
+          document.getElementById('btn-fxrv-unpost').addEventListener('click', async () => {
+            if (!confirm(`Hủy ghi sổ đánh giá lại ngoại tệ đến ngày ${toDate2}?`)) return;
+            try {
+              const r = await apiCall('/api/v1/reports/fx-revalue/unpost', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ toDate: toDate2 }),
+              });
+              showToast(`✅ ${r.data.message}`, 'success');
+            } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+          });
         } catch (err) {
           resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
         }
