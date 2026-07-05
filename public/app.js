@@ -209,7 +209,8 @@ document.addEventListener('DOMContentLoaded', () => {
       children: [
         { id: 'bank-credit',        label: 'Báo Có',                           icon: 'fa-solid fa-arrow-down',       permission: 'bank.view', tabTarget: 'bank', voucherType: 'BC1' },
         { id: 'bank-debit',         label: 'Báo Nợ',                           icon: 'fa-solid fa-arrow-up',         permission: 'bank.view', tabTarget: 'bank', voucherType: 'BN1' },
-        { id: 'bank-transfer-order',label: 'Ủy nhiệm chi',                     icon: 'fa-solid fa-file-invoice',     permission: 'bank.view' },
+        { id: 'bank-accounts',      label: 'Danh mục TK ngân hàng',            icon: 'fa-solid fa-address-book',     permission: 'bank.view', tabTarget: 'bank-accounts' },
+        { id: 'bank-transfer-order',label: 'Ủy nhiệm chi',                     icon: 'fa-solid fa-file-invoice',     permission: 'bank.view', tabTarget: 'bank-unc' },
         { id: 'bank-deposit-slip',  label: 'Giấy nộp tiền',                    icon: 'fa-solid fa-money-bill-transfer', permission: 'bank.view' },
         { id: 'bank-internal-transfer', label: 'Chuyển tiền nội bộ',           icon: 'fa-solid fa-arrows-left-right',permission: 'bank.view' },
         { id: 'bank-loan',          label: 'Vay và trả nợ vay',                icon: 'fa-solid fa-hand-holding-dollar', permission: 'bank.view' },
@@ -219,7 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'bank-reconcile',     label: 'Đối chiếu sao kê',                 icon: 'fa-solid fa-scale-balanced',   permission: 'bank.view' },
         { id: 'bank-unmatched',     label: 'Giao dịch chưa khớp',              icon: 'fa-solid fa-link-slash',       permission: 'bank.view' },
         { id: 'bank-ledger',        label: 'Sổ tiền gửi ngân hàng',            icon: 'fa-solid fa-book',             permission: 'reports.view' },
-        { id: 'bank-balance-report',label: 'Số dư tài khoản ngân hàng',        icon: 'fa-solid fa-chart-bar',        permission: 'reports.view' },
+        { id: 'bank-balance-report',label: 'Số dư tài khoản ngân hàng',        icon: 'fa-solid fa-chart-bar',        permission: 'reports.view', tabTarget: 'bank-accounts' },
         { id: 'bank-credit-limit',  label: 'Theo dõi hạn mức tín dụng',        icon: 'fa-solid fa-credit-card',      permission: 'reports.view' },
       ]
     },
@@ -566,6 +567,8 @@ document.addEventListener('DOMContentLoaded', () => {
     'closing-entries':  'done',
     'setup-period':     'done',
     'setup-company':    'done',
+    'bank-accounts':    'done',  // BK-T03 PASS — src/config/testBankAccounts.js
+    'bank-unc':         'done',  // BK-T04 PASS — src/config/testBankUncWorkflow.js
   };
 
   // Trạng thái của một menu item: ưu tiên tabTarget, sau đó id
@@ -954,6 +957,14 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Quản lý kỳ kế toán';
       pageSubtitle.innerText = 'Khóa sổ và mở lại kỳ kế toán — kiểm soát chứng từ theo kỳ';
       loadPeriodView();
+    } else if (tabId === 'bank-accounts') {
+      pageTitle.innerText = 'Danh mục tài khoản ngân hàng';
+      pageSubtitle.innerText = 'Tài khoản ngân hàng doanh nghiệp — số dư sổ cái, hạn mức tín dụng, liên kết TK 112x';
+      loadBankAccountsView();
+    } else if (tabId === 'bank-unc') {
+      pageTitle.innerText = 'Ủy nhiệm chi';
+      pageSubtitle.innerText = 'Lập, duyệt, gửi ngân hàng và ghi sổ UNC — bút toán qua Posting Engine, chống thanh toán trùng';
+      loadUncView();
     } else {
       // Placeholder — trạng thái đọc từ FEATURE_REGISTRY, không hard-code nhãn
       const displayLabel = label || tabId;
@@ -5646,6 +5657,554 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  BANK ACCOUNTS — Danh mục tài khoản ngân hàng (BANK-MASTER)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  async function loadBankAccountsView() {
+    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tải danh mục...</p></div>';
+
+    try {
+      const res = await apiCall('/api/v1/bank-accounts');
+      const items = res.data.items;
+
+      const rows = items.length ? items.map(b => {
+        const bal = b.ledger_balance || 0;
+        const limitCell = b.credit_limit === null
+          ? '<span class="text-muted">—</span>'
+          : formatVND(b.credit_limit);
+        const overLimit = b.credit_limit !== null && bal < 0 && Math.abs(bal) > b.credit_limit;
+        const balColor = bal < 0 ? (overLimit ? '#ef4444' : 'var(--warning)') : 'var(--text-main)';
+        const statusBadge = b.status === '1'
+          ? '<span class="status-badge status-posted"><i class="fa-solid fa-circle-check"></i> Hoạt động</span>'
+          : '<span class="status-badge status-draft"><i class="fa-solid fa-lock"></i> Đã khóa</span>';
+        return `
+          <tr>
+            <td><strong>${b.bank_name}</strong>${b.bank_branch ? `<br><span class="text-muted" style="font-size:11px;">${b.bank_branch}</span>` : ''}</td>
+            <td><code>${b.account_no}</code></td>
+            <td>${(b.ma_nt || '').trim()}</td>
+            <td><code>${(b.tk || '').trim()}</code></td>
+            <td>${(b.ma_dvcs || '').trim()}</td>
+            <td style="text-align:right;">${limitCell}</td>
+            <td style="text-align:right;font-weight:600;color:${balColor};">${formatVND(bal)}${overLimit ? ' <i class="fa-solid fa-triangle-exclamation" title="Vượt hạn mức!"></i>' : ''}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action btn-ba-edit" data-id="${b.id}"><i class="fa-solid fa-pen-to-square"></i> Sửa</button>
+                <button class="btn-action ${b.status === '1' ? 'btn-delete' : 'btn-post'} btn-ba-status" data-id="${b.id}" data-status="${b.status === '1' ? '0' : '1'}">
+                  <i class="fa-solid ${b.status === '1' ? 'fa-lock' : 'fa-lock-open'}"></i> ${b.status === '1' ? 'Khóa' : 'Mở'}
+                </button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="9" style="text-align:center;" class="text-muted">Chưa có tài khoản ngân hàng nào — bấm "Thêm tài khoản" để tạo</td></tr>';
+
+      tabContent.innerHTML = `
+        <div class="glass-card data-table-container">
+          <div class="search-container" style="justify-content:flex-end;">
+            <button id="btn-ba-create" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Thêm tài khoản</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ngân hàng</th><th>Số tài khoản</th><th>Loại tiền</th><th>TK kế toán</th>
+                <th>Đơn vị</th><th style="text-align:right;">Hạn mức</th><th style="text-align:right;">Số dư sổ cái</th>
+                <th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+
+      document.getElementById('btn-ba-create').addEventListener('click', () => openBankAccountModal());
+      document.querySelectorAll('.btn-ba-edit').forEach(btn => {
+        const item = items.find(i => String(i.id) === btn.dataset.id);
+        btn.addEventListener('click', () => openBankAccountModal(item));
+      });
+      document.querySelectorAll('.btn-ba-status').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const action = btn.dataset.status === '0' ? 'khóa' : 'mở';
+          if (!confirm(`Bạn có chắc muốn ${action} tài khoản ngân hàng này?`)) return;
+          try {
+            const r = await apiCall(`/api/v1/bank-accounts/${btn.dataset.id}/status`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: btn.dataset.status }),
+            });
+            showToast(`✅ ${r.data.message}`, 'success');
+            loadBankAccountsView();
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        });
+      });
+    } catch (err) {
+      tabContent.innerHTML = `<div class="alert alert-danger"><strong>Lỗi tải dữ liệu:</strong> ${err.message}</div>`;
+    }
+  }
+
+  async function openBankAccountModal(item = null) {
+    const isEdit = item !== null;
+    openModal('Đang khởi tạo...', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i></div>');
+
+    try {
+      const [acctsRes, curRes, branchRes] = await Promise.all([
+        apiCall('/api/v1/accounts'),
+        apiCall('/api/v1/exchange-rates/current'),
+        apiCall('/api/v1/branches'),
+      ]);
+      // TK chi tiết nhóm 112 (không có TK con)
+      const all = acctsRes.data;
+      const tk112 = all.filter(a => a.tk.trim().startsWith('112') &&
+        !all.some(o => o.tk.trim() !== a.tk.trim() && o.tk.trim().startsWith(a.tk.trim())));
+      // Tỷ giá hiện hành trả về các ngoại tệ (không gồm đồng cơ sở VND)
+      const foreignCurrencies = (Array.isArray(curRes.data) ? curRes.data : [])
+        .map(c => (c.ma_nt || '').toString().trim()).filter(Boolean);
+      const currencies = ['VND', ...foreignCurrencies.filter(c => c !== 'VND')];
+      const curOpts = currencies
+        .map(c => `<option value="${c}" ${isEdit && (item.ma_nt || '').trim() === c ? 'selected' : ''}>${c}</option>`).join('');
+      const branches = branchRes.data;
+
+      const inputStyle = 'width:100%;padding:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);outline:none;';
+      const html = `
+        <form id="bank-account-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tên ngân hàng *</label>
+              <input type="text" id="ba-bank" style="${inputStyle}" value="${isEdit ? item.bank_name : ''}" required>
+            </div>
+            <div class="form-group">
+              <label>Chi nhánh</label>
+              <input type="text" id="ba-branch" style="${inputStyle}" value="${isEdit ? (item.bank_branch || '') : ''}">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Số tài khoản *</label>
+              <input type="text" id="ba-no" style="${inputStyle}" value="${isEdit ? item.account_no : ''}" required>
+            </div>
+            <div class="form-group">
+              <label>Loại tiền</label>
+              <select id="ba-nt" style="${inputStyle}">${curOpts}</select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tài khoản kế toán (112x chi tiết) *</label>
+              <select id="ba-tk" style="${inputStyle}">
+                <option value="">-- Chọn TK 112x --</option>
+                ${tk112.map(a => `<option value="${a.tk.trim()}" ${isEdit && (item.tk || '').trim() === a.tk.trim() ? 'selected' : ''}>${a.tk.trim()} — ${a.ten_tk}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Đơn vị</label>
+              <select id="ba-dvcs" style="${inputStyle}">
+                ${branches.map(b => `<option value="${b.ma_dvcs}" ${isEdit && (item.ma_dvcs || 'CTY').trim() === b.ma_dvcs ? 'selected' : ''}>${b.ma_dvcs} — ${b.ten_dvcs}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Hạn mức tín dụng / thấu chi (để trống nếu không theo dõi)</label>
+              <input type="number" id="ba-limit" style="${inputStyle}" min="0" step="1000000" value="${isEdit && item.credit_limit !== null ? item.credit_limit : ''}">
+            </div>
+            <div class="form-group">
+              <label>Ghi chú</label>
+              <input type="text" id="ba-note" style="${inputStyle}" value="${isEdit ? (item.note || '') : ''}">
+            </div>
+          </div>
+          <div id="ba-form-error" class="alert alert-danger hidden" style="margin-top:12px;"></div>
+          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;border-top:1px solid var(--border-color);padding-top:16px;">
+            <button type="button" class="btn btn-action" id="ba-cancel">Hủy</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật' : 'Tạo tài khoản'}</button>
+          </div>
+        </form>`;
+
+      openModal(isEdit ? 'Sửa tài khoản ngân hàng' : 'Thêm tài khoản ngân hàng', html);
+      enhanceSelectSearch(document.getElementById('ba-tk'), 'Gõ số hiệu hoặc tên TK 112x...');
+      document.getElementById('ba-cancel').addEventListener('click', closeModal);
+
+      document.getElementById('bank-account-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('ba-form-error');
+        errEl.classList.add('hidden');
+        const limitVal = document.getElementById('ba-limit').value;
+        const payload = {
+          bank_name:   document.getElementById('ba-bank').value.trim(),
+          bank_branch: document.getElementById('ba-branch').value.trim() || null,
+          account_no:  document.getElementById('ba-no').value.trim(),
+          ma_nt:       document.getElementById('ba-nt').value,
+          tk:          document.getElementById('ba-tk').value,
+          ma_dvcs:     document.getElementById('ba-dvcs').value,
+          credit_limit: limitVal === '' ? null : parseFloat(limitVal),
+          note:        document.getElementById('ba-note').value.trim() || null,
+        };
+        if (!payload.tk) {
+          errEl.innerText = 'Bắt buộc phải chọn tài khoản kế toán 112x!';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          const r = await apiCall(isEdit ? `/api/v1/bank-accounts/${item.id}` : '/api/v1/bank-accounts', {
+            method: isEdit ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          showToast(`✅ ${r.data.message}`, 'success');
+          closeModal();
+          loadBankAccountsView();
+        } catch (err) {
+          errEl.innerText = err.message;
+          errEl.classList.remove('hidden');
+        }
+      });
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  UNC — Ủy nhiệm chi (BANK-UNC)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const UNC_STATUS = {
+    draft:     { label: 'Nháp',           cls: 'status-draft' },
+    pending:   { label: 'Chờ duyệt',      cls: 'status-draft' },
+    approved:  { label: 'Đã duyệt',       cls: 'status-posted' },
+    sent:      { label: 'Đã gửi NH',      cls: 'status-posted' },
+    paid:      { label: 'Đã thanh toán',  cls: 'status-posted' },
+    posted:    { label: 'Đã ghi sổ',      cls: 'status-posted' },
+    cancelled: { label: 'Đã hủy',         cls: 'status-draft' },
+  };
+  let uncFilterStatus = '';
+
+  async function loadUncView(page = 1) {
+    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tải danh sách UNC...</p></div>';
+    try {
+      const q = uncFilterStatus ? `&status=${uncFilterStatus}` : '';
+      const res = await apiCall(`/api/v1/unc?page=${page}&limit=15${q}`);
+      const { items, total, limit } = res.data;
+      const totalPages = Math.ceil(total / limit) || 1;
+
+      const filterTabs = ['', 'draft', 'pending', 'approved', 'sent', 'paid', 'posted', 'cancelled'].map(s => `
+        <button class="btn ${uncFilterStatus === s ? 'btn-primary' : 'btn-action'} unc-filter" data-st="${s}" style="padding:5px 12px;font-size:12px;">
+          ${s === '' ? 'Tất cả' : UNC_STATUS[s].label}
+        </button>`).join('');
+
+      const rows = items.length ? items.map(u => {
+        const st = UNC_STATUS[u.status] || { label: u.status, cls: 'status-draft' };
+        const actions = [];
+        actions.push(`<button class="btn-action unc-view" data-id="${u.id}"><i class="fa-solid fa-eye"></i></button>`);
+        actions.push(`<button class="btn-action unc-print" data-id="${u.id}" title="In UNC"><i class="fa-solid fa-print"></i></button>`);
+        if (u.status === 'draft') {
+          actions.push(`<button class="btn-action unc-edit" data-id="${u.id}"><i class="fa-solid fa-pen-to-square"></i> Sửa</button>`);
+          actions.push(`<button class="btn-action btn-post unc-act" data-id="${u.id}" data-act="submit" data-txt="gửi duyệt"><i class="fa-solid fa-paper-plane"></i> Gửi duyệt</button>`);
+          actions.push(`<button class="btn-action btn-delete unc-del" data-id="${u.id}"><i class="fa-solid fa-trash"></i></button>`);
+        } else if (u.status === 'pending') {
+          actions.push(`<button class="btn-action btn-post unc-act" data-id="${u.id}" data-act="approve" data-txt="duyệt"><i class="fa-solid fa-check"></i> Duyệt</button>`);
+          actions.push(`<button class="btn-action btn-delete unc-act" data-id="${u.id}" data-act="cancel" data-txt="hủy"><i class="fa-solid fa-ban"></i></button>`);
+        } else if (u.status === 'approved') {
+          actions.push(`<button class="btn-action btn-post unc-act" data-id="${u.id}" data-act="send" data-txt="đánh dấu đã gửi ngân hàng"><i class="fa-solid fa-building-columns"></i> Gửi NH</button>`);
+          actions.push(`<button class="btn-action btn-delete unc-act" data-id="${u.id}" data-act="cancel" data-txt="hủy"><i class="fa-solid fa-ban"></i></button>`);
+        } else if (u.status === 'sent') {
+          actions.push(`<button class="btn-action btn-post unc-act" data-id="${u.id}" data-act="paid" data-txt="xác nhận ngân hàng đã thanh toán"><i class="fa-solid fa-money-check"></i> Đã TT</button>`);
+          actions.push(`<button class="btn-action btn-delete unc-act" data-id="${u.id}" data-act="cancel" data-txt="hủy"><i class="fa-solid fa-ban"></i></button>`);
+        } else if (u.status === 'paid') {
+          actions.push(`<button class="btn-action btn-post unc-act" data-id="${u.id}" data-act="post" data-txt="ghi sổ"><i class="fa-solid fa-book"></i> Ghi sổ</button>`);
+        } else if (u.status === 'posted') {
+          actions.push(`<button class="btn-action btn-unpost unc-act" data-id="${u.id}" data-act="unpost" data-txt="hủy ghi sổ"><i class="fa-solid fa-reply"></i> Hủy GS</button>`);
+        }
+        actions.push(`<button class="btn-action unc-copy" data-id="${u.id}" title="Sao chép"><i class="fa-solid fa-copy"></i></button>`);
+        return `
+          <tr>
+            <td><strong style="color:var(--primary);">${u.so_unc}</strong></td>
+            <td>${new Date(u.ngay_ct).toLocaleDateString('vi-VN')}</td>
+            <td>${u.beneficiary_name}</td>
+            <td style="font-size:11px;">${u.bank_name}<br><code>${u.bank_account_no}</code></td>
+            <td style="text-align:right;font-weight:600;">${formatVND(u.so_tien_qd)}</td>
+            <td><code>${(u.tk_no || '').trim()}</code> / <code>${u.bank_tk}</code></td>
+            <td><span class="status-badge ${st.cls}">${st.label}</span></td>
+            <td><div class="action-buttons">${actions.join('')}</div></td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="8" style="text-align:center;" class="text-muted">Không có UNC nào ở trạng thái này</td></tr>';
+
+      tabContent.innerHTML = `
+        <div class="glass-card data-table-container">
+          <div class="search-container" style="flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">${filterTabs}</div>
+            <button id="btn-unc-create" class="btn btn-primary" style="margin-left:auto;"><i class="fa-solid fa-plus"></i> Lập UNC mới</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Số UNC</th><th>Ngày HT</th><th>Người thụ hưởng</th><th>NH trả tiền</th>
+                <th style="text-align:right;">Số tiền (VND)</th><th>Nợ / Có</th><th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="pagination-footer">
+            <div>Hiển thị ${items.length}/${total} UNC (Trang ${page}/${totalPages})</div>
+            <div class="pagination-controls">
+              <button id="unc-prev" class="btn-action" ${page <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="unc-next" class="btn-action" ${page >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        </div>`;
+
+      document.querySelectorAll('.unc-filter').forEach(b => b.addEventListener('click', () => { uncFilterStatus = b.dataset.st; loadUncView(1); }));
+      document.getElementById('btn-unc-create').addEventListener('click', () => openUncModal());
+      document.getElementById('unc-prev').addEventListener('click', () => loadUncView(page - 1));
+      document.getElementById('unc-next').addEventListener('click', () => loadUncView(page + 1));
+      document.querySelectorAll('.unc-view').forEach(b => b.addEventListener('click', () => viewUncDetail(b.dataset.id)));
+      document.querySelectorAll('.unc-print').forEach(b => b.addEventListener('click', () => openAuthPopup(`/api/v1/unc/${b.dataset.id}/print`)));
+      document.querySelectorAll('.unc-edit').forEach(b => b.addEventListener('click', () => openUncModal(b.dataset.id)));
+      document.querySelectorAll('.unc-copy').forEach(b => b.addEventListener('click', async () => {
+        try { const r = await apiCall(`/api/v1/unc/${b.dataset.id}/copy`, { method: 'POST' }); showToast(`✅ ${r.data.message}`, 'success'); uncFilterStatus = 'draft'; loadUncView(1); }
+        catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      }));
+      document.querySelectorAll('.unc-del').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm('Xóa UNC nháp này?')) return;
+        try { const r = await apiCall(`/api/v1/unc/${b.dataset.id}`, { method: 'DELETE' }); showToast(`✅ ${r.data.message}`, 'success'); loadUncView(page); }
+        catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      }));
+      document.querySelectorAll('.unc-act').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm(`Bạn có chắc muốn ${b.dataset.txt} UNC này?`)) return;
+        try { const r = await apiCall(`/api/v1/unc/${b.dataset.id}/${b.dataset.act}`, { method: 'POST' }); showToast(`✅ ${r.data.message}`, 'success'); loadUncView(page); }
+        catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      }));
+    } catch (err) {
+      tabContent.innerHTML = `<div class="alert alert-danger"><strong>Lỗi tải dữ liệu:</strong> ${err.message}</div>`;
+    }
+  }
+
+  const UNC_REF_TYPES = [
+    ['invoice', 'Hóa đơn mua hàng'], ['debt', 'Công nợ phải trả'], ['payment_request', 'Đề nghị thanh toán'],
+    ['advance', 'Tạm ứng'], ['refund', 'Hoàn ứng'], ['contract', 'Hợp đồng'], ['loan', 'Khoản vay'], ['manual', 'Thủ công'],
+  ];
+
+  async function openUncModal(id = null) {
+    const isEdit = id !== null;
+    openModal('Đang khởi tạo...', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i></div>');
+    try {
+      const [baRes, acctsRes, partnersRes, branchRes] = await Promise.all([
+        apiCall('/api/v1/bank-accounts?status=1'),
+        apiCall('/api/v1/accounts'),
+        apiCall('/api/v1/partners?limit=500'),
+        apiCall('/api/v1/branches'),
+      ]);
+      const bankAccounts = baRes.data.items;
+      if (!bankAccounts.length) {
+        openModal('Chưa có tài khoản ngân hàng', '<div class="alert alert-danger">Hãy tạo tài khoản trong "Danh mục TK ngân hàng" trước khi lập UNC.</div>');
+        return;
+      }
+      const allAccts = acctsRes.data;
+      const detailAccts = allAccts.filter(a => !allAccts.some(o => o.tk.trim() !== a.tk.trim() && o.tk.trim().startsWith(a.tk.trim())));
+      const partners = partnersRes.data.items;
+
+      let h = null, refs = [];
+      if (isEdit) {
+        const d = await apiCall(`/api/v1/unc/${id}`);
+        h = d.data.header; refs = d.data.refs;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const val = (f, dflt = '') => (h ? (h[f] ?? dflt) : dflt);
+      const inputStyle = 'width:100%;padding:10px;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);outline:none;';
+
+      const html = `
+        <form id="unc-form">
+          <div class="form-row">
+            <div class="form-group"><label>Ngày lập *</label>
+              <input type="date" id="unc-ngay-lap" style="${inputStyle}" value="${isEdit ? String(val('ngay_lap')).slice(0, 10) : today}" required></div>
+            <div class="form-group"><label>Ngày hạch toán *</label>
+              <input type="date" id="unc-ngay-ct" style="${inputStyle}" value="${isEdit ? String(val('ngay_ct')).slice(0, 10) : today}" required></div>
+            <div class="form-group"><label>Đơn vị</label>
+              <select id="unc-dvcs" style="${inputStyle}">
+                ${branchRes.data.map(b => `<option value="${b.ma_dvcs}" ${(val('ma_dvcs', 'CTY') || 'CTY').trim() === b.ma_dvcs ? 'selected' : ''}>${b.ma_dvcs} — ${b.ten_dvcs}</option>`).join('')}
+              </select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="flex:2;"><label>Tài khoản ngân hàng trả tiền *</label>
+              <select id="unc-ba" style="${inputStyle}">
+                ${bankAccounts.map(b => `<option value="${b.id}" ${isEdit && val('bank_account_id') === b.id ? 'selected' : ''}>${b.bank_name} — ${b.account_no} (${(b.tk || '').trim()}, dư ${formatVND(b.ledger_balance)})</option>`).join('')}
+              </select></div>
+            <div class="form-group"><label>TK Nợ đối ứng *</label>
+              <select id="unc-tkno" style="${inputStyle}">
+                <option value="">-- Chọn TK Nợ --</option>
+                ${detailAccts.map(a => `<option value="${a.tk.trim()}" ${isEdit && (val('tk_no') || '').trim() === a.tk.trim() ? 'selected' : ''}>${a.tk.trim()} — ${a.ten_tk}</option>`).join('')}
+              </select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Đối tác (danh mục)</label>
+              <select id="unc-makh" style="${inputStyle}">
+                <option value="">-- Không chọn --</option>
+                ${partners.map(p => `<option value="${p.ma_kh}" ${isEdit && (val('beneficiary_ma_kh') || '').trim() === p.ma_kh.trim() ? 'selected' : ''}>${p.ma_kh} — ${p.ten_kh}</option>`).join('')}
+              </select></div>
+            <div class="form-group" style="flex:2;"><label>Người thụ hưởng *</label>
+              <input type="text" id="unc-bname" style="${inputStyle}" value="${val('beneficiary_name')}" required></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Ngân hàng thụ hưởng</label>
+              <input type="text" id="unc-bbank" style="${inputStyle}" value="${val('beneficiary_bank') || ''}"></div>
+            <div class="form-group"><label>Chi nhánh</label>
+              <input type="text" id="unc-bbranch" style="${inputStyle}" value="${val('beneficiary_branch') || ''}"></div>
+            <div class="form-group"><label>Số TK thụ hưởng</label>
+              <input type="text" id="unc-bacc" style="${inputStyle}" value="${val('beneficiary_account') || ''}"></div>
+          </div>
+          <div class="form-group"><label>Nội dung thanh toán *</label>
+            <input type="text" id="unc-nd" style="${inputStyle}" value="${val('noi_dung')}" required></div>
+          <div class="form-row">
+            <div class="form-group"><label>Số tiền *</label>
+              <input type="number" id="unc-tien" style="${inputStyle}" min="1" value="${isEdit ? parseFloat(val('so_tien', 0)) : ''}" required></div>
+            <div class="form-group"><label>Loại tiền</label>
+              <input type="text" id="unc-nt" style="${inputStyle}" value="${(val('ma_nt', 'VND') || 'VND').trim()}"></div>
+            <div class="form-group"><label>Tỷ giá</label>
+              <input type="number" id="unc-tg" style="${inputStyle}" min="0" step="0.0001" value="${isEdit ? parseFloat(val('ty_gia', 1)) : 1}"></div>
+            <div class="form-group"><label>Quy đổi VND</label>
+              <input type="text" id="unc-qd" style="${inputStyle}" disabled></div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;">
+            <h4 style="font-family:var(--font-display);font-size:14px;font-weight:600;">Chứng từ nguồn (hóa đơn, đề nghị TT, hợp đồng...)</h4>
+            <button type="button" id="unc-add-ref" class="btn btn-action" style="padding:4px 8px;font-size:12px;"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
+          </div>
+          <table class="detail-table-edit">
+            <thead><tr><th style="width:22%;">Loại</th><th style="width:28%;">Số chứng từ</th><th style="width:22%;">Số tiền</th><th>Ghi chú</th><th style="width:36px;"></th></tr></thead>
+            <tbody id="unc-refs-tbody"></tbody>
+          </table>
+
+          <div id="unc-form-error" class="alert alert-danger hidden" style="margin-top:12px;"></div>
+          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;border-top:1px solid var(--border-color);padding-top:16px;">
+            <button type="button" class="btn btn-action" id="unc-cancel-btn">Hủy</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật UNC' : 'Lưu UNC (Nháp)'}</button>
+          </div>
+        </form>`;
+
+      openModal(isEdit ? `Sửa ${h.so_unc}` : 'Lập Ủy nhiệm chi mới', html);
+      enhanceSelectSearch(document.getElementById('unc-tkno'), 'Gõ số hiệu hoặc tên TK Nợ...');
+      enhanceSelectSearch(document.getElementById('unc-makh'), 'Gõ mã hoặc tên đối tác...');
+
+      // Quy đổi tự động
+      const recalcQd = () => {
+        const t = parseFloat(document.getElementById('unc-tien').value || 0);
+        const g = parseFloat(document.getElementById('unc-tg').value || 1);
+        document.getElementById('unc-qd').value = formatVND(Math.round(t * g * 100) / 100);
+      };
+      ['unc-tien', 'unc-tg'].forEach(i => {
+        document.getElementById(i).addEventListener('input', recalcQd);
+      });
+      recalcQd();
+
+      // Đối tác chọn từ danh mục → tự điền tên thụ hưởng nếu trống
+      document.getElementById('unc-makh').addEventListener('change', (e) => {
+        const p = partners.find(x => x.ma_kh === e.target.value);
+        const nameEl = document.getElementById('unc-bname');
+        if (p && !nameEl.value.trim()) nameEl.value = p.ten_kh;
+      });
+
+      const refsTbody = document.getElementById('unc-refs-tbody');
+      function addRefRow(data = null) {
+        const tr = document.createElement('tr');
+        tr.className = 'unc-ref-row';
+        tr.innerHTML = `
+          <td><select class="ref-type">${UNC_REF_TYPES.map(([v, l]) => `<option value="${v}" ${data && data.ref_type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+          <td><input type="text" class="ref-no" value="${data ? data.ref_no : ''}"></td>
+          <td><input type="number" class="ref-amt" min="1" value="${data ? parseFloat(data.ref_amount) : ''}"></td>
+          <td><input type="text" class="ref-note" value="${data ? (data.note || '') : ''}"></td>
+          <td><button type="button" class="btn-remove-row"><i class="fa-solid fa-trash"></i></button></td>`;
+        tr.querySelector('.btn-remove-row').addEventListener('click', () => tr.remove());
+        refsTbody.appendChild(tr);
+      }
+      refs.forEach(r => addRefRow(r));
+      document.getElementById('unc-add-ref').addEventListener('click', () => addRefRow());
+      document.getElementById('unc-cancel-btn').addEventListener('click', closeModal);
+
+      document.getElementById('unc-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('unc-form-error');
+        errEl.classList.add('hidden');
+        const payload = {
+          ngay_lap: document.getElementById('unc-ngay-lap').value,
+          ngay_ct:  document.getElementById('unc-ngay-ct').value,
+          ma_dvcs:  document.getElementById('unc-dvcs').value,
+          bank_account_id: parseInt(document.getElementById('unc-ba').value, 10),
+          beneficiary_ma_kh: document.getElementById('unc-makh').value || null,
+          beneficiary_name:  document.getElementById('unc-bname').value.trim(),
+          beneficiary_bank:  document.getElementById('unc-bbank').value.trim() || null,
+          beneficiary_branch: document.getElementById('unc-bbranch').value.trim() || null,
+          beneficiary_account: document.getElementById('unc-bacc').value.trim() || null,
+          noi_dung: document.getElementById('unc-nd').value.trim(),
+          so_tien:  parseFloat(document.getElementById('unc-tien').value || 0),
+          ma_nt:    document.getElementById('unc-nt').value.trim() || 'VND',
+          ty_gia:   parseFloat(document.getElementById('unc-tg').value || 1),
+          tk_no:    document.getElementById('unc-tkno').value,
+          refs: Array.from(document.querySelectorAll('.unc-ref-row')).map(tr => ({
+            ref_type: tr.querySelector('.ref-type').value,
+            ref_no:   tr.querySelector('.ref-no').value.trim(),
+            ref_amount: parseFloat(tr.querySelector('.ref-amt').value || 0),
+            note:     tr.querySelector('.ref-note').value.trim() || null,
+          })).filter(r => r.ref_no),
+        };
+        if (!payload.tk_no) {
+          errEl.innerText = 'Bắt buộc phải chọn tài khoản Nợ đối ứng!';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          const r = await apiCall(isEdit ? `/api/v1/unc/${id}` : '/api/v1/unc', {
+            method: isEdit ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          showToast(`✅ ${r.data.message}`, 'success');
+          closeModal();
+          loadUncView(1);
+        } catch (err) {
+          errEl.innerText = err.message;
+          errEl.classList.remove('hidden');
+        }
+      });
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  async function viewUncDetail(id) {
+    try {
+      const d = await apiCall(`/api/v1/unc/${id}`);
+      const h = d.data.header, refs = d.data.refs;
+      const st = UNC_STATUS[h.status] || { label: h.status, cls: 'status-draft' };
+      const typeLabel = Object.fromEntries(UNC_REF_TYPES);
+      const row = (l, v) => `<div style="display:flex;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);"><span style="width:190px;color:var(--text-muted);font-size:13px;">${l}</span><span style="font-size:13px;">${v ?? '—'}</span></div>`;
+      const html = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-family:var(--font-display);">${h.so_unc}</h3>
+          <span class="status-badge ${st.cls}">${st.label}</span>
+        </div>
+        ${row('Ngày lập / hạch toán', `${new Date(h.ngay_lap).toLocaleDateString('vi-VN')} / ${new Date(h.ngay_ct).toLocaleDateString('vi-VN')}`)}
+        ${row('NH trả tiền', `${h.bank_name} — ${h.bank_account_no} (TK ${h.bank_tk})`)}
+        ${row('Người thụ hưởng', `${h.beneficiary_name}${h.beneficiary_ma_kh ? ' (' + h.beneficiary_ma_kh.trim() + ')' : ''}`)}
+        ${row('NH thụ hưởng', `${h.beneficiary_bank || '—'} ${h.beneficiary_account ? '— ' + h.beneficiary_account : ''}`)}
+        ${row('Nội dung', h.noi_dung)}
+        ${row('Số tiền', `${parseFloat(h.so_tien).toLocaleString('vi-VN')} ${(h.ma_nt || '').trim()} × ${parseFloat(h.ty_gia).toLocaleString('vi-VN')} = ${formatVND(h.so_tien_qd)}`)}
+        ${row('Định khoản', `Nợ ${(h.tk_no || '').trim()} / Có ${h.bank_tk}`)}
+        ${row('Người lập / kiểm soát / duyệt', `${h.nguoi_lap || '—'} / ${h.nguoi_kiem_soat || '—'} / ${h.nguoi_duyet || '—'}`)}
+        ${h.acc_event_id ? row('Sự kiện kế toán', '#' + h.acc_event_id) : ''}
+        ${refs.length ? `
+          <h4 style="margin:14px 0 6px;font-size:13px;font-family:var(--font-display);">Chứng từ nguồn</h4>
+          <table class="data-table" style="font-size:12px;">
+            <thead><tr><th>Loại</th><th>Số CT</th><th style="text-align:right;">Số tiền</th><th>Ghi chú</th></tr></thead>
+            <tbody>${refs.map(r => `<tr><td>${typeLabel[r.ref_type] || r.ref_type}</td><td>${r.ref_no}</td><td style="text-align:right;">${formatVND(r.ref_amount)}</td><td>${r.note || ''}</td></tr>`).join('')}</tbody>
+          </table>` : ''}
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+          <button class="btn btn-secondary" onclick="window.MiniERPPrintUnc(${h.id})"><i class="fa-solid fa-print"></i> In UNC</button>
+          <button class="btn btn-action" onclick="document.getElementById('modal-container').classList.add('hidden')">Đóng</button>
+        </div>`;
+      openModal(`Chi tiết Ủy nhiệm chi`, html);
+    } catch (err) {
+      showToast(`❌ ${err.message}`, 'error');
+    }
+  }
+  window.MiniERPPrintUnc = (id) => openAuthPopup(`/api/v1/unc/${id}/print`);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // ═══════════════════════════════════════════════════════════════════════════

@@ -49,7 +49,7 @@ function safeStr(v) {
   return String(v).trim();
 }
 
-function numberToWords(num) {
+export function numberToWords(num) {
   if (!num || isNaN(num)) return '';
   const n = Math.round(Math.abs(parseFloat(num)));
   if (n === 0) return 'Không đồng';
@@ -87,7 +87,7 @@ function numberToWords(num) {
 }
 
 // Shared print CSS
-const PRINT_CSS = `
+export const PRINT_CSS = `
   @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {

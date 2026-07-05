@@ -7,7 +7,7 @@ dotenv.config({ path: ['.env', 'local.env'], override: true });
 const dbConfig = {
   server: process.env.DB_HOST || 'localhost',
   port: parseInt(process.env.DB_PORT) || 1433,
-  database: process.env.DB_DATABASE || 'MiniERP_DEV',
+  database: process.env.DB_DATABASE || 'MinERP_DEV', // KHÔNG dùng "MiniERP_DEV" — bản cũ trùng tên, xem CLAUDE.md §2
   options: {
     encrypt: false,
     trustServerCertificate: true

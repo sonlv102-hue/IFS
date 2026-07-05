@@ -78,6 +78,13 @@ import {
 import {
   getCompanySettings, updateCompanySettings
 } from './src/controllers/companyController.js';
+import {
+  getBankAccounts, postBankAccount, putBankAccount, putBankAccountStatus
+} from './src/controllers/bankController.js';
+import {
+  getUncList, getUncDetail, postCreateUnc, putUpdateUnc, deleteUncHandler,
+  makeTransitionHandler, postUncHandler, unpostUncHandler, copyUncHandler, printUnc
+} from './src/controllers/uncController.js';
 
 dotenv.config();
 
@@ -235,6 +242,28 @@ app.get('/api/v1/export/tb',                   authenticateToken, requirePermiss
 // Thiết lập doanh nghiệp — Company Settings
 app.get('/api/v1/company/settings',            authenticateToken, requirePermission('admin.view'),    getCompanySettings);
 app.put('/api/v1/company/settings',            authenticateToken, requirePermission('admin.manage'),  updateCompanySettings);
+
+// Danh mục tài khoản ngân hàng — BANK-MASTER
+app.get('/api/v1/bank-accounts',               authenticateToken, requirePermission('bank.view'),     getBankAccounts);
+app.post('/api/v1/bank-accounts',              authenticateToken, requirePermission('bank.manage'),   postBankAccount);
+app.put('/api/v1/bank-accounts/:id',           authenticateToken, requirePermission('bank.manage'),   putBankAccount);
+app.put('/api/v1/bank-accounts/:id/status',    authenticateToken, requirePermission('bank.manage'),   putBankAccountStatus);
+
+// Ủy nhiệm chi — BANK-UNC (vòng đời: draft→pending→approved→sent→paid→posted; cancel)
+app.get('/api/v1/unc',                         authenticateToken, requirePermission('bank.view'),     getUncList);
+app.get('/api/v1/unc/:id',                     authenticateToken, requirePermission('bank.view'),     getUncDetail);
+app.get('/api/v1/unc/:id/print',               authenticateToken, requirePermission('bank.view'),     printUnc);
+app.post('/api/v1/unc',                        authenticateToken, requirePermission('bank.create'),   postCreateUnc);
+app.put('/api/v1/unc/:id',                     authenticateToken, requirePermission('bank.create'),   putUpdateUnc);
+app.delete('/api/v1/unc/:id',                  authenticateToken, requirePermission('bank.manage'),   deleteUncHandler);
+app.post('/api/v1/unc/:id/copy',               authenticateToken, requirePermission('bank.create'),   copyUncHandler);
+app.post('/api/v1/unc/:id/submit',             authenticateToken, requirePermission('bank.create'),   makeTransitionHandler('submit'));
+app.post('/api/v1/unc/:id/approve',            authenticateToken, requirePermission('bank.manage'),   makeTransitionHandler('approve'));
+app.post('/api/v1/unc/:id/send',               authenticateToken, requirePermission('bank.manage'),   makeTransitionHandler('send'));
+app.post('/api/v1/unc/:id/paid',               authenticateToken, requirePermission('bank.manage'),   makeTransitionHandler('paid'));
+app.post('/api/v1/unc/:id/cancel',             authenticateToken, requirePermission('bank.manage'),   makeTransitionHandler('cancel'));
+app.post('/api/v1/unc/:id/post',               authenticateToken, requirePermission('bank.manage'),   postUncHandler);
+app.post('/api/v1/unc/:id/unpost',             authenticateToken, requirePermission('bank.manage'),   unpostUncHandler);
 
 // Health Check API
 app.get('/api/v1/health', (req, res) => {

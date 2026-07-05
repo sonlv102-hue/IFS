@@ -1,6 +1,6 @@
 # MiniERP — Trạng thái Dự án
 
-> **Cập nhật:** 2026-07-05 (A1 interim, B1 khóa sổ, B4 FX revalue, A3 in chứng từ) | **Môi trường dev:** `MinERP_DEV` | **Server:** Node.js + Express + SQL Server
+> **Cập nhật:** 2026-07-05 (Rà soát toàn hệ thống — xem `docs/project-audit/`; BANK-MASTER + BANK-UNC mới) | **Môi trường dev:** `MinERP_DEV` | **Server:** Node.js + Express + SQL Server
 
 ---
 
@@ -118,7 +118,20 @@
 | In Biên lai thu/nộp (BC1, BN1) | `GET /api/v1/print/BC1|BN1/:id` | ✅ |
 | Nút In trên danh sách + modal | `app.js` | ✅ |
 
-> Render HTML server-side với CSS print A4. Hỗ trợ số tiền bằng chữ tiếng Việt. Token qua query param cho popup.
+> Render HTML server-side với CSS print A4. Hỗ trợ số tiền bằng chữ tiếng Việt. Popup xác thực qua header Bearer (`openAuthPopup`), không còn token qua query param.
+
+### Ngân hàng — Danh mục TK & Ủy nhiệm chi (BANK-MASTER, BANK-UNC)
+
+| Tính năng | API | Trạng thái |
+|---|---|---|
+| Danh mục tài khoản ngân hàng (số dư sổ cái, hạn mức) | `GET/POST/PUT /api/v1/bank-accounts`, `PUT .../status` | ✅ |
+| Ủy nhiệm chi — vòng đời draft→pending→approved→sent→paid→posted | `GET/POST/PUT/DELETE /api/v1/unc`, `.../submit`, `.../approve`, `.../send`, `.../paid`, `.../cancel` | ✅ |
+| Ghi sổ / hủy ghi sổ UNC qua Posting Engine (`UNC_PAID`, ma_ct `UN1`) | `POST /api/v1/unc/:id/post`, `.../unpost` | ✅ |
+| Sao chép UNC, in UNC (mẫu doanh nghiệp) | `POST /api/v1/unc/:id/copy`, `GET .../print` | ✅ |
+| Chống thanh toán trùng hóa đơn, kiểm tra hạn mức tín dụng, khóa kỳ | `uncService.js` | ✅ |
+
+> TK Nợ đối ứng không hard-code — kiểm theo `posting_rules` (event `UNC_PAID`, prefix cấu hình được). Test E2E 22/22 PASS (`docs/project-audit/08-acceptance-results.md`).
+> Còn thiếu: đối chiếu với sao kê ngân hàng (BANK-STMT/BANK-RECON — kế hoạch GĐ2 tiếp theo, chờ duyệt).
 
 ### UI Dark Theme — Chuẩn hóa toàn hệ thống
 
@@ -145,6 +158,9 @@
 | `007_seed_interim_templates.js` | Seed 6 mẫu interim TT99 (B01a/b, B02a/b, B03a/b) | ✅ |
 | `008_create_accounting_periods.js` | Bảng `accounting_periods` + `period_unlock_log` + seed 48 kỳ | ✅ |
 | `004_add_missing_permissions.js` | Seed permissions thiếu (`payroll.view`, `assets.view`, `admin.manage`...) | ✅ |
+| `009_company_settings_up.sql` / `_down.sql` | Hợp thức hóa bảng `company_settings` (idempotent) | ✅ |
+| `010_bank_accounts_up.sql` / `_down.sql` | Bảng `dm_bank_accounts` + permission `bank.manage` | ✅ |
+| `011_unc_up.sql` / `_down.sql` | Bảng `bank_payment_orders`, `bank_payment_order_refs` + posting rules `UNC_PAID`/`BANK_FEE` | ✅ |
 
 ### Permission system
 
@@ -172,6 +188,7 @@
 | Hạng mục | Mức ưu tiên | Ghi chú |
 |---|---|---|
 | Deploy lên VPS và test toàn hệ thống | 🔴 P0 | Chờ người phụ trách test |
+| Nhập sao kê ngân hàng + đối chiếu (BANK-STMT/BANK-RECON) | 🟡 P1 | Kế tiếp sau BANK-UNC — xem `docs/project-audit/07-implementation-plan.md` |
 | Bút toán kết chuyển tự động cuối kỳ | ✅ Done | Service + Controller + UI hoàn chỉnh (preview/execute/reverse) |
 | Posting Rules cấu hình được | 🟡 P1 | Chuyển hard-code → bảng `posting_rules` |
 | BCLCTT gián tiếp (B03 PP gián tiếp) | 🟡 P1 | Cần bút toán điều chỉnh thủ công |
@@ -199,6 +216,7 @@
 
 | Tài liệu | Vị trí |
 |---|---|
+| **Rà soát & nghiệm thu toàn hệ thống** (baseline, feature matrix, gap analysis, kế hoạch, kết quả) | `docs/project-audit/01…08` |
 | Báo cáo khảo sát DB (7 file) | `survey_reports/` |
 | Kiến trúc hệ thống | `docs/architecture/system_architecture.md` |
 | Đặc tả API (78 endpoints) | `docs/architecture/api_specification.md` |
@@ -219,20 +237,19 @@
 
 ```
 MiniERP/
-├── server.js                          # Express server + 83 routes
+├── server.js                          # Express server + ~100 routes
 ├── public/
 │   ├── index.html                    # SPA shell
-│   ├── app.js                        # Frontend logic (vanilla JS, ~290KB, 5,400+ dòng)
+│   ├── app.js                        # Frontend logic (vanilla JS, ~360KB, 5,900+ dòng)
 │   │                                 # — 16 nhóm menu, MENU_CONFIG + MenuManager
-│   │                                 # — Admin hasPermission() luôn true
-│   │                                 # — FX Revalue 2-tab, print buttons
-│   └── style.css                     # Dark theme chuẩn hóa (56KB, 2,695 dòng)
-│                                     # — Design tokens, global form controls, shared components
+│   │                                 # — FEATURE_REGISTRY tập trung (done/partial/todo/broken)
+│   │                                 # — enhanceSelectSearch, openAuthPopup/downloadAuthFile
+│   └── style.css                     # Dark theme chuẩn hóa + searchable-select
 ├── src/
 │   ├── config/db.js                  # SQL Server connection pool
 │   ├── config/setupDb.js             # Seed users/roles/permissions ban đầu
 │   ├── middlewares/
-│   │   └── authMiddleware.js         # JWT + permission guard (admin bypass)
+│   │   └── authMiddleware.js         # JWT + permission guard (admin bypass, chỉ nhận Bearer header)
 │   ├── controllers/
 │   │   ├── authController.js         # Login + GET /auth/me (refresh permissions)
 │   │   ├── dashboardController.js
@@ -248,7 +265,12 @@ MiniERP/
 │   │   ├── currencyController.js     # Currencies + Exchange rates (9 handlers)
 │   │   ├── periodController.js       # Kỳ kế toán (4 handlers)
 │   │   ├── fxRevalueController.js    # Đánh giá lại ngoại tệ (1 handler)
-│   │   ├── printController.js        # In chứng từ TT99 (1 handler, 3 mẫu)
+│   │   ├── printController.js        # In chứng từ TT99 (numberToWords/PRINT_CSS export dùng chung)
+│   │   ├── closingEntryController.js # Kết chuyển cuối kỳ
+│   │   ├── exportController.js       # Xuất Excel BCTC/CĐPS
+│   │   ├── companyController.js      # Thiết lập doanh nghiệp
+│   │   ├── bankController.js         # BANK-MASTER (danh mục TK ngân hàng)
+│   │   ├── uncController.js          # BANK-UNC (Ủy nhiệm chi)
 │   │   └── reportController.js       # 7 báo cáo
 │   ├── services/
 │   │   ├── voucherService.js         # Posting logic + ct00
@@ -260,25 +282,20 @@ MiniERP/
 │   │   ├── tt200Service.js           # Engine TT200 (đọc mẫu từ dmmaubcct)
 │   │   ├── financialReportService.js # Engine TT99 đa khung + interim
 │   │   ├── fxRevalueService.js       # Engine đánh giá lại ngoại tệ
-│   │   └── periodService.js          # Service kiểm tra khóa sổ kỳ
+│   │   ├── periodService.js          # Service kiểm tra khóa sổ kỳ
+│   │   ├── reportExportService.js    # Xuất Excel (exceljs)
+│   │   ├── bankService.js            # BANK-MASTER business logic
+│   │   └── uncService.js             # BANK-UNC: vòng đời, chống trùng, Posting Engine
 │   └── utils/logger.js               # Audit log writer
 ├── scripts/migrations/
-│   ├── 001_tt99_reporting_up.sql     # Schema báo cáo TT99
-│   ├── 001_tt99_reporting_down.sql   # Rollback
-│   ├── 002_seed_tt99_templates.js    # Seed TT99 templates
-│   ├── 003_add_admin_manage.js       # Permission admin.manage
-│   ├── 003_create_currency_tables.js # Bảng currencies + exchange_rates
-│   ├── 004_add_missing_permissions.js# Seed permissions còn thiếu
-│   ├── 004_fa_tool_up.sql            # Schema TSCĐ + CCDC
-│   ├── 004_fa_tool_down.sql          # Rollback
-│   ├── 005_payroll_up.sql            # Schema HR + Payroll
-│   ├── 005_payroll_down.sql          # Rollback
-│   ├── 006_insurance_up.sql          # Schema BHXH
-│   ├── 007_seed_interim_templates.js # Seed mẫu interim TT99
-│   ├── 008_create_accounting_periods.js # Bảng kỳ kế toán
-│   └── 006_insurance_down.sql        # Rollback
+│   ├── 001–008 (…)                   # Xem bảng "Schema migrations" ở trên
+│   ├── 009_company_settings_up/down.sql  # Hợp thức hóa company_settings
+│   ├── 010_bank_accounts_up/down.sql     # BANK-MASTER: dm_bank_accounts
+│   └── 011_unc_up/down.sql               # BANK-UNC: bank_payment_orders(_refs)
 ├── TT99/                             # 17 file mẫu biểu TT99 (docx)
-├── docs/                             # Tài liệu kiến trúc + quyết định
-├── Database/                         # File MDF/LDF (MiniERP + MiniERP_DEV)
+├── docs/
+│   ├── project-audit/                # Rà soát & nghiệm thu toàn hệ thống (01–08)
+│   └── ...                           # Tài liệu kiến trúc + quyết định
+├── Database/                         # File MDF/LDF + backup (MinERP, MinERP_DEV)
 └── survey_reports/                   # 7 báo cáo khảo sát DB
 ```

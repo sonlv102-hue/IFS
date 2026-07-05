@@ -29,9 +29,9 @@ Sổ theo dõi nghiệm thu — mỗi đợt làm việc bổ sung một mục. 
 | `public/app.js` | FEATURE_REGISTRY + getFeatureStatus; sửa nhãn Báo Nợ/Báo Có; voucherType xuyên suốt (menu, ghim); nhánh accounting-flow; trang giữ chỗ theo trạng thái, bỏ "Sắp ra mắt"/"Phase 2/3" |
 | `docs/project-audit/01…08` | Bộ tài liệu audit này |
 
-### Migration đã thêm: không (đúng quy trình — thay đổi schema chờ duyệt: 009 company_settings, 010–012 ngân hàng).
+**Migration đã thêm:** không (đúng quy trình — thay đổi schema chờ duyệt: 009 company_settings, 010–012 ngân hàng).
 
-### Quyền đã thêm: không (dùng quyền hiện có bank.view / admin.view / admin.manage).
+**Quyền đã thêm:** không (dùng quyền hiện có bank.view / admin.view / admin.manage).
 
 ### Rủi ro còn lại
 
@@ -39,5 +39,74 @@ Sổ theo dõi nghiệm thu — mỗi đợt làm việc bổ sung một mục. 
 2. Token qua query string cho print/export (API-002) — kế hoạch G1-04.
 3. 188 menu item TODO vẫn hiện với người dùng — cân nhắc UI-002.
 4. `company_settings` chưa có migration (G1-02).
+
+## Đợt 2026-07-05 (tiếp) — Giai đoạn 1 hoàn thiện + BANK-MASTER + BANK-UNC
+
+Thực hiện theo đúng thứ tự 07-implementation-plan.md: GĐ1 (G1-02…G1-06) → GĐ2 chuỗi Ngân hàng
+(BANK-MASTER → BANK-UNC). Mỗi migration chạy 2 lần để xác nhận idempotent trước khi commit.
+
+### Bảng tiến độ
+
+| Mã | Phân hệ | Chức năng | Trước | Công việc đã làm | Còn thiếu | Trạng thái | Test |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| G1-02 | Nền tảng | Migration company_settings | Bảng tồn tại không có migration | `009_company_settings_up/down.sql` — idempotent, seed 18 khóa qua MERGE | — | DONE | Chạy 2 lần, COUNT=18 cả hai lần |
+| G1-03 | Nền tảng | Quyền mutation tiền tệ | POST/PUT/DELETE currencies/exchange-rates chỉ cần `admin.view` | Nâng lên `admin.manage` (7 route) | — | DONE | Soát tay route |
+| G1-04 | Nền tảng | Token qua query string | print/export dùng `?token=` — lộ qua URL/history | `openAuthPopup`/`downloadAuthFile` (fetch + Bearer header + blob); middleware bỏ `req.query.token` | — | DONE | Query token → 401; header token → 200 |
+| G1-05 | Nền tảng | npm test | Placeholder `exit 1` | Chạy tuần tự 4 bộ test tích hợp | — | DONE | `npm test` chạy hết, tất cả PASS |
+| G1-06 | Nền tảng | Dropdown dài không tìm kiếm | Select thô 628 TK / 1.869 đối tác | `enhanceSelectSearch()` — ô gõ-để-lọc, giữ `<select>` gốc cho validation | Áp dụng thêm cho các modal khác nếu phát sinh | DONE | Syntax check; dùng lại cho modal UNC/Bank account |
+| BANK-MASTER | Ngân hàng | Danh mục TK ngân hàng | Chưa có (điều kiện tiên quyết UNC) | Migration 010 (`dm_bank_accounts` + permission `bank.manage`, idempotent) + `bankService`/`bankController` + UI danh sách/form + số dư sổ cái + hạn mức | Đối chiếu sao kê (BANK-RECON) | DONE | API: tạo/sửa/khóa/mở, chặn trùng (account_no+bank_name), chặn TK ngoài 112, chặn TK tổng hợp, số dư sổ cái đúng |
+| BANK-UNC | Ngân hàng | Ủy nhiệm chi | Placeholder | Migration 011 (`bank_payment_orders`, `bank_payment_order_refs`, posting rules `UNC_PAID`/`BANK_FEE`, idempotent) + `uncService` (vòng đời 7 trạng thái, chống thanh toán trùng hóa đơn, kiểm tra hạn mức, khóa kỳ) + `uncController` (CRUD, chuyển trạng thái, ghi sổ/hủy ghi sổ, sao chép, in) + UI đầy đủ + mẫu in riêng | Đối chiếu UNC với sao kê (phụ thuộc BANK-RECON); in theo mẫu ngân hàng cụ thể (hiện dùng mẫu chuẩn DN) | DONE | 22/22 kịch bản E2E PASS (xem dưới) |
+
+### Test E2E BANK-UNC (22/22 PASS)
+
+Kịch bản: tạo nháp (Nợ 33111 / Có 11212) → chặn trùng hóa đơn → chặn TK Nợ tổng hợp (331) →
+chặn ghi sổ khi chưa thanh toán → submit→approve→send→paid → chặn sửa sau khi hết Nháp →
+**ghi sổ qua Posting Engine (event UNC_PAID, ma_ct UN1)** → xác nhận bút toán trong Sổ Nhật ký
+chung cân Nợ/Có 15.000.000đ → trạng thái posted + acc_event_id → in UNC (HTML, số tiền bằng chữ
+đúng) → hủy ghi sổ (bút toán biến mất khỏi NKC) → sao chép thành nháp mới → hủy bản sao chép →
+chặn xóa UNC đã qua Nháp.
+
+### File đã sửa/thêm trong đợt này
+
+| File | Nội dung |
+|------|----------|
+| `scripts/migrations/009_company_settings_{up,down}.sql` | Hợp thức hóa bảng đã tồn tại |
+| `scripts/migrations/010_bank_accounts_{up,down}.sql` | `dm_bank_accounts` + permission `bank.manage` |
+| `scripts/migrations/011_unc_{up,down}.sql` | `bank_payment_orders`, `bank_payment_order_refs`, posting rules `UNC_PAID`/`BANK_FEE` |
+| `src/services/bankService.js`, `src/controllers/bankController.js` | BANK-MASTER |
+| `src/services/uncService.js`, `src/controllers/uncController.js` | BANK-UNC (dùng lại `PostingEngine`, `checkDateLocked`, `getCompanyInfoFromDB`, `numberToWords`/`PRINT_CSS` export từ printController) |
+| `server.js` | Nối toàn bộ route bank-accounts + unc; nâng quyền mutation tiền tệ |
+| `src/middlewares/authMiddleware.js` | Bỏ nhận token qua query string |
+| `public/app.js` | `openAuthPopup`/`downloadAuthFile`/`enhanceSelectSearch`; view + modal Bank Accounts và UNC; menu "Danh mục TK ngân hàng" + "Ủy nhiệm chi" (tách khỏi Báo Có/Báo Nợ) |
+| `public/style.css` | CSS `.searchable-select-*` |
+| `package.json` | `npm test` chạy 4 bộ test |
+
+**Migration đã thêm:** 009, 010, 011 — đã chạy trên MinERP_DEV (mỗi migration chạy 2 lần để xác nhận idempotent), có rollback kèm cảnh báo phụ thuộc (010 chặn nếu 011 còn tồn tại; 011 chặn nếu còn UNC posted).
+
+**Quyền đã thêm:** `bank.manage` (seed vào bảng `permissions` qua migration 010, đúng rule 7 CLAUDE.md — admin bypass sẵn, role khác gán qua `role_permissions` khi cần).
+
+### Rủi ro còn lại (đợt 2)
+
+1. Kiểm thử UI mới (Bank Accounts, UNC) mới ở mức: syntax check + xác nhận app.js/index.html phục vụ đúng qua HTTP + toàn bộ API nghiệp vụ đã test E2E. **Chưa chạy trình duyệt thật** (môi trường không có công cụ điều khiển trình duyệt) — cần người dùng xác nhận trực quan (dropdown tìm kiếm, modal, bảng) trước khi coi là nghiệm thu người dùng cuối.
+2. BANK-UNC chưa có đối chiếu với sao kê ngân hàng (phụ thuộc BANK-STMT/BANK-RECON — GĐ2 tiếp theo, chờ duyệt).
+3. Mẫu in UNC dùng theo mẫu doanh nghiệp chuẩn — chưa có tùy chọn "mẫu theo từng ngân hàng".
+4. 186 menu item còn lại vẫn TODO (giảm từ 188 sau khi bank-accounts + bank-unc chuyển sang DONE).
+
+## Đối chiếu 2 phiên song song (2026-07-05, cuối đợt)
+
+Trong lúc chuẩn bị commit phát hiện có **một phiên Claude Code khác** đang chạy song song trên
+cùng working tree, cũng thực hiện rà soát toàn hệ thống. Đã dừng lại, hỏi ý kiến người phụ trách
+(chọn "Reconciliar và tiếp tục"), rồi đối chiếu:
+
+| Điểm va chạm | Phiên này (Track A) | Phiên kia (Track B) | Cách xử lý |
+|---|---|---|---|
+| `FEATURE_REGISTRY['bank-accounts'/'bank-unc']` trong `public/app.js` | Đặt `'done'` (test E2E chạy tay, chưa commit) | Sửa thành `'partial'` (đòi hỏi test committeed trong `src/config/`) | Viết `testBankAccounts.js` (BK-T03) + `testBankUncWorkflow.js` (BK-T04), chạy PASS, đặt lại `'done'` — thỏa tiêu chí của cả hai bên |
+| Migration 010/011 | Tôi viết + chạy qua `sqlcmd` | Họ viết migration runner riêng (`scripts/run_migration.js`) + chạy lại (idempotent, không hại) | Giữ cả hai; xác nhận idempotent bằng test của họ (`testBankMigration.js` Test 16) |
+| `docs/project-audit/*` đánh số | `01-current-state.md`…`08-acceptance-results.md` | `00-project-map.md`, `01-menu-placeholder-audit.md`, `02-database-audit.md`, `03-accounting-core-audit.md`, `CHECKPOINT.md`, `modules/`, `plans/`, `acceptance/` | Không đổi tên/xóa file nào của bên nào — thêm `docs/project-audit/README.md` làm chỉ mục hợp nhất |
+| Bug nền tảng phát hiện thêm bởi Track B | — | `03-accounting-core-audit.md`: 10 lỗi lõi hạch toán (khóa kỳ vô hiệu, admin bypass khóa kỳ, thiếu UNIQUE `acc_events`, hoàn tác bằng xóa trực tiếp...); `02-database-audit.md`: 612/754 bảng gốc thiếu PK | Ghi nhận vào `README.md`, **chưa sửa** (ảnh hưởng `postingEngine.js` dùng chung 6 phân hệ — cần thống nhất ai đảm nhận trước khi động vào, tránh trùng việc lần nữa) |
+| `src/config/db.js`, `run_migration.js`, `testBankMigration*.js` dùng fallback DB sai (`'MiniERP_DEV'` — bản cũ, không phải `'MinERP_DEV'`) | Phát hiện khi rà lại các file của Track B | Fallback này tồn tại từ commit gốc `e84af6d` (trước cả hai phiên) — không do phiên nào gây ra | **Đã sửa cả 3 file** về đúng `'MinERP_DEV'` theo CLAUDE.md §2 (chỉ là fallback, env thực tế vẫn đúng nên không ảnh hưởng vận hành trước đó) |
+
+Kết quả: `npm test` hợp nhất 9 bộ (4 gốc + `testBankMigration` + `testBankMigrationAcceptance` +
+`testBankMenu` + `testBankAccounts` + `testBankUncWorkflow`) — **tất cả PASS**, exit code 0.
 
 ## (Các đợt sau bổ sung tại đây)
