@@ -1,0 +1,406 @@
+# ACTIVE BACKLOG — MiniERP
+
+**Ngày tạo:** 2026-07-05
+**Chỉ chứa:** ticket chưa DONE. Ticket đã nghiệm thu → xem `08-acceptance-results.md`.
+**Cập nhật:** mỗi khi ticket chuyển trạng thái.
+
+---
+
+> [!NOTE]
+> Thứ tự ưu tiên: (1) lỗi dữ liệu/hạch toán → (2) test lõi thiếu → (3) UAT prerequisite
+> → (4) dependency của ticket khác → (5) báo cáo bắt buộc → (6) UI tiện ích.
+
+---
+
+## 🔴 P0 — Chặn triển khai
+
+### ACC-015-T01 — Fix acc_events UNIQUE: nhúng ma_dvcs vào source_ref FA/TOOL
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | ACC-015-T01 |
+| **Ưu tiên** | P0 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `FixedAssetService.postPeriod` + `ToolService.postPeriod`: đổi `source_ref` từ `DEP:${period}` → `DEP:${period}:${maDvcs}` và tương tự cho ALLOC; rollback migration 012 nếu cần; tạo migration 015 thay thế |
+| **Phụ thuộc** | Migration 012 đã chạy (source of bug) |
+| **Migration** | 015 |
+| **API** | Không đổi API ngoài |
+| **UI** | Không |
+| **Hạch toán** | Không đổi nghiệp vụ |
+| **Test** | Test: 2 chi nhánh post khấu hao cùng kỳ → cả 2 thành công; test idempotency |
+| **Điều kiện nghiệm thu** | postPeriod với ≥ 2 ma_dvcs không còn rollback; UX_acc_events_active_source vẫn có hiệu lực |
+| **Độ phức tạp** | S |
+| **Lý do P0** | Khi thêm chi nhánh thứ 2, toàn bộ khấu hao/phân bổ CCDC cùng kỳ bị rollback, không ghi sổ được |
+| **Bằng chứng** | [COMMIT-38e2098-INDEPENDENT-REVIEW.md](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) mục D |
+
+---
+
+### ACC-DATA-T01 — Dọn orphan data: PK1 APK10079281 TK tổng hợp 152
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | ACC-DATA-T01 |
+| **Ưu tiên** | P0 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Unpost → delete chứng từ `APK10079281` (`so_ct='TEST_SUMMARY'`, ngày 2026-07-05) trong MinERP_DEV qua đúng quy trình UI/API. Không DELETE trực tiếp trong DB. |
+| **Phụ thuộc** | Không |
+| **Migration** | Không |
+| **Điều kiện nghiệm thu** | `SELECT * FROM ct00 WHERE stt_rec='APK10079281'` → 0 dòng; `SELECT * FROM ph11 WHERE stt_rec='APK10079281'` → 0 dòng |
+| **Độ phức tạp** | S |
+| **Bằng chứng** | [COMMIT-38e2098-INDEPENDENT-REVIEW.md](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) mục C.6 |
+
+---
+
+## 🟠 P1 — Phải sửa trước PRODUCTION READY
+
+### INFRA-T01 — Thêm testP0Fixes.js vào npm test
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | INFRA-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `package.json`: thêm `testP0Fixes.js` vào danh sách `npm test` |
+| **File** | `package.json` |
+| **Độ phức tạp** | S |
+| **Điều kiện nghiệm thu** | `npm test` chạy 11 bộ (từ 10), exit 0 |
+
+---
+
+### ACC-P1-T03 — unpostVoucher lưu audit trail (reversed_by / reason)
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | ACC-P1-T03 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `VoucherService.unpostVoucher`: lưu `reversed_by` (username), `reversed_at`, `reverse_reason` vào header table khi hủy ghi sổ |
+| **File** | `src/services/voucherService.js`, headers ph11/ph41/ph46/ph51/ph56 (ALTER TABLE thêm cột nếu chưa có) |
+| **Migration** | Không bắt buộc nếu header tables đã có cột; nếu không: migration 017 |
+| **Hạch toán** | Không |
+| **Test** | Unpost → kiểm tra header có reversed_by và reversed_at |
+| **Điều kiện nghiệm thu** | Sau unpost: `SELECT reversed_by, reversed_at FROM ph11 WHERE stt_rec=X` → có giá trị |
+| **Độ phức tạp** | S |
+| **Bằng chứng** | [COMMIT-38e2098](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) mục B |
+
+---
+
+### BK-T04 — Nghiệm thu tích hợp UNC đầy đủ 6 trạng thái
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BK-T04 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | PARTIAL |
+| **Phạm vi** | Test đầy đủ vòng đời UNC: draft → pending → approved → sent → paid → posted; test hủy; test Period Lock; test phí NH; kiểm tra sổ 112/331 |
+| **File** | `src/config/testBankUncWorkflow.js` (mở rộng) |
+| **Hạch toán** | UNC_PAID: Nợ 331/6xx → Có 112x; BANK_FEE: Nợ 635 → Có 112x |
+| **Điều kiện nghiệm thu** | Biên bản BK-T04.md với kết quả test pass |
+| **Độ phức tạp** | M |
+
+---
+
+### BK-STMT-T01 — BANK-STMT: nhập sao kê ngân hàng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BK-STMT-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Bảng `bank_statements` + `bank_statement_lines` + `bank_import_profiles`; import Excel/CSV; chống trùng hash(ngày+ref+amount); cấu hình mẫu cột per-bank |
+| **Phụ thuộc** | BK-T01 (DONE) |
+| **Migration** | **013** |
+| **API** | POST /bank/statements/import; GET /bank/statements; GET /bank/statements/:id/lines |
+| **UI** | Trang import; danh sách sao kê; chi tiết dòng |
+| **Hạch toán** | Không tự hạch toán — chỉ lưu raw data để đối chiếu |
+| **Test** | Import 2 lần cùng file → không tạo trùng; nhận diện đủ cột; báo lỗi format sai |
+| **Điều kiện nghiệm thu** | Import file mẫu 3 ngân hàng khác nhau; chống trùng pass; menu trỏ đúng |
+| **Độ phức tạp** | M |
+
+---
+
+### BK-RECON-T01 — BANK-RECON: đối chiếu sao kê
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BK-RECON-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | 🔴 BLOCKED (chờ BK-STMT-T01) |
+| **Phụ thuộc** | **BK-STMT-T01 phải DONE trước** |
+| **Migration** | **014** |
+| **Phạm vi** | `bank_recon_links` (n-n sao kê ↔ chứng từ); gợi ý tự động; khớp tay/tách/gộp; báo cáo chênh lệch |
+| **Độ phức tạp** | L |
+
+---
+
+### RPT-B02-T01 — B02 KQKD: tạo view giao diện riêng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | RPT-B02-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | UI: tab/trang riêng cho KQKD B02; hiện tại dùng tab chung |
+| **Hạch toán** | API đã có |
+| **Độ phức tạp** | S |
+
+---
+
+### RPT-B03-T01 — B03 LCTT: tạo view giao diện riêng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | RPT-B03-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | UI: tab/trang riêng cho LCTT B03 |
+| **Độ phức tạp** | S |
+
+---
+
+### RPT-B05-T01 — Thuyết minh BCTC (B05-DN) — bắt buộc TT99
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | RPT-B05-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | B05-DN: 12 phần thuyết minh theo TT99/2014; tích hợp với BCTC cuối kỳ |
+| **Migration** | Không (dùng `report_templates` đã có) |
+| **Độ phức tạp** | L |
+
+---
+
+### RPT-SoCN-T01 — Sổ chi tiết công nợ phải thu (131) theo đối tác
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | RPT-SoCN-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | API + UI: sổ chi tiết TK 131 filter theo ma_kh; số dư đầu kỳ, phát sinh, số dư cuối kỳ |
+| **Migration** | Không |
+| **Độ phức tạp** | M |
+
+---
+
+### RPT-SoCN-T02 — Sổ chi tiết công nợ phải trả (331) theo đối tác
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | RPT-SoCN-T02 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Độ phức tạp** | M |
+| **Phạm vi** | Tương tự RPT-SoCN-T01 nhưng cho TK 331/NCC |
+
+---
+
+### PAY-ADJ-T01 — Điều chỉnh công: API + UI
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | PAY-ADJ-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Schema `attendance_adjustments` có sẵn; thiếu API CRUD + UI quản lý điều chỉnh công |
+| **Migration** | Không (schema đã có) |
+| **Độ phức tạp** | M |
+
+---
+
+### PAY-SLIP-T01 — Phiếu lương: UI + in
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | PAY-SLIP-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | PARTIAL |
+| **Phạm vi** | API phiếu lương đã có; thiếu UI trang xem phiếu lương + nút in PDF |
+| **Độ phức tạp** | S |
+
+---
+
+### NAV-T01 — Tách 6 màn hình Tiền lương thành route/mode riêng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | NAV-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `payroll-employees`/`payroll-import`/`payroll-timesheet`/`payroll-calculate`/`payroll-sheet`/`payroll-post` hiện có route/id riêng (đã sửa) nhưng vẫn cùng mở 1 view `loadPayrollView()` — cùng lỗi gốc như TSCĐ trước khi sửa. Cần tổng quát hoá `loadPayrollView(mode)` tương tự `loadFaView(mode)`. |
+| **Phụ thuộc** | Đã có route/active-state đúng (xem `NAVIGATION-MATRIX.md`) — chỉ còn phần nội dung |
+| **Migration** | Không (dự kiến) |
+| **Độ phức tạp** | M |
+| **Bằng chứng** | `docs/project-audit/NAVIGATION-MATRIX.md` mục 4 (SHARED_VIEW_DEFERRED) |
+
+---
+
+### NAV-T02 — Tách 4 màn hình BHXH & Công đoàn thành route/mode riêng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | NAV-T02 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `ins-rate`/`ins-run`/`ins-reconcile`/`ins-post` cùng mở 1 view `loadInsuranceView()` — cùng mẫu lỗi NAV-T01 |
+| **Độ phức tạp** | M |
+| **Bằng chứng** | `docs/project-audit/NAVIGATION-MATRIX.md` mục 4 |
+
+---
+
+### NAV-T03 — Rà soát active-state Quỹ tiền mặt (cash) & Ngân hàng (bank) theo voucherType
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | NAV-T03 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `cash-receipt`/`cash-payment` và `bank-credit`/`bank-debit` đã phân biệt đúng nội dung qua `voucherType` (PT1/PC1, BC1/BN1) — không phải lỗi nội dung. Cần xác nhận UI không còn tình huống hiển thị sai `voucherType` mặc định khi vào thẳng URL (vd `/cash/cash-payment` mở đúng PC1, không rơi về PT1) |
+| **Độ phức tạp** | S |
+| **Bằng chứng** | `docs/project-audit/NAVIGATION-MATRIX.md` mục 4 |
+
+---
+
+### NAV-T04 — Sửa loadPayAdjView()/loadPaySlipView() khai báo ngoài closure DOMContentLoaded
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | NAV-T04 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `loadApprovalPendingView`, `loadUnpostedVouchersView`, `loadPayAdjView`, `loadPaySlipView` trong `public/app.js` được khai báo SAU dấu đóng `});` của `document.addEventListener('DOMContentLoaded', ...)` — khi chạy, các hàm này tham chiếu `tabContent`/`apiCall`/`showToast`/`menuNav` vốn chỉ tồn tại trong scope closure, không phải biến toàn cục → `ReferenceError` khi mở các màn hình "UNC chờ duyệt", "Chứng từ chưa ghi sổ", "Điều chỉnh công", "Phiếu lương cá nhân". `showToast` còn không được định nghĩa ở bất kỳ đâu trong file. Phát hiện trong lúc rà soát kiến trúc navigation — không sửa vì ngoài phạm vi (không phải lỗi menu/route, là lỗi runtime của các hàm nghiệp vụ) |
+| **Phụ thuộc** | Không |
+| **Migration** | Không |
+| **Độ phức tạp** | S — di chuyển 4 hàm vào trong closure, hoặc expose `tabContent`/`apiCall`/`showToast`/`MenuManager` ra `window`, và định nghĩa `showToast` (hiện chưa tồn tại) |
+| **Bằng chứng** | `public/app.js` — 4 hàm nằm sau dòng đóng closure; `grep -n "function showToast" public/app.js` → không có kết quả |
+
+---
+
+## 🟡 P2 — Cần trước PRODUCTION READY
+
+### PAY-PAYMENT-T01 — Thanh toán lương (Nợ 334 / Có 111/112)
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | PAY-PAYMENT-T01 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Module thanh toán lương; sinh PC1/BN1 tự động hoặc hạch toán qua PostingEngine |
+| **Hạch toán** | Nợ 334 / Có 111 (tiền mặt) hoặc Có 112x (chuyển khoản) |
+| **Độ phức tạp** | M |
+
+---
+
+### PAY-REPORT-T01 — Báo cáo lương/BHXH tháng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | PAY-REPORT-T01 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Báo cáo tổng hợp lương theo tháng; bảng BHXH mẫu 02a-TBH; danh sách lao động đóng BHXH |
+| **Độ phức tạp** | M |
+
+---
+
+### DB-AUDIT-T01 — Audit orphan data ct00 trước khi thêm FK vật lý
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | DB-AUDIT-T01 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Query tìm bản ghi ct00.tk không có trong dmtk; ct00.ma_kh không có trong dmkh; báo cáo kết quả |
+| **Migration** | Không |
+| **Độ phức tạp** | S |
+| **Ghi chú** | Prerequisite cho ACC-P1-T01 (FK vật lý) |
+
+---
+
+### G1-04-T01 — Bỏ token qua query string cho print/export
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | G1-04-T01 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | PARTIAL |
+| **Phạm vi** | Rà soát tất cả `window.open?token=` trong UI; chuyển sang fetch + blob |
+| **Độ phức tạp** | S |
+
+---
+
+## 🔵 P3 — Tiện ích / cải tiến
+
+### G1-06-T01 — Dropdown TK/đối tác có tìm kiếm trong modal chứng từ
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | G1-06-T01 |
+| **Ưu tiên** | P3 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | Thay thế input text TK bằng searchable dropdown trong modal PT1/PC1/BC1/BN1/PK1 |
+| **Độ phức tạp** | M |
+
+---
+
+### BLUEPRINT-MUA — Blueprint phân hệ Mua hàng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BLUEPRINT-MUA |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | 🔴 BLOCKED (chờ khảo sát nghiệp vụ) |
+| **Phạm vi** | Tài liệu luồng chứng từ (PR→PO→GRN→Invoice); trạng thái; bảng DB; hạch toán từng bước; báo cáo |
+| **Ghi chú** | Không viết code trước khi Blueprint ký duyệt |
+
+---
+
+### BLUEPRINT-BAN — Blueprint phân hệ Bán hàng
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BLUEPRINT-BAN |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | 🔴 BLOCKED |
+| **Phạm vi** | SO→Delivery→Invoice→AR; giá vốn FIFO/AVG; hạch toán |
+
+---
+
+### BLUEPRINT-KHO — Blueprint phân hệ Kho
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BLUEPRINT-KHO |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | 🔴 BLOCKED |
+| **Phụ thuộc** | Cần chốt phương pháp tính giá xuất kho (FIFO/AVCO/Đích danh) trước khi thiết kế |
+
+---
+
+### BLUEPRINT-SX — Blueprint phân hệ Sản xuất/Giá thành
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | BLUEPRINT-SX |
+| **Ưu tiên** | P3 |
+| **Trạng thái** | 🔴 BLOCKED |
+| **Phụ thuộc** | BLUEPRINT-KHO phải xong trước |
+
+---
+
+## Thứ tự ưu tiên thực hiện (top 5)
+
+| # | Ticket | Lý do |
+|---|---|---|
+| 1 | **ACC-DATA-T01** | Orphan data `APK10079281` trong production DB — cần dọn trước mọi UAT |
+| 2 | **INFRA-T01** | `testP0Fixes.js` chưa trong `npm test` — 26 test P0 không tự động chạy |
+| 3 | **ACC-015-T01** | Migration 012 có bug tiềm ẩn với multi-branch — chặn thêm chi nhánh mới |
+| 4 | **BK-T04** | Nghiệm thu UNC đầy đủ — prerequisite cho chu trình ngân hàng |
+| 5 | **BK-STMT-T01** | BANK-STMT — prerequisite cho BANK-RECON và UAT chu trình ngân hàng |
+
+**Ticket đề xuất thực hiện tiếp theo:** `ACC-DATA-T01` — dọn orphan data, không cần migration, phạm vi nhỏ, điều kiện nghiệm thu rõ ràng, không có rủi ro regression.
+
+---
+
+*Cập nhật: 2026-07-05 | Antigravity Agent*

@@ -3,6 +3,13 @@
 Ngày lập: 2026-07-05
 Tài liệu này kiểm kê các menu chức năng của hệ thống MiniERP, xác định trạng thái thực tế và chỉ ra các màn hình đang sử dụng trang giữ chỗ (placeholder/coming soon).
 
+> **Cập nhật 2026-07-06:** Đã phát hiện và sửa lỗi kiến trúc — nhiều menu con dùng chung `tabTarget`
+> nên cùng mở 1 view và cùng hiển thị active (rõ nhất ở 7 menu Tài sản cố định). Cơ chế mô tả ở mục 1
+> bên dưới ("Route: Không", dựa vào `tabTarget`) đã được thay bằng `public/navigationConfig.js`
+> (`NAVIGATION_REGISTRY` — mỗi menu id có route/view/mode riêng, có URL thật). Bảng kiểm kê đầy đủ và
+> cập nhật (kể cả cột Route) nay ở [NAVIGATION-MATRIX.md](file:///f:/MiniERP/docs/project-audit/NAVIGATION-MATRIX.md)
+> — bảng bên dưới giữ nguyên làm hồ sơ lịch sử tại thời điểm 2026-07-05, không sửa lại cho khớp.
+
 ---
 
 ## 1. Cơ chế hoạt động của Placeholder

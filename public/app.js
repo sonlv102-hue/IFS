@@ -4,12 +4,17 @@
    Trial Balance, Cash Book, General Journal, and Audit Logs
    ---------------------------------------------------- */
 
+import {
+  MENU_CONFIG, NAVIGATION_REGISTRY, ROUTE_INDEX, FEATURE_REGISTRY,
+  resolveEntry, menuIdForRoute, getFeatureStatus, isFeatureUsable
+} from './navigationConfig.js';
+
 document.addEventListener('DOMContentLoaded', () => {
   
   // App States
   let user = null;
   let token = null;
-  let activeTab = 'dashboard';
+  let activeMenuId = 'dashboard';
   let currentPage = 1;
   const itemsPerPage = 15;
 
@@ -139,12 +144,14 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.removeItem('minierp_user');
     user = null;
     token = null;
-    
+    activeMenuId = 'dashboard';
+    history.replaceState(null, '', '/');
+
     appContainer.classList.add('logged-out');
     loginScreen.classList.remove('hidden');
     sidebar.classList.add('hidden');
     mainContent.classList.add('hidden');
-    
+
     loginForm.reset();
   });
 
@@ -159,429 +166,14 @@ document.addEventListener('DOMContentLoaded', () => {
     userRoleName.innerText = user.roleName || 'Người dùng';
 
     renderSidebarMenu();
-    navigateTo(activeTab);
+    activateFromLocation();
   }
 
   // =====================================================
-  //  MENU CONFIG — 16 phân hệ kế toán
+  //  MENU_CONFIG / NAVIGATION_REGISTRY / FEATURE_REGISTRY
+  //  Chuyển sang public/navigationConfig.js (single source of truth,
+  //  import ở đầu file) — xem ghi chú trong file đó.
   // =====================================================
-  const MENU_CONFIG = [
-    {
-      id: 'overview', label: 'Tổng quan kế toán', icon: 'fa-solid fa-chart-line',
-      permission: 'dashboard.view',
-      children: [
-        { id: 'dashboard',          label: 'Dashboard kế toán',              icon: 'fa-solid fa-gauge',            permission: 'dashboard.view' },
-        { id: 'accounting-flow',   label: 'Luồng kế toán thực tế',          icon: 'fa-solid fa-route',            permission: 'dashboard.view', tabTarget: 'accounting-flow' },
-        { id: 'reconcile-close',   label: 'Đối chiếu & Khóa sổ',            icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view', tabTarget: 'reconcile-close' },
-        { id: 'pending-vouchers',   label: 'Chứng từ chờ duyệt',             icon: 'fa-solid fa-clock',            permission: 'jv.view' },
-        { id: 'unposted-vouchers',  label: 'Chứng từ chưa ghi sổ',           icon: 'fa-solid fa-file-circle-xmark',permission: 'jv.view' },
-        { id: 'balance-alert',      label: 'Cảnh báo mất cân đối',           icon: 'fa-solid fa-triangle-exclamation', permission: 'reports.view' },
-        { id: 'overdue-ar',         label: 'Cảnh báo công nợ quá hạn',       icon: 'fa-solid fa-bell',             permission: 'reports.view' },
-        { id: 'asset-alert',        label: 'Tài sản chưa phân bổ',           icon: 'fa-solid fa-box-archive',      permission: 'reports.view' },
-        { id: 'period-alert',       label: 'Kỳ kế toán chưa khóa',           icon: 'fa-solid fa-lock-open',        permission: 'reports.view' },
-        { id: 'revenue-chart',      label: 'Doanh thu – Chi phí – Lợi nhuận',icon: 'fa-solid fa-chart-bar',        permission: 'reports.view' },
-        { id: 'cashflow-chart',     label: 'Tình hình dòng tiền',             icon: 'fa-solid fa-water',            permission: 'reports.view' },
-        { id: 'quick-access',       label: 'Truy cập nhanh',                  icon: 'fa-solid fa-bolt',             permission: 'dashboard.view' },
-      ]
-    },
-    {
-      id: 'cash', label: 'Quỹ tiền mặt', icon: 'fa-solid fa-wallet',
-      permission: 'cash.view',
-      children: [
-        { id: 'cash-receipt',       label: 'Phiếu thu',                       icon: 'fa-solid fa-arrow-down-to-bracket', permission: 'cash.view', tabTarget: 'cash', voucherType: 'PT1' },
-        { id: 'cash-payment',       label: 'Phiếu chi',                       icon: 'fa-solid fa-arrow-up-from-bracket', permission: 'cash.view', tabTarget: 'cash', voucherType: 'PC1' },
-        { id: 'cash-receipt-other', label: 'Thu khác',                         icon: 'fa-solid fa-plus-circle',      permission: 'cash.view' },
-        { id: 'cash-payment-other', label: 'Chi khác',                         icon: 'fa-solid fa-minus-circle',     permission: 'cash.view' },
-        { id: 'cash-transfer',      label: 'Chuyển tiền giữa các quỹ',        icon: 'fa-solid fa-right-left',       permission: 'cash.view' },
-        { id: 'advance',            label: 'Tạm ứng',                          icon: 'fa-solid fa-hand-holding-dollar', permission: 'cash.view' },
-        { id: 'advance-refund',     label: 'Hoàn ứng',                         icon: 'fa-solid fa-rotate-left',      permission: 'cash.view' },
-        { id: 'payment-request',    label: 'Đề nghị thanh toán',               icon: 'fa-solid fa-file-signature',   permission: 'cash.view' },
-        { id: 'cash-count',         label: 'Kiểm kê quỹ',                      icon: 'fa-solid fa-box-open',         permission: 'cash.view' },
-        { id: 'cash-reconcile',     label: 'Đối chiếu quỹ',                    icon: 'fa-solid fa-scale-balanced',   permission: 'cash.view' },
-        { id: 'cash-ledger',        label: 'Sổ quỹ tiền mặt',                  icon: 'fa-solid fa-book-bookmark',    permission: 'reports.view', tabTarget: 'cash-ledger' },
-        { id: 'cash-daily-report',  label: 'Báo cáo thu chi theo ngày',        icon: 'fa-solid fa-calendar-days',   permission: 'reports.view' },
-        { id: 'cash-balance-report',label: 'Số dư quỹ theo loại tiền & đơn vị',icon: 'fa-solid fa-coins',           permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'bank', label: 'Ngân hàng', icon: 'fa-solid fa-building-columns',
-      permission: 'bank.view',
-      children: [
-        { id: 'bank-credit',        label: 'Báo Có',                           icon: 'fa-solid fa-arrow-down',       permission: 'bank.view', tabTarget: 'bank', voucherType: 'BC1' },
-        { id: 'bank-debit',         label: 'Báo Nợ',                           icon: 'fa-solid fa-arrow-up',         permission: 'bank.view', tabTarget: 'bank', voucherType: 'BN1' },
-        { id: 'bank-accounts',      label: 'Danh mục TK ngân hàng',            icon: 'fa-solid fa-address-book',     permission: 'bank.view', tabTarget: 'bank-accounts' },
-        { id: 'bank-transfer-order',label: 'Ủy nhiệm chi',                     icon: 'fa-solid fa-file-invoice',     permission: 'bank.view', tabTarget: 'bank-unc' },
-        { id: 'bank-deposit-slip',  label: 'Giấy nộp tiền',                    icon: 'fa-solid fa-money-bill-transfer', permission: 'bank.view' },
-        { id: 'bank-internal-transfer', label: 'Chuyển tiền nội bộ',           icon: 'fa-solid fa-arrows-left-right',permission: 'bank.view' },
-        { id: 'bank-loan',          label: 'Vay và trả nợ vay',                icon: 'fa-solid fa-hand-holding-dollar', permission: 'bank.view' },
-        { id: 'bank-fee',           label: 'Phí ngân hàng',                    icon: 'fa-solid fa-percent',          permission: 'bank.view' },
-        { id: 'bank-interest',      label: 'Lãi tiền gửi / Lãi tiền vay',     icon: 'fa-solid fa-piggy-bank',       permission: 'bank.view' },
-        { id: 'bank-statement-import', label: 'Nhập sao kê ngân hàng',         icon: 'fa-solid fa-file-import',      permission: 'bank.view' },
-        { id: 'bank-reconcile',     label: 'Đối chiếu sao kê',                 icon: 'fa-solid fa-scale-balanced',   permission: 'bank.view' },
-        { id: 'bank-unmatched',     label: 'Giao dịch chưa khớp',              icon: 'fa-solid fa-link-slash',       permission: 'bank.view' },
-        { id: 'bank-ledger',        label: 'Sổ tiền gửi ngân hàng',            icon: 'fa-solid fa-book',             permission: 'reports.view' },
-        { id: 'bank-balance-report',label: 'Số dư tài khoản ngân hàng',        icon: 'fa-solid fa-chart-bar',        permission: 'reports.view', tabTarget: 'bank-accounts' },
-        { id: 'bank-credit-limit',  label: 'Theo dõi hạn mức tín dụng',        icon: 'fa-solid fa-credit-card',      permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'ar', label: 'Công nợ phải thu — AR', icon: 'fa-solid fa-arrow-trend-up',
-      permission: 'reports.view',
-      children: [
-        { id: 'ar-customers',       label: 'Danh sách khách hàng',             icon: 'fa-solid fa-address-book',     permission: 'partners.view', tabTarget: 'partners' },
-        { id: 'ar-vouchers',        label: 'Chứng từ công nợ phải thu',        icon: 'fa-solid fa-file-invoice',     permission: 'reports.view' },
-        { id: 'ar-invoice',         label: 'Hóa đơn bán hàng cần hạch toán',  icon: 'fa-solid fa-file-invoice-dollar', permission: 'reports.view' },
-        { id: 'ar-collection',      label: 'Thu tiền khách hàng',              icon: 'fa-solid fa-hand-holding-dollar', permission: 'cash.view' },
-        { id: 'ar-advance',         label: 'Khách hàng ứng trước',             icon: 'fa-solid fa-money-bill-wave',  permission: 'reports.view' },
-        { id: 'ar-offset',          label: 'Bù trừ công nợ',                   icon: 'fa-solid fa-arrows-left-right',permission: 'reports.view' },
-        { id: 'ar-adjust',          label: 'Điều chỉnh công nợ',               icon: 'fa-solid fa-pen-to-square',    permission: 'reports.view' },
-        { id: 'ar-by-contract',     label: 'Công nợ theo hợp đồng',            icon: 'fa-solid fa-file-contract',    permission: 'reports.view' },
-        { id: 'ar-by-order',        label: 'Công nợ theo đơn hàng',            icon: 'fa-solid fa-cart-shopping',    permission: 'reports.view' },
-        { id: 'ar-by-project',      label: 'Công nợ theo dự án',               icon: 'fa-solid fa-diagram-project',  permission: 'reports.view' },
-        { id: 'ar-aging',           label: 'Tuổi nợ phải thu',                 icon: 'fa-solid fa-calendar-check',   permission: 'reports.view' },
-        { id: 'ar-overdue',         label: 'Công nợ đến hạn, quá hạn',         icon: 'fa-solid fa-exclamation-circle',permission: 'reports.view' },
-        { id: 'ar-confirm',         label: 'Xác nhận công nợ',                 icon: 'fa-solid fa-circle-check',     permission: 'reports.view' },
-        { id: 'ar-reconcile',       label: 'Đối chiếu công nợ',                icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view' },
-        { id: 'ar-provision',       label: 'Dự phòng nợ khó đòi',              icon: 'fa-solid fa-shield-exclamation',permission: 'reports.view' },
-        { id: 'ar-detail-ledger',   label: 'Sổ chi tiết công nợ KH',           icon: 'fa-solid fa-book',             permission: 'reports.view' },
-        { id: 'ar-summary',         label: 'Báo cáo tổng hợp công nợ PT',      icon: 'fa-solid fa-chart-pie',        permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'ap', label: 'Công nợ phải trả — AP', icon: 'fa-solid fa-arrow-trend-down',
-      permission: 'reports.view',
-      children: [
-        { id: 'ap-vendors',         label: 'Danh sách nhà cung cấp',           icon: 'fa-solid fa-address-book',     permission: 'partners.view', tabTarget: 'partners' },
-        { id: 'ap-vouchers',        label: 'Chứng từ công nợ phải trả',        icon: 'fa-solid fa-file-invoice',     permission: 'reports.view' },
-        { id: 'ap-invoice',         label: 'Hóa đơn mua hàng cần hạch toán',  icon: 'fa-solid fa-receipt',          permission: 'reports.view' },
-        { id: 'ap-payment',         label: 'Thanh toán nhà cung cấp',          icon: 'fa-solid fa-money-bill',       permission: 'bank.view' },
-        { id: 'ap-advance',         label: 'Ứng trước nhà cung cấp',           icon: 'fa-solid fa-hand-holding-dollar', permission: 'reports.view' },
-        { id: 'ap-offset',          label: 'Bù trừ công nợ',                   icon: 'fa-solid fa-arrows-left-right',permission: 'reports.view' },
-        { id: 'ap-adjust',          label: 'Điều chỉnh công nợ',               icon: 'fa-solid fa-pen-to-square',    permission: 'reports.view' },
-        { id: 'ap-by-contract',     label: 'Công nợ theo hợp đồng',            icon: 'fa-solid fa-file-contract',    permission: 'reports.view' },
-        { id: 'ap-by-po',           label: 'Công nợ theo đơn mua hàng',        icon: 'fa-solid fa-box',              permission: 'reports.view' },
-        { id: 'ap-by-import',       label: 'Công nợ theo lô nhập khẩu',        icon: 'fa-solid fa-ship',             permission: 'reports.view' },
-        { id: 'ap-aging',           label: 'Tuổi nợ phải trả',                 icon: 'fa-solid fa-calendar-check',   permission: 'reports.view' },
-        { id: 'ap-overdue',         label: 'Công nợ đến hạn, quá hạn',         icon: 'fa-solid fa-exclamation-circle',permission: 'reports.view' },
-        { id: 'ap-payment-plan',    label: 'Kế hoạch thanh toán',              icon: 'fa-solid fa-calendar-alt',     permission: 'reports.view' },
-        { id: 'ap-confirm',         label: 'Xác nhận công nợ',                 icon: 'fa-solid fa-circle-check',     permission: 'reports.view' },
-        { id: 'ap-reconcile',       label: 'Đối chiếu công nợ',                icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view' },
-        { id: 'ap-detail-ledger',   label: 'Sổ chi tiết công nợ NCC',          icon: 'fa-solid fa-book',             permission: 'reports.view' },
-        { id: 'ap-summary',         label: 'Báo cáo tổng hợp công nợ PT',      icon: 'fa-solid fa-chart-pie',        permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'inventory', label: 'Kế toán kho & HTK', icon: 'fa-solid fa-boxes-stacked',
-      permission: 'reports.view',
-      children: [
-        { id: 'inv-receipt-post',   label: 'Chứng từ nhập kho cần hạch toán', icon: 'fa-solid fa-boxes-stacked',    permission: 'reports.view' },
-        { id: 'inv-issue-post',     label: 'Chứng từ xuất kho cần hạch toán', icon: 'fa-solid fa-dolly',            permission: 'reports.view' },
-        { id: 'inv-transfer',       label: 'Chuyển kho',                       icon: 'fa-solid fa-truck',            permission: 'reports.view' },
-        { id: 'inv-transit',        label: 'Hàng đi đường',                    icon: 'fa-solid fa-route',            permission: 'reports.view' },
-        { id: 'inv-consign',        label: 'Hàng gửi bán',                     icon: 'fa-solid fa-handshake',        permission: 'reports.view' },
-        { id: 'inv-process',        label: 'Hàng nhận gia công',               icon: 'fa-solid fa-industry',         permission: 'reports.view' },
-        { id: 'inv-import-cost',    label: 'Nhập khẩu và chi phí mua hàng',   icon: 'fa-solid fa-ship',             permission: 'reports.view' },
-        { id: 'inv-cost-alloc',     label: 'Phân bổ chi phí mua hàng',        icon: 'fa-solid fa-sliders',          permission: 'reports.view' },
-        { id: 'inv-cost-method',    label: 'Tính giá xuất kho',                icon: 'fa-solid fa-calculator',       permission: 'reports.view' },
-        { id: 'inv-count',          label: 'Kiểm kê hàng tồn kho',             icon: 'fa-solid fa-clipboard-list',   permission: 'reports.view' },
-        { id: 'inv-adjust',         label: 'Điều chỉnh thừa thiếu kho',        icon: 'fa-solid fa-pen-to-square',    permission: 'reports.view' },
-        { id: 'inv-reconcile',      label: 'Đối chiếu kho và sổ cái',          icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view' },
-        { id: 'inv-provision',      label: 'Dự phòng giảm giá HTK',            icon: 'fa-solid fa-shield-exclamation',permission: 'reports.view' },
-        { id: 'inv-detail-ledger',  label: 'Sổ chi tiết vật tư hàng hóa',     icon: 'fa-solid fa-book',             permission: 'reports.view' },
-        { id: 'inv-summary',        label: 'Bảng tổng hợp nhập – xuất – tồn', icon: 'fa-solid fa-table',            permission: 'reports.view' },
-        { id: 'inv-slow-moving',    label: 'Báo cáo tồn kho chậm luân chuyển',icon: 'fa-solid fa-hourglass',        permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'cost', label: 'Chi phí và giá vốn', icon: 'fa-solid fa-calculator',
-      permission: 'reports.view',
-      subGroups: [
-        {
-          label: 'Quản lý chi phí',
-          children: [
-            { id: 'cost-vouchers',    label: 'Chứng từ chi phí',                icon: 'fa-solid fa-file-invoice',     permission: 'reports.view' },
-            { id: 'cost-by-category', label: 'Chi phí theo khoản mục',          icon: 'fa-solid fa-tag',              permission: 'reports.view' },
-            { id: 'cost-by-dept',     label: 'Chi phí theo phòng ban',           icon: 'fa-solid fa-building',         permission: 'reports.view' },
-            { id: 'cost-by-factory',  label: 'Chi phí theo nhà máy',             icon: 'fa-solid fa-industry',         permission: 'reports.view' },
-            { id: 'cost-by-workshop', label: 'Chi phí theo phân xưởng',          icon: 'fa-solid fa-warehouse',        permission: 'reports.view' },
-            { id: 'cost-by-cc',       label: 'Chi phí theo trung tâm chi phí',   icon: 'fa-solid fa-circle-nodes',     permission: 'reports.view' },
-            { id: 'cost-prepaid',     label: 'Chi phí trả trước',                icon: 'fa-solid fa-clock',            permission: 'reports.view' },
-            { id: 'cost-prepaid-alloc', label: 'Phân bổ chi phí trả trước',     icon: 'fa-solid fa-sliders',          permission: 'reports.view' },
-            { id: 'cost-accrued',     label: 'Chi phí trích trước',              icon: 'fa-solid fa-business-time',    permission: 'reports.view' },
-          ]
-        },
-        {
-          label: 'Kế toán sản xuất',
-          children: [
-            { id: 'cost-material',    label: 'Chi phí NVL trực tiếp',            icon: 'fa-solid fa-boxes-packing',    permission: 'reports.view' },
-            { id: 'cost-labor',       label: 'Chi phí nhân công trực tiếp',      icon: 'fa-solid fa-person-digging',   permission: 'reports.view' },
-            { id: 'cost-overhead',    label: 'Chi phí sản xuất chung',           icon: 'fa-solid fa-gears',            permission: 'reports.view' },
-            { id: 'cost-wip',         label: 'Sản phẩm dở dang',                 icon: 'fa-solid fa-spinner',          permission: 'reports.view' },
-            { id: 'cost-by-wo',       label: 'Tập hợp CP theo lệnh SX',          icon: 'fa-solid fa-clipboard-list',   permission: 'reports.view' },
-            { id: 'cost-costing',     label: 'Tính giá thành sản phẩm',          icon: 'fa-solid fa-calculator',       permission: 'reports.view' },
-            { id: 'cost-order-cost',  label: 'Giá thành theo đơn hàng',          icon: 'fa-solid fa-receipt',          permission: 'reports.view' },
-            { id: 'cost-variance',    label: 'Phân tích chênh lệch giá thành',   icon: 'fa-solid fa-chart-line',       permission: 'reports.view' },
-          ]
-        },
-        {
-          label: 'Giá vốn',
-          children: [
-            { id: 'cogs-sale',        label: 'Giá vốn bán hàng',                 icon: 'fa-solid fa-tags',             permission: 'reports.view' },
-            { id: 'cogs-by-order',    label: 'Giá vốn theo đơn hàng',            icon: 'fa-solid fa-cart-shopping',    permission: 'reports.view' },
-            { id: 'cogs-by-product',  label: 'Giá vốn theo sản phẩm',            icon: 'fa-solid fa-box',              permission: 'reports.view' },
-            { id: 'cogs-adjust',      label: 'Điều chỉnh giá vốn',               icon: 'fa-solid fa-pen-to-square',    permission: 'reports.view' },
-            { id: 'cogs-transfer',    label: 'Kết chuyển giá vốn',               icon: 'fa-solid fa-right-left',       permission: 'reports.view' },
-            { id: 'cogs-report',      label: 'Doanh thu – Giá vốn – Lợi nhuận', icon: 'fa-solid fa-chart-bar',        permission: 'reports.view' },
-          ]
-        }
-      ]
-    },
-    {
-      id: 'payroll', label: 'Tiền lương', icon: 'fa-solid fa-money-bill-wave',
-      permission: 'payroll.view',
-      children: [
-        { id: 'payroll-employees',  label: 'Hồ sơ nhân viên',                   icon: 'fa-solid fa-users',            permission: 'payroll.view', tabTarget: 'payroll' },
-        { id: 'payroll-import',     label: 'Nhập dữ liệu chấm công',            icon: 'fa-solid fa-file-import',      permission: 'payroll.view', tabTarget: 'payroll' },
-        { id: 'payroll-timesheet',  label: 'Bảng công tháng',                   icon: 'fa-solid fa-calendar',         permission: 'payroll.view', tabTarget: 'payroll' },
-        { id: 'payroll-calculate',  label: 'Tính lương / Kỳ lương',             icon: 'fa-solid fa-calculator',       permission: 'payroll.view', tabTarget: 'payroll' },
-        { id: 'payroll-sheet',      label: 'Bảng thanh toán lương',             icon: 'fa-solid fa-table',            permission: 'payroll.view', tabTarget: 'payroll' },
-        { id: 'payroll-post',       label: 'Hạch toán tiền lương',              icon: 'fa-solid fa-book',             permission: 'payroll.view', tabTarget: 'payroll' },
-        { id: 'payroll-shift',      label: 'Thiết lập ca làm việc',             icon: 'fa-solid fa-clock',            permission: 'admin.view' },
-        { id: 'payroll-components', label: 'Thành phần thu nhập / khấu trừ',   icon: 'fa-solid fa-list-check',       permission: 'admin.view' },
-        { id: 'payroll-bonus',      label: 'Thưởng',                             icon: 'fa-solid fa-gift',             permission: 'payroll.view' },
-        { id: 'payroll-slip',       label: 'Phiếu lương cá nhân',               icon: 'fa-solid fa-file-lines',       permission: 'payroll.view' },
-        { id: 'payroll-report',     label: 'Báo cáo tổng hợp tiền lương',       icon: 'fa-solid fa-chart-bar',        permission: 'payroll.view' },
-      ]
-    },
-    {
-      id: 'insurance', label: 'BHXH và Công đoàn', icon: 'fa-solid fa-shield-heart',
-      permission: 'insurance.view',
-      children: [
-        { id: 'ins-rate',           label: 'Tỷ lệ đóng theo phiên bản',         icon: 'fa-solid fa-sliders',          permission: 'insurance.view', tabTarget: 'insurance' },
-        { id: 'ins-run',            label: 'Phiên tính bảo hiểm tháng',         icon: 'fa-solid fa-calculator',       permission: 'insurance.view', tabTarget: 'insurance' },
-        { id: 'ins-reconcile',      label: 'Đối chiếu với bảng lương',          icon: 'fa-solid fa-scale-balanced',   permission: 'insurance.view', tabTarget: 'insurance' },
-        { id: 'ins-post',           label: 'Hạch toán bảo hiểm và công đoàn',  icon: 'fa-solid fa-book',             permission: 'insurance.view', tabTarget: 'insurance' },
-        { id: 'ins-change',         label: 'Tăng, giảm lao động',               icon: 'fa-solid fa-user-plus',        permission: 'insurance.view' },
-        { id: 'ins-retro',          label: 'Truy thu bảo hiểm',                 icon: 'fa-solid fa-rotate-left',      permission: 'insurance.view' },
-        { id: 'ins-report',         label: 'Báo cáo bảo hiểm theo tháng',       icon: 'fa-solid fa-chart-bar',        permission: 'insurance.view' },
-        { id: 'ins-tracking',       label: 'Theo dõi số phải nộp và đã nộp',    icon: 'fa-solid fa-list-check',       permission: 'insurance.view' },
-      ]
-    },
-    {
-      id: 'tax', label: 'Thuế', icon: 'fa-solid fa-landmark',
-      permission: 'reports.view',
-      children: [
-        { id: 'tax-invoice-in',     label: 'Hóa đơn đầu vào',                  icon: 'fa-solid fa-file-import',      permission: 'reports.view' },
-        { id: 'tax-invoice-out',    label: 'Hóa đơn đầu ra',                   icon: 'fa-solid fa-file-export',      permission: 'reports.view' },
-        { id: 'tax-einvoice',       label: 'Nhập dữ liệu hóa đơn điện tử',     icon: 'fa-solid fa-qrcode',           permission: 'reports.view' },
-        { id: 'tax-verify',         label: 'Kiểm tra hóa đơn',                  icon: 'fa-solid fa-magnifying-glass', permission: 'reports.view' },
-        { id: 'tax-reconcile',      label: 'Đối chiếu HĐ với chứng từ KT',     icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view' },
-        { id: 'tax-vat-in',         label: 'Thuế GTGT được khấu trừ',           icon: 'fa-solid fa-percent',          permission: 'reports.view' },
-        { id: 'tax-vat-out',        label: 'Thuế GTGT phải nộp',                icon: 'fa-solid fa-circle-dollar-to-slot', permission: 'reports.view' },
-        { id: 'tax-pit',            label: 'Thuế TNCN',                         icon: 'fa-solid fa-user-tie',         permission: 'reports.view' },
-        { id: 'tax-cit',            label: 'Thuế TNDN',                         icon: 'fa-solid fa-building',         permission: 'reports.view' },
-        { id: 'tax-contractor',     label: 'Thuế nhà thầu',                     icon: 'fa-solid fa-handshake',        permission: 'reports.view' },
-        { id: 'tax-import-export',  label: 'Thuế xuất nhập khẩu',               icon: 'fa-solid fa-ship',             permission: 'reports.view' },
-        { id: 'tax-post',           label: 'Hạch toán thuế',                    icon: 'fa-solid fa-book',             permission: 'jv.view' },
-        { id: 'tax-tracking',       label: 'Theo dõi nghĩa vụ thuế',            icon: 'fa-solid fa-list-check',       permission: 'reports.view' },
-        { id: 'tax-report',         label: 'Báo cáo và phụ lục thuế',           icon: 'fa-solid fa-file-lines',       permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'fixed-asset', label: 'Tài sản cố định', icon: 'fa-solid fa-building',
-      permission: 'assets.view',
-      children: [
-        { id: 'fa-list',            label: 'Danh mục & hồ sơ tài sản',          icon: 'fa-solid fa-list',             permission: 'assets.view', tabTarget: 'fa' },
-        { id: 'fa-opening',         label: 'Nhập số dư đầu kỳ',                 icon: 'fa-solid fa-upload',           permission: 'assets.manage', tabTarget: 'fa' },
-        { id: 'fa-depreciation',    label: 'Tính & ghi sổ khấu hao',            icon: 'fa-solid fa-calculator',       permission: 'assets.view', tabTarget: 'fa' },
-        { id: 'fa-schedule',        label: 'Bảng tính khấu hao',                icon: 'fa-solid fa-table',            permission: 'assets.view', tabTarget: 'fa' },
-        { id: 'fa-transfer',        label: 'Điều chuyển / Tạm dừng',            icon: 'fa-solid fa-right-left',       permission: 'assets.view', tabTarget: 'fa' },
-        { id: 'fa-disposal',        label: 'Thanh lý, nhượng bán',              icon: 'fa-solid fa-trash-can',        permission: 'assets.view', tabTarget: 'fa' },
-        { id: 'fa-reconcile',       label: 'Đối chiếu tài sản với sổ cái',      icon: 'fa-solid fa-scale-balanced',   permission: 'assets.view', tabTarget: 'fa' },
-        { id: 'fa-increase',        label: 'Ghi tăng từ mua sắm/XDCB',          icon: 'fa-solid fa-circle-plus',      permission: 'assets.view' },
-        { id: 'fa-upgrade',         label: 'Nâng cấp tài sản',                  icon: 'fa-solid fa-arrow-up-right-dots', permission: 'assets.view' },
-        { id: 'fa-repair',          label: 'Sửa chữa lớn',                      icon: 'fa-solid fa-wrench',           permission: 'assets.view' },
-        { id: 'fa-count',           label: 'Kiểm kê tài sản',                   icon: 'fa-solid fa-clipboard-list',   permission: 'assets.view' },
-        { id: 'fa-revalue',         label: 'Đánh giá lại tài sản',              icon: 'fa-solid fa-scale-unbalanced', permission: 'assets.view' },
-        { id: 'fa-card',            label: 'Thẻ tài sản cố định',               icon: 'fa-solid fa-id-card',          permission: 'assets.view' },
-        { id: 'fa-ledger',          label: 'Sổ tài sản cố định',                icon: 'fa-solid fa-book',             permission: 'assets.view' },
-        { id: 'fa-report',          label: 'Báo cáo tăng giảm tài sản',         icon: 'fa-solid fa-chart-bar',        permission: 'assets.view' },
-      ]
-    },
-    {
-      id: 'tools', label: 'Công cụ dụng cụ', icon: 'fa-solid fa-toolbox',
-      permission: 'assets.view',
-      children: [
-        { id: 'tool-list',          label: 'Danh mục & hồ sơ CCDC',            icon: 'fa-solid fa-list',             permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-opening',       label: 'Nhập số dư đầu kỳ',                icon: 'fa-solid fa-upload',           permission: 'assets.manage', tabTarget: 'ccdc' },
-        { id: 'tool-allocate',      label: 'Tính & ghi sổ phân bổ',            icon: 'fa-solid fa-calculator',       permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-alloc-table',   label: 'Bảng phân bổ CCDC',                icon: 'fa-solid fa-table',            permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-transfer',      label: 'Điều chuyển / Tạm dừng',           icon: 'fa-solid fa-right-left',       permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-broken',        label: 'Báo hỏng, mất',                     icon: 'fa-solid fa-triangle-exclamation', permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-disposal',      label: 'Thanh lý công cụ',                  icon: 'fa-solid fa-trash-can',        permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-reconcile',     label: 'Đối chiếu CCDC với sổ cái',         icon: 'fa-solid fa-scale-balanced',   permission: 'assets.view', tabTarget: 'ccdc' },
-        { id: 'tool-increase',      label: 'Ghi tăng từ mua hàng',              icon: 'fa-solid fa-circle-plus',      permission: 'assets.view' },
-        { id: 'tool-issue',         label: 'Xuất dùng từ kho',                  icon: 'fa-solid fa-box-open',         permission: 'assets.view' },
-        { id: 'tool-return',        label: 'Thu hồi công cụ',                   icon: 'fa-solid fa-rotate-left',      permission: 'assets.view' },
-        { id: 'tool-ledger',        label: 'Sổ theo dõi công cụ dụng cụ',      icon: 'fa-solid fa-book',             permission: 'assets.view' },
-        { id: 'tool-count',         label: 'Kiểm kê công cụ dụng cụ',           icon: 'fa-solid fa-clipboard-list',   permission: 'assets.view' },
-      ]
-    },
-    {
-      id: 'general-ledger', label: 'Kế toán tổng hợp', icon: 'fa-solid fa-book',
-      permission: 'jv.view',
-      children: [
-        { id: 'jv',                 label: 'Phiếu kế toán (PK1)',               icon: 'fa-solid fa-file-invoice-dollar', permission: 'jv.view', tabTarget: 'jv' },
-        { id: 'general-journal',    label: 'Sổ nhật ký chung',                  icon: 'fa-solid fa-journal-whills',   permission: 'reports.view', tabTarget: 'general-journal' },
-        { id: 'accounts',           label: 'Danh mục tài khoản',                icon: 'fa-solid fa-list-ol',          permission: 'accounts.view', tabTarget: 'accounts' },
-        { id: 'opening-balance',    label: 'Số dư đầu kỳ',                      icon: 'fa-solid fa-circle-info',      permission: 'reports.view' },
-        { id: 'periodic-entry',     label: 'Bút toán định kỳ',                  icon: 'fa-solid fa-rotate',           permission: 'jv.view' },
-        { id: 'fx-revalue',         label: 'Đánh giá lại ngoại tệ',             icon: 'fa-solid fa-globe',            permission: 'jv.view' },
-        { id: 'closing-entries',    label: 'Kết chuyển cuối kỳ',                icon: 'fa-solid fa-right-left',       permission: 'jv.view' },
-        { id: 'balance-check',      label: 'Kiểm tra cân đối tài khoản',        icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view' },
-        { id: 'detail-vs-summary',  label: 'Đối chiếu sổ chi tiết & tổng hợp', icon: 'fa-solid fa-magnifying-glass', permission: 'reports.view' },
-        { id: 'unposted-list',      label: 'Chứng từ chưa ghi sổ',              icon: 'fa-solid fa-file-circle-xmark', permission: 'jv.view' },
-        { id: 'batch-post',         label: 'Ghi sổ hàng loạt',                  icon: 'fa-solid fa-check-double',     permission: 'jv.approve' },
-        { id: 'batch-unpost',       label: 'Bỏ ghi sổ',                         icon: 'fa-solid fa-xmark',            permission: 'jv.cancel' },
-        { id: 'period-close',       label: 'Khóa kỳ kế toán',                   icon: 'fa-solid fa-lock',             permission: 'jv.approve' },
-        { id: 'period-open',        label: 'Mở lại kỳ kế toán',                 icon: 'fa-solid fa-lock-open',        permission: 'jv.approve' },
-        { id: 'trial-balance',      label: 'Bảng cân đối phát sinh',            icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view', tabTarget: 'trial-balance' },
-        { id: 'audit-logs',         label: 'Nhật ký thay đổi',                   icon: 'fa-solid fa-user-shield',      permission: 'admin.view', tabTarget: 'audit-logs' },
-        { id: 'reversal-history',   label: 'Lịch sử hạch toán đã hủy',           icon: 'fa-solid fa-clock-rotate-left', permission: 'reports.view', tabTarget: 'reversal-history' },
-      ]
-    },
-    {
-      id: 'budget', label: 'Ngân sách & Quản trị TC', icon: 'fa-solid fa-chart-pie',
-      permission: 'reports.view',
-      children: [
-        { id: 'budget-annual',      label: 'Lập ngân sách năm',                 icon: 'fa-solid fa-calendar',         permission: 'reports.view' },
-        { id: 'budget-monthly',     label: 'Ngân sách theo tháng',              icon: 'fa-solid fa-calendar-days',   permission: 'reports.view' },
-        { id: 'budget-by-dept',     label: 'Ngân sách theo phòng ban',          icon: 'fa-solid fa-building',         permission: 'reports.view' },
-        { id: 'budget-by-factory',  label: 'Ngân sách theo nhà máy',            icon: 'fa-solid fa-industry',         permission: 'reports.view' },
-        { id: 'budget-by-project',  label: 'Ngân sách theo dự án',              icon: 'fa-solid fa-diagram-project',  permission: 'reports.view' },
-        { id: 'budget-revenue',     label: 'Ngân sách doanh thu',               icon: 'fa-solid fa-arrow-trend-up',   permission: 'reports.view' },
-        { id: 'budget-expense',     label: 'Ngân sách chi phí',                 icon: 'fa-solid fa-arrow-trend-down', permission: 'reports.view' },
-        { id: 'budget-invest',      label: 'Ngân sách đầu tư',                  icon: 'fa-solid fa-sack-dollar',      permission: 'reports.view' },
-        { id: 'budget-cashflow',    label: 'Ngân sách dòng tiền',               icon: 'fa-solid fa-water',            permission: 'reports.view' },
-        { id: 'budget-adjust',      label: 'Điều chỉnh ngân sách',              icon: 'fa-solid fa-pen-to-square',    permission: 'reports.view' },
-        { id: 'budget-approve',     label: 'Phê duyệt ngân sách',               icon: 'fa-solid fa-circle-check',     permission: 'jv.approve' },
-        { id: 'budget-vs-actual',   label: 'So sánh thực tế với ngân sách',    icon: 'fa-solid fa-chart-line',       permission: 'reports.view' },
-        { id: 'budget-alert',       label: 'Cảnh báo vượt ngân sách',           icon: 'fa-solid fa-bell',             permission: 'reports.view' },
-        { id: 'budget-analysis',    label: 'Phân tích biến động',               icon: 'fa-solid fa-magnifying-glass-chart', permission: 'reports.view' },
-      ]
-    },
-    {
-      id: 'reports', label: 'Báo cáo', icon: 'fa-solid fa-file-chart-line',
-      permission: 'reports.view',
-      subGroups: [
-        {
-          label: 'Báo cáo tài chính TT99',
-          children: [
-            { id: 'tt200',            label: 'Bảng cân đối kế toán (B01)',       icon: 'fa-solid fa-file-contract',    permission: 'reports.view', tabTarget: 'tt200' },
-            { id: 'rpt-income',       label: 'Kết quả hoạt động kinh doanh',    icon: 'fa-solid fa-chart-bar',        permission: 'reports.view' },
-            { id: 'rpt-cashflow',     label: 'Báo cáo lưu chuyển tiền tệ',      icon: 'fa-solid fa-water',            permission: 'reports.view' },
-            { id: 'rpt-notes',        label: 'Thuyết minh BCTC',                 icon: 'fa-solid fa-file-lines',       permission: 'reports.view' },
-            { id: 'trial-balance',    label: 'Bảng cân đối số phát sinh',        icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view', tabTarget: 'trial-balance' },
-          ]
-        },
-        {
-          label: 'Sổ kế toán',
-          children: [
-            { id: 'general-journal',  label: 'Sổ nhật ký chung',                icon: 'fa-solid fa-journal-whills',   permission: 'reports.view', tabTarget: 'general-journal' },
-            { id: 'cash-ledger',      label: 'Sổ chi tiết tài khoản',            icon: 'fa-solid fa-book-bookmark',    permission: 'reports.view', tabTarget: 'cash-ledger' },
-            { id: 'rpt-cash-book',    label: 'Sổ quỹ tiền mặt',                  icon: 'fa-solid fa-wallet',           permission: 'reports.view' },
-            { id: 'rpt-bank-ledger',  label: 'Sổ tiền gửi ngân hàng',            icon: 'fa-solid fa-building-columns', permission: 'reports.view' },
-            { id: 'rpt-ap-ledger',    label: 'Sổ công nợ',                        icon: 'fa-solid fa-handshake',        permission: 'reports.view' },
-            { id: 'rpt-fa-ledger',    label: 'Sổ tài sản cố định',               icon: 'fa-solid fa-building',         permission: 'reports.view' },
-            { id: 'rpt-prod-ledger',  label: 'Sổ chi phí sản xuất',              icon: 'fa-solid fa-industry',         permission: 'reports.view' },
-          ]
-        },
-        {
-          label: 'Báo cáo quản trị',
-          children: [
-            { id: 'rpt-revenue-product', label: 'Doanh thu theo sản phẩm / KH', icon: 'fa-solid fa-chart-line',       permission: 'reports.view' },
-            { id: 'rpt-profit-order', label: 'Lợi nhuận theo đơn hàng',         icon: 'fa-solid fa-sack-dollar',      permission: 'reports.view' },
-            { id: 'rpt-cost-cc',      label: 'Chi phí theo trung tâm CP',        icon: 'fa-solid fa-circle-nodes',     permission: 'reports.view' },
-            { id: 'rpt-cashflow-mgmt',label: 'Báo cáo dòng tiền',               icon: 'fa-solid fa-water',            permission: 'reports.view' },
-            { id: 'rpt-ar-aging',     label: 'Công nợ đến hạn',                  icon: 'fa-solid fa-calendar-check',   permission: 'reports.view' },
-            { id: 'rpt-inv-slow',     label: 'Tồn kho chậm luân chuyển',         icon: 'fa-solid fa-hourglass',        permission: 'reports.view' },
-            { id: 'rpt-dashboard',    label: 'Dashboard quản trị tài chính',     icon: 'fa-solid fa-gauge-high',       permission: 'reports.view', tabTarget: 'dashboard' },
-          ]
-        }
-      ]
-    },
-    {
-      id: 'settings', label: 'Thiết lập kế toán', icon: 'fa-solid fa-gear',
-      permission: 'admin.view',
-      children: [
-        { id: 'setup-company',      label: 'Thiết lập doanh nghiệp',            icon: 'fa-solid fa-building',         permission: 'admin.view' },
-        { id: 'setup-fiscal-year',  label: 'Năm tài chính',                     icon: 'fa-solid fa-calendar',         permission: 'admin.view' },
-        { id: 'setup-period',       label: 'Kỳ kế toán',                        icon: 'fa-solid fa-calendar-days',   permission: 'admin.view', tabTarget: 'setup-period' },
-        { id: 'setup-coa',          label: 'Hệ thống tài khoản',                icon: 'fa-solid fa-list-ol',          permission: 'accounts.view', tabTarget: 'accounts' },
-        { id: 'setup-default-acc',  label: 'Tài khoản mặc định',                icon: 'fa-solid fa-star',             permission: 'admin.view' },
-        { id: 'setup-dimensions',   label: 'Đối tượng kế toán',                 icon: 'fa-solid fa-circle-nodes',     permission: 'admin.view' },
-        { id: 'setup-dept',         label: 'Phòng ban / Nhà máy / Phân xưởng', icon: 'fa-solid fa-sitemap',          permission: 'admin.view' },
-        { id: 'setup-currency',     label: 'Loại tiền & Tỷ giá',               icon: 'fa-solid fa-dollar-sign',      permission: 'admin.view' },
-        { id: 'setup-voucher-seq',  label: 'Quy tắc đánh số chứng từ',          icon: 'fa-solid fa-hashtag',          permission: 'admin.view' },
-        { id: 'setup-posting-rules',label: 'Quy tắc hạch toán tự động',         icon: 'fa-solid fa-robot',            permission: 'admin.view' },
-        { id: 'setup-alloc-rules',  label: 'Quy tắc phân bổ & kết chuyển',     icon: 'fa-solid fa-sliders',          permission: 'admin.view' },
-        { id: 'setup-approval',     label: 'Quy trình phê duyệt',               icon: 'fa-solid fa-check-double',     permission: 'admin.view' },
-        { id: 'setup-print',        label: 'Thiết lập mẫu in',                  icon: 'fa-solid fa-print',            permission: 'admin.view' },
-        { id: 'setup-lock',         label: 'Khóa dữ liệu',                      icon: 'fa-solid fa-lock',             permission: 'admin.view' },
-        { id: 'users',              label: 'Phân quyền kế toán',                 icon: 'fa-solid fa-users-gear',       permission: 'admin.manage', tabTarget: 'users' },
-        { id: 'setup-einvoice',     label: 'Tích hợp hóa đơn điện tử',          icon: 'fa-solid fa-qrcode',           permission: 'admin.view' },
-        { id: 'setup-bank-connect', label: 'Tích hợp ngân hàng',                icon: 'fa-solid fa-building-columns', permission: 'admin.view' },
-        { id: 'setup-integrations', label: 'Tích hợp hệ thống khác',            icon: 'fa-solid fa-plug',             permission: 'admin.view' },
-      ]
-    },
-  ];
-
-  // =====================================================
-  //  FEATURE REGISTRY — nguồn trạng thái chức năng tập trung
-  //  status: 'done' | 'partial' | 'todo' | 'broken' | 'disabled'
-  //  Menu đọc trạng thái từ đây; khi một view được nghiệm thu,
-  //  chỉ cần thêm/đổi entry — badge tự cập nhật, không sửa từng menu.
-  //  Key = tabTarget (nếu có) hoặc id của menu item.
-  // =====================================================
-  const FEATURE_REGISTRY = {
-    // Các view đã triển khai và nghiệm thu (có nhánh xử lý trong navigateTo)
-    'dashboard':        'done',
-    'accounting-flow':  'done',
-    'reconcile-close':  'done',
-    'accounts':         'done',
-    'partners':         'done',
-    'jv':               'done',
-    'cash':             'done',
-    'bank':             'done',
-    'trial-balance':    'done',
-    'cash-ledger':      'done',
-    'general-journal':  'done',
-    'tt200':            'done',
-    'fa':               'done',
-    'ccdc':             'done',
-    'payroll':          'done',
-    'insurance':        'done',
-    'users':            'done',
-    'audit-logs':       'done',
-    'setup-currency':   'done',
-    'fx-revalue':       'done',
-    'closing-entries':  'done',
-    'setup-period':     'done',
-    'setup-company':    'done',
-    'bank-accounts':    'done',  // BK-T03 PASS — src/config/testBankAccounts.js
-    'bank-unc':         'done',  // BK-T04 PASS — src/config/testBankUncWorkflow.js
-    'reversal-history': 'done',
-    'batch-post':       'done',
-  };
-
-  // Trạng thái của một menu item: ưu tiên tabTarget, sau đó id
-  function getFeatureStatus(key) {
-    return FEATURE_REGISTRY[key] || 'todo';
-  }
-  function isFeatureUsable(item) {
-    const status = getFeatureStatus(item.tabTarget || item.id);
-    return status === 'done' || status === 'partial';
-  }
 
   // =====================================================
   //  MENU MANAGER — accordion, search, pin, persist
@@ -681,18 +273,18 @@ document.addEventListener('DOMContentLoaded', () => {
     },
 
 
-    // Find group ID that contains a given tab
-    findGroupForTab(tabId) {
+    // Find group ID that contains a given menu id
+    findGroupForMenuId(menuId) {
       for (const group of MENU_CONFIG) {
         const items = group.children || (group.subGroups ? group.subGroups.flatMap(sg=>sg.children) : []);
-        if (items.some(i => (i.tabTarget || i.id) === tabId)) return group.id;
+        if (items.some(i => i.id === menuId)) return group.id;
       }
       return null;
     },
 
-    // Auto-open group for active tab
+    // Auto-open group for active menu
     syncActiveGroup() {
-      const gid = this.findGroupForTab(activeTab);
+      const gid = this.findGroupForMenuId(activeMenuId);
       if (gid) this.openGroups.add(gid);
     },
 
@@ -724,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
         groupLi.className = 'menu-group' + (isOpen ? ' open' : '');
         groupLi.dataset.groupId = group.id;
 
-        const hasActiveChild = allLeaves.some(i => (i.tabTarget || i.id) === activeTab);
+        const hasActiveChild = allLeaves.some(i => i.id === activeMenuId);
 
         groupLi.innerHTML = `
           <div class="menu-group-header ${hasActiveChild ? 'active-group' : ''}" data-tooltip="${group.label}">
@@ -751,7 +343,8 @@ document.addEventListener('DOMContentLoaded', () => {
           group.children.forEach(item => {
             if (!this.hasPermission(item.permission)) return;
             if (q && !item.label.toLowerCase().includes(q) && !group.label.toLowerCase().includes(q)) return;
-            subEl.appendChild(this.buildLeafItem(item));
+            const li = this.buildLeafItem(item);
+            if (li) subEl.appendChild(li);
           });
         } else if (group.subGroups) {
           group.subGroups.forEach(sg => {
@@ -764,7 +357,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const subSubUl = document.createElement('ul');
             subSubUl.className = 'sub-sub-list';
-            subItems.forEach(item => subSubUl.appendChild(this.buildLeafItem(item, true)));
+            subItems.forEach(item => {
+              const li = this.buildLeafItem(item, true);
+              if (li) subSubUl.appendChild(li);
+            });
             const subSubLi = document.createElement('li');
             subSubLi.appendChild(subSubUl);
             subEl.appendChild(subSubLi);
@@ -776,10 +372,15 @@ document.addEventListener('DOMContentLoaded', () => {
     },
 
     buildLeafItem(item, isSubSub = false) {
-      const isActive = (item.tabTarget || item.id) === activeTab;
-      const tabTarget = item.tabTarget || item.id;
-      // Trạng thái đọc từ FEATURE_REGISTRY — không hard-code danh sách view
-      const status = getFeatureStatus(tabTarget);
+      // Mỗi menu id PHẢI có entry hợp lệ trong NAVIGATION_REGISTRY — không
+      // fallback âm thầm. Nếu thiếu, báo lỗi console và KHÔNG render item.
+      if (!resolveEntry(item.id)) {
+        console.error(`[NAVIGATION_REGISTRY] Thiếu entry cho menu id: "${item.id}" — item bị ẩn khỏi sidebar.`);
+        return null;
+      }
+      const isActive = item.id === activeMenuId;
+      // Trạng thái đọc từ FEATURE_REGISTRY — key LUÔN LUÔN là item.id
+      const status = getFeatureStatus(item.id);
       const statusBadge = {
         partial:  '<span class="menu-item-coming">Đang hoàn thiện</span>',
         todo:     '<span class="menu-item-coming">Sắp có</span>',
@@ -790,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const li = document.createElement('li');
       const div = document.createElement('div');
       div.className = 'menu-item' + (isActive ? ' active' : '');
-      div.dataset.tabId = tabTarget;
+      div.dataset.menuId = item.id;
       div.innerHTML = `
         <i class="${item.icon}"></i>
         <span>${item.label}</span>
@@ -798,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       div.addEventListener('click', () => {
-        this.setActive(tabTarget, item.label, item.voucherType);
+        this.setActive(item.id, item.label, item.voucherType);
         // Close mobile sidebar
         sidebar.classList.remove('mobile-open');
         const overlay = document.getElementById('sidebar-overlay');
@@ -808,20 +409,21 @@ document.addEventListener('DOMContentLoaded', () => {
       // Right-click to pin
       div.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        this.togglePin({ id: item.id, label: item.label, icon: item.icon, tabTarget, voucherType: item.voucherType });
+        this.togglePin({ id: item.id, label: item.label, icon: item.icon, voucherType: item.voucherType });
       });
 
       li.appendChild(div);
       return li;
     },
 
-    setActive(tabId, label, voucherType) {
-      activeTab = tabId;
-      // Update active class in menu
+    // menuId = MENU_CONFIG item.id (khoá duy nhất — KHÔNG dùng tabTarget nữa)
+    setActive(menuId, label, voucherType) {
+      // Cập nhật ngay lập tức lớp active trên sidebar (trước khi nội dung
+      // load xong) — luôn đúng 1 mục sáng vì menuId là duy nhất theo item.id.
       document.querySelectorAll('.menu-item').forEach(el => {
-        el.classList.toggle('active', el.dataset.tabId === tabId);
+        el.classList.toggle('active', el.dataset.menuId === menuId);
       });
-      navigateTo(tabId, label, voucherType);
+      navigateTo(menuId, { label, voucherType });
     },
 
     renderPinned() {
@@ -836,15 +438,17 @@ document.addEventListener('DOMContentLoaded', () => {
       section.classList.remove('hidden');
       list.innerHTML = '';
       this.pinnedItems.forEach(p => {
+        const menuId = p.id || p.tabTarget; // p.tabTarget: tương thích ngược với pin đã lưu trước khi có id
+        if (!resolveEntry(menuId)) return; // pin cũ trỏ tới menu không còn tồn tại
         const li = document.createElement('li');
         li.innerHTML = `
-          <div class="pinned-item" data-tab="${p.tabTarget}">
+          <div class="pinned-item" data-menu-id="${menuId}">
             <i class="${p.icon}"></i>
             <span>${p.label}</span>
             <i class="fa-solid fa-xmark pin-remove" title="Bỏ ghim"></i>
           </div>
         `;
-        li.querySelector('.pinned-item').addEventListener('click', () => this.setActive(p.tabTarget, p.label, p.voucherType));
+        li.querySelector('.pinned-item').addEventListener('click', () => this.setActive(menuId, p.label, p.voucherType));
         li.querySelector('.pin-remove').addEventListener('click', (e) => {
           e.stopPropagation();
           this.togglePin(p);
@@ -867,9 +471,42 @@ document.addEventListener('DOMContentLoaded', () => {
     MenuManager.init();
   }
 
-  // Navigate to a specific Tab View
-  function navigateTo(tabId, label, voucherType) {
-    activeTab = tabId;
+  // Điều hướng tới 1 menu id — tra NAVIGATION_REGISTRY, đổi URL thật (pushState),
+  // rồi render nội dung tương ứng. Không fallback âm thầm: menu id không có
+  // trong registry sẽ báo lỗi console và không điều hướng.
+  function navigateTo(menuId, opts = {}) {
+    const entry = resolveEntry(menuId);
+    if (!entry) {
+      console.error(`[NAVIGATION_REGISTRY] Navigation target not found: "${menuId}"`);
+      return;
+    }
+    activeMenuId = menuId;
+    if (opts.replace) history.replaceState({ menuId }, '', entry.route);
+    else history.pushState({ menuId }, '', entry.route);
+    renderViewContent(entry.view, { mode: entry.mode, label: opts.label, voucherType: opts.voucherType, menuId });
+  }
+
+  // Khôi phục màn hình từ URL hiện tại (F5 / mở link sâu) — dùng khi khởi
+  // động app (setupAppSession) và khi Back/Forward (popstate).
+  function activateFromLocation() {
+    const menuId = menuIdForRoute(location.pathname) || 'dashboard';
+    navigateTo(menuId, { replace: true });
+    MenuManager.render();
+  }
+
+  window.addEventListener('popstate', () => {
+    if (!user) return; // chưa đăng nhập — bỏ qua
+    const menuId = (history.state && history.state.menuId) || menuIdForRoute(location.pathname) || 'dashboard';
+    const entry = resolveEntry(menuId);
+    if (!entry) return;
+    activeMenuId = menuId;
+    renderViewContent(entry.view, { mode: entry.mode, menuId });
+    MenuManager.render();
+  });
+
+  // Render nội dung theo "view" (khoá dispatch cũ = tabTarget) + "mode"
+  // (chỉ khác null với TSCĐ/CCDC — 2 phân hệ đã tách màn hình riêng).
+  function renderViewContent(tabId, { mode, label, voucherType, menuId } = {}) {
     currentPage = 1;
 
     if (tabId === 'dashboard') {
@@ -917,17 +554,21 @@ document.addEventListener('DOMContentLoaded', () => {
       pageSubtitle.innerText = 'Liệt kê trình tự thời gian các bút toán định khoản kép đã ghi sổ';
       loadGeneralJournalView();
     } else if (tabId === 'fa') {
-      pageTitle.innerText = 'Tài sản cố định';
-      pageSubtitle.innerText = 'Hồ sơ tài sản, khấu hao hàng kỳ, điều chuyển, thanh lý — bút toán sinh qua Posting Engine';
-      loadFaView();
+      loadFaView(mode);
     } else if (tabId === 'ccdc') {
-      pageTitle.innerText = 'Công cụ dụng cụ';
-      pageSubtitle.innerText = 'Hồ sơ CCDC, phân bổ chi phí trả trước, báo mất, thanh lý — bút toán sinh qua Posting Engine';
-      loadCcdcView();
+      loadCcdcView(mode);
     } else if (tabId === 'payroll') {
       pageTitle.innerText = 'Chấm công – Tiền lương';
       pageSubtitle.innerText = 'Hồ sơ nhân viên, bảng công, tính lương theo công thức cấu hình, duyệt và ghi sổ 334';
       loadPayrollView();
+    } else if (tabId === 'payroll-adjustment') {
+      pageTitle.innerText = 'Điều chỉnh công';
+      pageSubtitle.innerText = 'Thêm / sửa / xóa các bản ghi điều chỉnh ngày công, giờ tăng ca và tạm ứng cho từng nhân viên';
+      loadPayAdjView();
+    } else if (tabId === 'payroll-slip') {
+      pageTitle.innerText = 'Phiếu lương';
+      pageSubtitle.innerText = 'Xem và in phiếu lương cá nhân theo kỳ — chi tiết từng khoản thu nhập và khấu trừ';
+      loadPaySlipView();
     } else if (tabId === 'insurance') {
       pageTitle.innerText = 'BHXH & Công đoàn';
       pageSubtitle.innerText = 'Phiên tính bảo hiểm tháng theo mức đóng có phiên bản, đối chiếu bảng lương, ghi sổ 338x';
@@ -976,10 +617,34 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Ủy nhiệm chi';
       pageSubtitle.innerText = 'Lập, duyệt, gửi ngân hàng và ghi sổ UNC — bút toán qua Posting Engine, chống thanh toán trùng';
       loadUncView();
+    } else if (tabId === 'pending-vouchers') {
+      pageTitle.innerText = 'UNC chờ duyệt';
+      pageSubtitle.innerText = 'Ủy nhiệm chi đang chờ phê duyệt hoặc chờ gửi ngân hàng';
+      loadApprovalPendingView();
+    } else if (tabId === 'unposted-vouchers') {
+      pageTitle.innerText = 'Chứng từ chưa ghi sổ';
+      pageSubtitle.innerText = 'PK1 · PT1 · PC1 · BC1 · BN1 chưa ghi sổ (status=0)';
+      loadUnpostedVouchersView();
+    } else if (tabId === 'bctc-b02') {
+      pageTitle.innerText = 'Bảng cân đối kế toán (B02-TT200)';
+      pageSubtitle.innerText = 'Tài sản / Nguồn vốn — theo TT200/2014, truy vấn theo kỳ tháng';
+      loadBctcB02View();
+    } else if (tabId === 'bctc-b03') {
+      pageTitle.innerText = 'Báo cáo kết quả kinh doanh (B03-TT200)';
+      pageSubtitle.innerText = 'Doanh thu, chi phí, lợi nhuận — theo TT200/2014, truy vấn theo kỳ tháng';
+      loadBctcB03View();
+    } else if (tabId === 'ar-ledger') {
+      pageTitle.innerText = 'Sổ chi tiết công nợ phải thu (TK 131)';
+      pageSubtitle.innerText = 'Số dư đầu kỳ, phát sinh trong kỳ, số dư cuối kỳ theo từng khách hàng';
+      loadArLedgerView();
+    } else if (tabId === 'ap-ledger') {
+      pageTitle.innerText = 'Sổ chi tiết công nợ phải trả (TK 331)';
+      pageSubtitle.innerText = 'Số dư đầu kỳ, phát sinh trong kỳ, số dư cuối kỳ theo từng nhà cung cấp';
+      loadApLedgerView();
     } else {
-      // Placeholder — trạng thái đọc từ FEATURE_REGISTRY, không hard-code nhãn
-      const displayLabel = label || tabId;
-      const status = getFeatureStatus(tabId);
+      // Placeholder — trạng thái đọc từ FEATURE_REGISTRY theo menu id, không hard-code nhãn
+      const displayLabel = label || menuId || tabId;
+      const status = getFeatureStatus(menuId || tabId);
       const statusMeta = {
         partial: { badge: 'Đang hoàn thiện', icon: 'fa-solid fa-person-digging',
                    text: 'Chức năng đã có một phần (API hoặc dữ liệu). Giao diện đang được hoàn thiện — chưa đưa vào sử dụng chính thức.' },
@@ -1129,7 +794,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </ul>
             <div class="workflow-actions">
               <button class="btn btn-primary" data-nav="jv" data-label="Phiếu kế toán (PK1)"><i class="fa-solid fa-file-invoice-dollar"></i> Mở PK1</button>
-              <button class="btn btn-action" data-nav="cash" data-label="Quản lý Thu Chi Tiền Mặt"><i class="fa-solid fa-wallet"></i> Thu chi</button>
+              <button class="btn btn-action" data-nav="cash-payment" data-label="Quản lý Thu Chi Tiền Mặt"><i class="fa-solid fa-wallet"></i> Thu chi</button>
             </div>
           </div>
 
@@ -3520,10 +3185,27 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ---------- Khung view chung cho FA / CCDC ----------
+  // Mỗi "mode" ứng với 1 màn hình/route riêng (xem navigationConfig.js) —
+  // chỉ hiển thị đúng phần điều khiển + nội dung của mode đó, không còn
+  // subtab dùng chung khiến nhiều menu mở cùng 1 màn hình.
+  const SUBLEDGER_SCHEDULE_MODES = ['depreciation-posting', 'allocation-posting', 'depreciation-schedule', 'allocation-schedule'];
+  const SUBLEDGER_ACTION_MODES   = ['transfer-suspension', 'disposal', 'broken-lost']; // list + modal nghiệp vụ giới hạn loại
+
   async function renderSubledgerView(cfg) {
+    const mode = cfg.mode;
     const branchOptions = await getBranchOptionsHtml();
     const defaultPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const manage = canManageAssets();
+
+    const section = SUBLEDGER_SCHEDULE_MODES.includes(mode) ? 'schedule'
+      : (mode === 'reconciliation' ? 'reconcile' : 'list'); // master, opening-balances, transfer-suspension, disposal, broken-lost
+    const needsPeriod = section !== 'list' || mode === 'opening-balances';
+    const showComputeControls = manage && (mode === 'depreciation-posting' || mode === 'allocation-posting');
+    const showImportControl = manage && mode === 'opening-balances';
+
+    pageTitle.innerText = cfg.pageTitle;
+    pageSubtitle.innerText = cfg.pageSubtitle;
+
     tabContent.innerHTML = `
       <div class="glass-card" style="padding:16px; margin-bottom:16px;">
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
@@ -3531,44 +3213,40 @@ document.addEventListener('DOMContentLoaded', () => {
             <label>Đơn vị</label>
             <select id="sl-branch">${branchOptions}</select>
           </div>
+          ${needsPeriod ? `
           <div class="form-group" style="margin:0;">
             <label>Kỳ (tháng)</label>
             <input type="month" id="sl-period" value="${defaultPeriod}">
-          </div>
+          </div>` : ''}
           <button class="btn btn-secondary" id="sl-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
-          ${manage ? `
+          ${showComputeControls ? `
             <button class="btn btn-primary" id="sl-compute"><i class="fa-solid fa-calculator"></i> Tính ${cfg.runLabel}</button>
             <button class="btn btn-primary" id="sl-post"><i class="fa-solid fa-book"></i> Ghi sổ kỳ</button>
             <button class="btn btn-secondary" id="sl-unpost"><i class="fa-solid fa-rotate-left"></i> Hoàn tác kỳ</button>
-            <button class="btn btn-secondary" id="sl-import"><i class="fa-solid fa-upload"></i> Nhập đầu kỳ</button>
           ` : ''}
+          ${showImportControl ? `<button class="btn btn-secondary" id="sl-import"><i class="fa-solid fa-upload"></i> Nhập đầu kỳ</button>` : ''}
         </div>
+        ${cfg.modeNote ? `<div class="alert alert-info" style="margin-top:10px;">${cfg.modeNote}</div>` : ''}
         <div id="sl-msg" style="margin-top:10px;"></div>
       </div>
       <div class="glass-card" style="padding:16px;">
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <button class="btn btn-secondary sl-subtab active" data-sub="list">${cfg.listLabel}</button>
-          <button class="btn btn-secondary sl-subtab" data-sub="schedule">${cfg.scheduleLabel}</button>
-          <button class="btn btn-secondary sl-subtab" data-sub="reconcile">Đối chiếu sổ cái</button>
-        </div>
         <div id="sl-body"><p>Đang tải...</p></div>
       </div>
     `;
 
-    let activeSub = 'list';
     const msg = (html) => { document.getElementById('sl-msg').innerHTML = html; };
     const getBranch = () => document.getElementById('sl-branch').value || '';
-    const getPeriod = () => periodInputToStr(document.getElementById('sl-period').value) || currentPeriodStr();
+    const getPeriod = () => (needsPeriod ? periodInputToStr(document.getElementById('sl-period').value) || currentPeriodStr() : currentPeriodStr());
 
     async function renderBody() {
       const body = document.getElementById('sl-body');
       body.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
       try {
-        if (activeSub === 'list') {
+        if (section === 'list') {
           const res = await apiCall(`${cfg.api.list}?branch=${encodeURIComponent(getBranch())}`);
-          body.innerHTML = cfg.renderList(res.data, canManageAssets());
-          cfg.bindListActions && cfg.bindListActions(body, res.data, refreshAll);
-        } else if (activeSub === 'schedule') {
+          body.innerHTML = cfg.renderList(res.data, manage, mode);
+          cfg.bindListActions && cfg.bindListActions(body, res.data, refreshAll, mode);
+        } else if (section === 'schedule') {
           const res = await apiCall(`${cfg.api.schedule}?period=${getPeriod()}&branch=${encodeURIComponent(getBranch())}`);
           body.innerHTML = cfg.renderSchedule(res.data, getPeriod());
         } else {
@@ -3595,15 +3273,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     async function refreshAll() { await renderBody(); }
 
-    document.querySelectorAll('.sl-subtab').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('.sl-subtab').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      activeSub = b.dataset.sub;
-      renderBody();
-    }));
     document.getElementById('sl-refresh').addEventListener('click', renderBody);
 
-    if (manage) {
+    if (showComputeControls) {
       document.getElementById('sl-compute').addEventListener('click', async () => {
         msg('<i class="fa-solid fa-spinner fa-spin"></i> Đang tính...');
         try {
@@ -3611,9 +3283,7 @@ document.addEventListener('DOMContentLoaded', () => {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ period: getPeriod(), branch: getBranch() || null })
           });
-          msg(`<div class="alert alert-success">Đã tính ${res.data.count} dòng nháp, tổng ${fmtNum(res.data.total)} đ. Chuyển sang "${cfg.scheduleLabel}" để soát, rồi bấm Ghi sổ kỳ.</div>`);
-          activeSub = 'schedule';
-          document.querySelectorAll('.sl-subtab').forEach((x) => x.classList.toggle('active', x.dataset.sub === 'schedule'));
+          msg(`<div class="alert alert-success">Đã tính ${res.data.count} dòng nháp, tổng ${fmtNum(res.data.total)} đ. Soát lại bên dưới rồi bấm Ghi sổ kỳ.</div>`);
           renderBody();
         } catch (err) { msg(`<div class="alert alert-danger">${err.message}</div>`); }
       });
@@ -3658,6 +3328,8 @@ document.addEventListener('DOMContentLoaded', () => {
           renderBody();
         } catch (err) { msg(`<div class="alert alert-danger">${err.message}</div>`); }
       });
+    }
+    if (showImportControl) {
       document.getElementById('sl-import').addEventListener('click', () => cfg.openImportModal(refreshAll));
     }
 
@@ -3665,11 +3337,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ---------- Modal nghiệp vụ (điều chuyển / tạm dừng / thanh lý / báo mất) ----------
-  function openMovementModal(kind, item, refresh) {
+  // allowedTypes: giới hạn loại nghiệp vụ hiển thị trong modal theo màn hình
+  // gọi tới (vd màn "Thanh lý" chỉ cho chọn DISPOSAL) — không hiển thị
+  // toàn bộ loại nghiệp vụ trên mọi màn hình như trước.
+  function openMovementModal(kind, item, refresh, allowedTypes) {
     const isFa = kind === 'fa';
-    const types = isFa
+    const allTypes = isFa
       ? [['TRANSFER', 'Điều chuyển'], ['SUSPEND', 'Tạm dừng KH'], ['RESUME', 'Tiếp tục KH'], ['DISPOSAL', 'Thanh lý']]
       : [['TRANSFER', 'Điều chuyển'], ['SUSPEND', 'Tạm dừng PB'], ['RESUME', 'Tiếp tục PB'], ['LOST', 'Báo mất'], ['DISPOSAL', 'Thanh lý']];
+    const types = allowedTypes ? allTypes.filter(([v]) => allowedTypes.includes(v)) : allTypes;
     openModal(`Nghiệp vụ: ${isFa ? item.asset_code : item.tool_code} — ${isFa ? item.asset_name : item.tool_name}`, `
       <form id="mv-form">
         <div class="form-group"><label>Loại nghiệp vụ *</label>
@@ -3763,21 +3439,65 @@ document.addEventListener('DOMContentLoaded', () => {
     { key: 'tk_tt', required: true }, { key: 'tk_cp', required: true }, { key: 'adj_note' }
   ];
 
-  async function loadFaView() {
+  // Tiêu đề/mô tả + ghi chú riêng cho từng màn hình (mode) — không còn 1 tiêu
+  // đề dùng chung cho cả 7/8 menu như trước.
+  const FA_MODE_META = {
+    'master':                { title: 'Danh mục & hồ sơ tài sản',        subtitle: 'Danh sách tài sản, nguyên giá, hao mòn lũy kế và giá trị còn lại' },
+    'opening-balances':      { title: 'Nhập số dư đầu kỳ (TSCĐ)',        subtitle: 'Nhập/ghi tăng tài sản từ Excel — nguyên giá và khấu hao lũy kế đầu kỳ',
+      note: 'Chưa có API lưu lịch sử các lần nhập đầu kỳ riêng — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'depreciation-posting':  { title: 'Tính & ghi sổ khấu hao',          subtitle: 'Tính khấu hao kỳ, xem trước bút toán, ghi sổ hoặc hoàn tác — qua Posting Engine' },
+    'depreciation-schedule': { title: 'Bảng tính khấu hao',              subtitle: 'Chi tiết khấu hao từng tài sản theo kỳ đã chọn' },
+    'transfer-suspension':   { title: 'Điều chuyển / Tạm dừng (TSCĐ)',   subtitle: 'Điều chuyển bộ phận, tạm dừng và tiếp tục khấu hao',
+      note: 'Chưa có API đọc lại lịch sử điều chuyển/tạm dừng theo tài sản — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'disposal':              { title: 'Thanh lý, nhượng bán (TSCĐ)',      subtitle: 'Ghi nhận thanh lý/nhượng bán tài sản — bút toán qua Posting Engine',
+      note: 'Chưa có API đọc lại danh sách đề nghị/lịch sử thanh lý — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'reconciliation':        { title: 'Đối chiếu tài sản với sổ cái',     subtitle: 'So sánh nguyên giá/khấu hao giữa sổ phụ TSCĐ và sổ cái' },
+  };
+  const CCDC_MODE_META = {
+    'master':                { title: 'Danh mục & hồ sơ CCDC',           subtitle: 'Danh sách CCDC, giá trị, phương pháp và số kỳ phân bổ' },
+    'opening-balances':      { title: 'Nhập số dư đầu kỳ (CCDC)',        subtitle: 'Nhập/ghi tăng CCDC từ Excel — giá trị và phân bổ lũy kế đầu kỳ',
+      note: 'Chưa có API lưu lịch sử các lần nhập đầu kỳ riêng — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'allocation-posting':    { title: 'Tính & ghi sổ phân bổ',           subtitle: 'Tính phân bổ kỳ, xem trước bút toán, ghi sổ hoặc hoàn tác — qua Posting Engine' },
+    'allocation-schedule':   { title: 'Bảng phân bổ CCDC',               subtitle: 'Chi tiết phân bổ từng CCDC theo kỳ đã chọn' },
+    'transfer-suspension':   { title: 'Điều chuyển / Tạm dừng (CCDC)',   subtitle: 'Điều chuyển bộ phận, tạm dừng và tiếp tục phân bổ',
+      note: 'Chưa có API đọc lại lịch sử điều chuyển/tạm dừng theo CCDC — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'broken-lost':           { title: 'Báo hỏng, mất CCDC',              subtitle: 'Ghi nhận CCDC hỏng/mất — theo dõi công nợ phải thu cá nhân nếu có',
+      note: 'Chưa có API đọc lại lịch sử báo hỏng/mất — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'disposal':              { title: 'Thanh lý công cụ',                subtitle: 'Ghi nhận thanh lý CCDC — bút toán qua Posting Engine',
+      note: 'Chưa có API đọc lại danh sách đề nghị/lịch sử thanh lý — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'reconciliation':        { title: 'Đối chiếu CCDC với sổ cái',        subtitle: 'So sánh giá trị/phân bổ giữa sổ phụ CCDC và sổ cái' },
+  };
+  // Loại nghiệp vụ được phép chọn trong modal theo từng mode — màn "Thanh lý"
+  // chỉ cho chọn DISPOSAL, màn "Điều chuyển/Tạm dừng" không cho chọn DISPOSAL.
+  const FA_MOVEMENT_TYPES_BY_MODE = {
+    'transfer-suspension': ['TRANSFER', 'SUSPEND', 'RESUME'],
+    'disposal':            ['DISPOSAL'],
+  };
+  const CCDC_MOVEMENT_TYPES_BY_MODE = {
+    'transfer-suspension': ['TRANSFER', 'SUSPEND', 'RESUME'],
+    'broken-lost':         ['LOST'],
+    'disposal':            ['DISPOSAL'],
+  };
+
+  async function loadFaView(mode) {
+    const meta = FA_MODE_META[mode];
+    if (!meta) { console.error(`[FA] Mode không hợp lệ: "${mode}"`); return; }
     await renderSubledgerView({
-      maCt: 'KH1', runLabel: 'khấu hao', listLabel: 'Danh sách tài sản', scheduleLabel: 'Bảng khấu hao kỳ',
+      mode, pageTitle: meta.title, pageSubtitle: meta.subtitle, modeNote: meta.note,
+      maCt: 'KH1', runLabel: 'khấu hao',
       api: {
         list: '/api/v1/fa/assets', schedule: '/api/v1/fa/depreciation/schedule',
         compute: '/api/v1/fa/depreciation/compute', preview: '/api/v1/fa/depreciation/preview',
         post: '/api/v1/fa/depreciation/post', unpost: '/api/v1/fa/depreciation/unpost',
         reconcile: '/api/v1/fa/reconcile'
       },
-      renderList(data, manage) {
+      renderList(data, manage, curMode) {
         if (!data.length) return '<div class="alert alert-info">Chưa có tài sản. Dùng nút "Nhập đầu kỳ" để đưa danh sách từ Excel của kế toán vào.</div>';
+        const showActionCol = manage && !!FA_MOVEMENT_TYPES_BY_MODE[curMode];
         return `<div class="table-responsive"><table class="data-table"><thead><tr>
             <th>Mã TS</th><th>Tên tài sản</th><th>ĐV</th><th>BP</th><th>TK NG/KH/CP</th>
             <th style="text-align:right;">Nguyên giá</th><th style="text-align:right;">KH lũy kế</th>
-            <th style="text-align:right;">GTCL</th><th>Trạng thái</th>${manage ? '<th></th>' : ''}
+            <th style="text-align:right;">GTCL</th><th>Trạng thái</th>${showActionCol ? '<th></th>' : ''}
           </tr></thead><tbody>
           ${data.map((a) => `<tr>
             <td><b>${a.asset_code}</b></td><td>${a.asset_name}</td><td>${(a.ma_dvcs || '').trim()}</td>
@@ -3786,14 +3506,16 @@ document.addEventListener('DOMContentLoaded', () => {
             <td style="text-align:right;">${fmtNum(a.accum_dep)}</td>
             <td style="text-align:right;">${fmtNum(a.carrying_amount)}</td>
             <td>${assetStatusBadge(a.accounting_status)}</td>
-            ${manage ? `<td><button class="btn btn-secondary btn-sm fa-mv-btn" data-id="${a.id}"><i class="fa-solid fa-ellipsis"></i></button></td>` : ''}
+            ${showActionCol ? `<td><button class="btn btn-secondary btn-sm fa-mv-btn" data-id="${a.id}"><i class="fa-solid fa-ellipsis"></i></button></td>` : ''}
           </tr>`).join('')}
           </tbody></table></div>`;
       },
-      bindListActions(body, data, refresh) {
+      bindListActions(body, data, refresh, curMode) {
+        const allowedTypes = FA_MOVEMENT_TYPES_BY_MODE[curMode];
+        if (!allowedTypes) return;
         body.querySelectorAll('.fa-mv-btn').forEach((b) => b.addEventListener('click', () => {
           const item = data.find((x) => x.id === parseInt(b.dataset.id, 10));
-          openMovementModal('fa', item, refresh);
+          openMovementModal('fa', item, refresh, allowedTypes);
         }));
       },
       renderSchedule(rows, period) {
@@ -3827,21 +3549,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  async function loadCcdcView() {
+  async function loadCcdcView(mode) {
+    const meta = CCDC_MODE_META[mode];
+    if (!meta) { console.error(`[CCDC] Mode không hợp lệ: "${mode}"`); return; }
     await renderSubledgerView({
-      maCt: 'PB1', runLabel: 'phân bổ', listLabel: 'Danh sách CCDC', scheduleLabel: 'Bảng phân bổ kỳ',
+      mode, pageTitle: meta.title, pageSubtitle: meta.subtitle, modeNote: meta.note,
+      maCt: 'PB1', runLabel: 'phân bổ',
       api: {
         list: '/api/v1/tools', schedule: '/api/v1/tools/allocation/schedule',
         compute: '/api/v1/tools/allocation/compute', preview: '/api/v1/tools/allocation/preview',
         post: '/api/v1/tools/allocation/post', unpost: '/api/v1/tools/allocation/unpost',
         reconcile: '/api/v1/tools/reconcile'
       },
-      renderList(data, manage) {
+      renderList(data, manage, curMode) {
         if (!data.length) return '<div class="alert alert-info">Chưa có CCDC. Dùng nút "Nhập đầu kỳ" để đưa danh sách đang phân bổ (TK 242) vào.</div>';
+        const showActionCol = manage && !!CCDC_MOVEMENT_TYPES_BY_MODE[curMode];
         return `<div class="table-responsive"><table class="data-table"><thead><tr>
             <th>Mã CCDC</th><th>Tên</th><th>ĐV</th><th>BP</th><th>PP/Số kỳ</th><th>TK 242/CP</th>
             <th style="text-align:right;">Giá trị</th><th style="text-align:right;">Đã phân bổ</th>
-            <th style="text-align:right;">Còn lại</th><th>Trạng thái</th>${manage ? '<th></th>' : ''}
+            <th style="text-align:right;">Còn lại</th><th>Trạng thái</th>${showActionCol ? '<th></th>' : ''}
           </tr></thead><tbody>
           ${data.map((t) => `<tr>
             <td><b>${t.tool_code}</b></td><td>${t.tool_name}</td><td>${(t.ma_dvcs || '').trim()}</td>
@@ -3852,14 +3578,16 @@ document.addEventListener('DOMContentLoaded', () => {
             <td style="text-align:right;">${fmtNum(t.allocated_amount)}</td>
             <td style="text-align:right;">${fmtNum(t.remaining_amount)}</td>
             <td>${assetStatusBadge(t.alloc_status)} ${['LOST', 'DISPOSED'].includes(t.physical_status) ? assetStatusBadge(t.physical_status) : ''}</td>
-            ${manage ? `<td><button class="btn btn-secondary btn-sm tool-mv-btn" data-id="${t.id}"><i class="fa-solid fa-ellipsis"></i></button></td>` : ''}
+            ${showActionCol ? `<td><button class="btn btn-secondary btn-sm tool-mv-btn" data-id="${t.id}"><i class="fa-solid fa-ellipsis"></i></button></td>` : ''}
           </tr>`).join('')}
           </tbody></table></div>`;
       },
-      bindListActions(body, data, refresh) {
+      bindListActions(body, data, refresh, curMode) {
+        const allowedTypes = CCDC_MOVEMENT_TYPES_BY_MODE[curMode];
+        if (!allowedTypes) return;
         body.querySelectorAll('.tool-mv-btn').forEach((b) => b.addEventListener('click', () => {
           const item = data.find((x) => x.id === parseInt(b.dataset.id, 10));
-          openMovementModal('tool', item, refresh);
+          openMovementModal('tool', item, refresh, allowedTypes);
         }));
       },
       renderSchedule(rows, period) {
@@ -5619,7 +5347,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
 
     document.getElementById('btn-goto-setup').addEventListener('click', () => {
-      navigateTo('setup-currency', 'Loại tiền & Tỷ giá');
+      MenuManager.setActive('setup-currency', 'Loại tiền & Tỷ giá');
     });
 
     async function loadFxCards(date) {
@@ -6734,8 +6462,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="stat-value" style="color:var(--primary);font-size:18px;">${d.summary.lineCount}</div>
           </div>
         </div>
-
-        <h4 style="font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:8px;">
+        <h4 style="font-size:14px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
           <i class="fa-solid fa-book"></i> Chi tiết bút toán kết chuyển — Tháng ${String(d.period.month).padStart(2,'0')}/${d.period.year}
         </h4>
         ${linesHtml}
@@ -6791,5 +6518,891 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+// =====================================================
+// TICKET 8 — RPT-B02 / B03: Báo cáo tài chính TT200
+// =====================================================
+
+// Tạo danh sách option kỳ tháng (12 tháng gần nhất, default = tháng hiện tại - 1)
+function buildPeriodOptions(selectId, defaultPeriod) {
+  const now = new Date();
+  let dYear = now.getFullYear();
+  let dMonth = now.getMonth(); // 0-indexed, tháng trước = month() không cộng 1
+  if (dMonth === 0) { dMonth = 12; dYear -= 1; } // tháng 1 → tháng 12 năm trước
+  const defVal = defaultPeriod || (String(dYear) + String(dMonth).padStart(2, '0'));
+
+  let html = '';
+  let y = now.getFullYear();
+  let m = now.getMonth() + 1; // 1-indexed
+  for (let i = 0; i < 24; i++) {
+    const val = String(y) + String(m).padStart(2, '0');
+    const label = String(m).padStart(2, '0') + '/' + String(y);
+    const sel = val === defVal ? ' selected' : '';
+    html += `<option value="${val}"${sel}>${label}</option>`;
+    m--;
+    if (m === 0) { m = 12; y--; }
+  }
+  return html;
+}
+
+async function loadBctcB02View() {
+  // Tính kỳ mặc định = tháng hiện tại - 1
+  const now = new Date();
+  let defMonth = now.getMonth(); // 0-indexed → tháng trước
+  let defYear  = now.getFullYear();
+  if (defMonth === 0) { defMonth = 12; defYear -= 1; }
+  const defPeriod = String(defYear) + String(defMonth).padStart(2, '0');
+
+  tabContent.innerHTML = `
+    <div class="report-toolbar" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-color);">
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Kỳ báo cáo</label>
+        <select id="b02-period" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+          ${buildPeriodOptions('b02-period', defPeriod)}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Chi nhánh</label>
+        <select id="b02-branch" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:160px;">
+          <option value="">-- Toàn công ty --</option>
+        </select>
+      </div>
+      <button id="b02-run" class="btn btn-primary" style="padding:8px 20px;"><i class="fa-solid fa-play"></i> Xem báo cáo</button>
+      <button id="b02-export" class="btn btn-outline-secondary" style="padding:8px 16px;" title="Xuất Excel">
+        <i class="fa-solid fa-file-excel"></i> Excel
+      </button>
+    </div>
+    <div id="b02-result" style="min-height:200px;"></div>
+  `;
+
+  // Load branches
+  try {
+    const br = await apiCall('/api/v1/branches');
+    const sel = document.getElementById('b02-branch');
+    if (br.success && br.data) {
+      br.data.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.ma_dvcs || b.id || '';
+        opt.textContent = (b.ten_dvcs || b.name || b.ma_dvcs || '').trim();
+        sel.appendChild(opt);
+      });
+    }
+  } catch(e) { /* không bắt buộc */ }
+
+  async function runReport() {
+    const periodVal = document.getElementById('b02-period').value; // YYYYMM
+    const branchVal = document.getElementById('b02-branch').value;
+    const resultEl  = document.getElementById('b02-result');
+    const btn       = document.getElementById('b02-run');
+
+    // Ngày cuối tháng từ YYYYMM
+    const yr = parseInt(periodVal.substring(0, 4));
+    const mo = parseInt(periodVal.substring(4, 6));
+    const lastDay = new Date(yr, mo, 0); // cuối tháng
+    const dateStr = lastDay.toISOString().split('T')[0];
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...';
+    resultEl.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:60px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;"></i></div>';
+
+    try {
+      const params = new URLSearchParams({ date: dateStr });
+      if (branchVal) params.append('branch', branchVal);
+      const res = await apiCall('/api/v1/reports/tt200/balance-sheet?' + params.toString());
+      if (!res.success) throw new Error(res.error?.message || 'Lỗi truy vấn');
+
+      const { rows, balance_check, meta } = res.data;
+      const periodLabel = String(mo).padStart(2,'0') + '/' + yr;
+
+      // Tách tài sản (ma_so < 300) và nguồn vốn (ma_so >= 300)
+      const assets     = rows.filter(r => parseInt(r.ma_so) < 300);
+      const equity     = rows.filter(r => parseInt(r.ma_so) >= 300);
+
+      const fmt = v => (v == null ? '' : Number(v).toLocaleString('vi-VN'));
+      const sign = balance_check?.chenh_lech != null
+        ? (Math.abs(balance_check.chenh_lech) < 1 ? '✅ Cân đối' : `⚠️ Chênh lệch: ${fmt(balance_check.chenh_lech)}`)
+        : '';
+
+      const buildRows = (list) => list.map(r => {
+        const isHeader = !r.ten_khoan || r.ma_so === r.ten_khoan;
+        const bold = r.ten_khoan && (r.ma_so === '100' || r.ma_so === '200' || r.ma_so === '270' || r.ma_so === '300' || r.ma_so === '400' || r.ma_so === '440') ? 'font-weight:700;' : '';
+        return `<tr style="${bold}">
+          <td style="padding:5px 10px;font-size:0.82rem;color:var(--text-muted);">${r.ma_so}</td>
+          <td style="padding:5px 10px;font-size:0.85rem;">${r.ten_khoan || ''}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;">${fmt(r.cuoi_ky)}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;color:var(--text-muted);">${fmt(r.dau_ky)}</td>
+        </tr>`;
+      }).join('');
+
+      resultEl.innerHTML = `
+        <div style="margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+          <span style="font-weight:700;font-size:1.05rem;color:var(--primary);">BẢNG CÂN ĐỐI KẾ TOÁN — Kỳ: ${periodLabel}</span>
+          <span style="font-size:0.85rem;padding:4px 12px;border-radius:20px;background:${Math.abs(balance_check?.chenh_lech||0)<1?'var(--success-bg,#d1fae5)':'var(--warning-bg,#fef3c7)'};color:${Math.abs(balance_check?.chenh_lech||0)<1?'#065f46':'#92400e'};">${sign}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow-x:auto;">
+          <div>
+            <div style="background:var(--primary);color:#fff;padding:8px 14px;border-radius:8px 8px 0 0;font-weight:700;font-size:0.9rem;">TÀI SẢN</div>
+            <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-top:none;">
+              <thead><tr style="background:var(--bg-hover,rgba(0,0,0,0.04));font-size:0.78rem;color:var(--text-muted);">
+                <th style="padding:6px 10px;text-align:left;">Mã số</th>
+                <th style="padding:6px 10px;text-align:left;">Chỉ tiêu</th>
+                <th style="padding:6px 14px;text-align:right;">Cuối kỳ</th>
+                <th style="padding:6px 14px;text-align:right;">Đầu kỳ</th>
+              </tr></thead>
+              <tbody>${buildRows(assets)}</tbody>
+              <tfoot><tr style="font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));border-top:2px solid var(--border-color);">
+                <td colspan="2" style="padding:8px 10px;">TỔNG TÀI SẢN (270)</td>
+                <td style="padding:8px 14px;text-align:right;">${fmt(balance_check?.tong_tai_san)}</td><td></td>
+              </tr></tfoot>
+            </table>
+          </div>
+          <div>
+            <div style="background:var(--accent,#7c3aed);color:#fff;padding:8px 14px;border-radius:8px 8px 0 0;font-weight:700;font-size:0.9rem;">NGUỒN VỐN</div>
+            <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-top:none;">
+              <thead><tr style="background:var(--bg-hover,rgba(0,0,0,0.04));font-size:0.78rem;color:var(--text-muted);">
+                <th style="padding:6px 10px;text-align:left;">Mã số</th>
+                <th style="padding:6px 10px;text-align:left;">Chỉ tiêu</th>
+                <th style="padding:6px 14px;text-align:right;">Cuối kỳ</th>
+                <th style="padding:6px 14px;text-align:right;">Đầu kỳ</th>
+              </tr></thead>
+              <tbody>${buildRows(equity)}</tbody>
+              <tfoot><tr style="font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));border-top:2px solid var(--border-color);">
+                <td colspan="2" style="padding:8px 10px;">TỔNG NGUỒN VỐN (440)</td>
+                <td style="padding:8px 14px;text-align:right;">${fmt(balance_check?.tong_nguon_von)}</td><td></td>
+              </tr></tfoot>
+            </table>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      resultEl.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-play"></i> Xem báo cáo';
+    }
+  }
+
+  document.getElementById('b02-run').addEventListener('click', runReport);
+
+  document.getElementById('b02-export').addEventListener('click', async () => {
+    const periodVal = document.getElementById('b02-period').value;
+    const branchVal = document.getElementById('b02-branch').value;
+    const yr = parseInt(periodVal.substring(0, 4));
+    const mo = parseInt(periodVal.substring(4, 6));
+    const dateStr = new Date(yr, mo, 0).toISOString().split('T')[0];
+    const params = new URLSearchParams({ report: 'B01', date: dateStr, period_type: 'monthly' });
+    if (branchVal) params.append('branch', branchVal);
+    await downloadAuthFile('/api/v1/export/fs?' + params.toString(), `BCDKT_${periodVal}.xlsx`);
+  });
+
+  runReport();
+}
+
+async function loadBctcB03View() {
+  const now = new Date();
+  let defMonth = now.getMonth();
+  let defYear  = now.getFullYear();
+  if (defMonth === 0) { defMonth = 12; defYear -= 1; }
+  const defPeriod = String(defYear) + String(defMonth).padStart(2, '0');
+
+  tabContent.innerHTML = `
+    <div class="report-toolbar" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-color);">
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Từ kỳ</label>
+        <select id="b03-from" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+          ${buildPeriodOptions('b03-from', defPeriod)}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Đến kỳ</label>
+        <select id="b03-to" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+          ${buildPeriodOptions('b03-to', defPeriod)}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Chi nhánh</label>
+        <select id="b03-branch" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:160px;">
+          <option value="">-- Toàn công ty --</option>
+        </select>
+      </div>
+      <button id="b03-run" class="btn btn-primary" style="padding:8px 20px;"><i class="fa-solid fa-play"></i> Xem báo cáo</button>
+      <button id="b03-export" class="btn btn-outline-secondary" style="padding:8px 16px;" title="Xuất Excel">
+        <i class="fa-solid fa-file-excel"></i> Excel
+      </button>
+    </div>
+    <div id="b03-result" style="min-height:200px;"></div>
+  `;
+
+  // Load branches
+  try {
+    const br = await apiCall('/api/v1/branches');
+    const sel = document.getElementById('b03-branch');
+    if (br.success && br.data) {
+      br.data.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.ma_dvcs || b.id || '';
+        opt.textContent = (b.ten_dvcs || b.name || b.ma_dvcs || '').trim();
+        sel.appendChild(opt);
+      });
+    }
+  } catch(e) { /* không bắt buộc */ }
+
+  async function runReport() {
+    const fromPeriod = document.getElementById('b03-from').value;  // YYYYMM
+    const toPeriod   = document.getElementById('b03-to').value;    // YYYYMM
+    const branchVal  = document.getElementById('b03-branch').value;
+    const resultEl   = document.getElementById('b03-result');
+    const btn        = document.getElementById('b03-run');
+
+    // Tính fromDate = ngày đầu fromPeriod, toDate = ngày cuối toPeriod
+    const fromYr = parseInt(fromPeriod.substring(0, 4));
+    const fromMo = parseInt(fromPeriod.substring(4, 6));
+    const toYr   = parseInt(toPeriod.substring(0, 4));
+    const toMo   = parseInt(toPeriod.substring(4, 6));
+    const fromDate = `${fromYr}-${String(fromMo).padStart(2,'0')}-01`;
+    const toDateObj = new Date(toYr, toMo, 0);
+    const toDate   = toDateObj.toISOString().split('T')[0];
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...';
+    resultEl.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:60px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;"></i></div>';
+
+    try {
+      const params = new URLSearchParams({ fromDate, toDate });
+      if (branchVal) params.append('branch', branchVal);
+      const res = await apiCall('/api/v1/reports/tt200/income-statement?' + params.toString());
+      if (!res.success) throw new Error(res.error?.message || 'Lỗi truy vấn');
+
+      const rows = res.data?.rows || [];
+      const fmt  = v => (v == null ? '' : Number(v).toLocaleString('vi-VN'));
+      const periodLabel = `${String(fromMo).padStart(2,'0')}/${fromYr} – ${String(toMo).padStart(2,'0')}/${toYr}`;
+
+      // Phân loại: doanh thu (ma_so <= 30), chi phí (31-60), lợi nhuận (60+)
+      const categorize = r => {
+        const n = parseInt(r.ma_so || 0);
+        if (n <= 10)  return 'doanh-thu';
+        if (n <= 30)  return 'chi-phi-dt';
+        if (n <= 60)  return 'chi-phi';
+        return 'loi-nhuan';
+      };
+
+      const SECTION_COLORS = {
+        'doanh-thu':  { bg: '#e0f2fe', text: '#0c4a6e', label: 'Doanh thu' },
+        'chi-phi-dt': { bg: '#fef3c7', text: '#92400e', label: 'Chi phí doanh thu' },
+        'chi-phi':    { bg: '#fee2e2', text: '#991b1b', label: 'Chi phí hoạt động' },
+        'loi-nhuan':  { bg: '#d1fae5', text: '#064e3b', label: 'Lợi nhuận' },
+      };
+
+      const tableRows = rows.map(r => {
+        const cat   = categorize(r);
+        const style = SECTION_COLORS[cat] || {};
+        const isTotal = r.ma_so === '10' || r.ma_so === '20' || r.ma_so === '30' || r.ma_so === '40' || r.ma_so === '50' || r.ma_so === '60' || r.ma_so === '70';
+        const bold = isTotal ? 'font-weight:700;' : '';
+        return `<tr style="${bold}">
+          <td style="padding:5px 10px;font-size:0.82rem;color:var(--text-muted);width:60px;">${r.ma_so}</td>
+          <td style="padding:5px 10px;font-size:0.85rem;">${r.ten_chi_tieu || ''}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;">${fmt(r.ky_nay)}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;color:var(--text-muted);">${fmt(r.ky_truoc)}</td>
+        </tr>`;
+      }).join('');
+
+      resultEl.innerHTML = `
+        <div style="margin-bottom:12px;">
+          <span style="font-weight:700;font-size:1.05rem;color:var(--primary);">KẾT QUẢ HOẠT ĐỘNG KINH DOANH — Kỳ: ${periodLabel}</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;overflow:hidden;">
+            <thead>
+              <tr style="background:var(--primary);color:#fff;">
+                <th style="padding:9px 10px;text-align:left;font-size:0.82rem;width:60px;">Mã số</th>
+                <th style="padding:9px 10px;text-align:left;font-size:0.82rem;">Chỉ tiêu</th>
+                <th style="padding:9px 14px;text-align:right;font-size:0.82rem;">Kỳ này</th>
+                <th style="padding:9px 14px;text-align:right;font-size:0.82rem;">Kỳ trước</th>
+              </tr>
+            </thead>
+            <tbody>${tableRows || '<tr><td colspan="4" style="text-align:center;padding:40px;color:var(--text-muted);">Không có dữ liệu cho kỳ này</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+    } catch (err) {
+      resultEl.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-play"></i> Xem báo cáo';
+    }
+  }
+
+  document.getElementById('b03-run').addEventListener('click', runReport);
+
+  document.getElementById('b03-export').addEventListener('click', async () => {
+    const fromPeriod = document.getElementById('b03-from').value;
+    const toPeriod   = document.getElementById('b03-to').value;
+    const branchVal  = document.getElementById('b03-branch').value;
+    const fromYr = parseInt(fromPeriod.substring(0, 4)), fromMo = parseInt(fromPeriod.substring(4, 6));
+    const toYr   = parseInt(toPeriod.substring(0, 4)),   toMo   = parseInt(toPeriod.substring(4, 6));
+    const fromDate = `${fromYr}-${String(fromMo).padStart(2,'0')}-01`;
+    const toDate   = new Date(toYr, toMo, 0).toISOString().split('T')[0];
+    const params = new URLSearchParams({ report: 'B02', fromDate, toDate, period_type: 'monthly' });
+    if (branchVal) params.append('branch', branchVal);
+    await downloadAuthFile('/api/v1/export/fs?' + params.toString(), `KQHKD_${fromPeriod}_${toPeriod}.xlsx`);
+  });
+
+  runReport();
+}
+
+// =====================================================
+// TICKET 9 — RPT-SoCN: Sổ chi tiết công nợ
+// =====================================================
+
+// Hàm dùng chung để render sổ công nợ (AR hoặc AP)
+async function loadArApLedgerView(tk, defaultTitle) {
+  const now = new Date();
+  let defMonth = now.getMonth();
+  let defYear  = now.getFullYear();
+  if (defMonth === 0) { defMonth = 12; defYear -= 1; }
+  const defPeriod = String(defYear) + String(defMonth).padStart(2, '0');
+
+  tabContent.innerHTML = `
+    <div class="report-toolbar" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-color);">
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Từ kỳ</label>
+        <select id="cn-from" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+          ${buildPeriodOptions('cn-from', defPeriod)}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Đến kỳ</label>
+        <select id="cn-to" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+          ${buildPeriodOptions('cn-to', defPeriod)}
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Mã đối tác (để trống = tất cả)</label>
+        <input id="cn-kh" type="text" placeholder="VD: KH001" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;width:160px;">
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Chi nhánh</label>
+        <select id="cn-branch" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:160px;">
+          <option value="">-- Toàn công ty --</option>
+        </select>
+      </div>
+      <button id="cn-run" class="btn btn-primary" style="padding:8px 20px;"><i class="fa-solid fa-play"></i> Xem sổ</button>
+    </div>
+    <div id="cn-result" style="min-height:200px;"></div>
+  `;
+
+  // Load branches
+  try {
+    const br = await apiCall('/api/v1/branches');
+    const sel = document.getElementById('cn-branch');
+    if (br.success && br.data) {
+      br.data.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.ma_dvcs || b.id || '';
+        opt.textContent = (b.ten_dvcs || b.name || b.ma_dvcs || '').trim();
+        sel.appendChild(opt);
+      });
+    }
+  } catch(e) { /* không bắt buộc */ }
+
+  async function runReport() {
+    const fromPeriod = document.getElementById('cn-from').value;
+    const toPeriod   = document.getElementById('cn-to').value;
+    const maKh       = document.getElementById('cn-kh').value.trim();
+    const branchVal  = document.getElementById('cn-branch').value;
+    const resultEl   = document.getElementById('cn-result');
+    const btn        = document.getElementById('cn-run');
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...';
+    resultEl.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:60px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;"></i></div>';
+
+    try {
+      const params = new URLSearchParams({ tk, from_period: fromPeriod, to_period: toPeriod });
+      if (maKh)      params.append('ma_kh',    maKh);
+      if (branchVal) params.append('ma_dvcs', branchVal);
+      const res = await apiCall('/api/v1/reports/ar-ap-ledger?' + params.toString());
+      if (!res.success) throw new Error(res.error?.message || 'Lỗi truy vấn');
+
+      const { header, opening_balance, items, closing_balance } = res.data;
+      const fmt   = v => (v == null || v === 0 ? '' : Number(v).toLocaleString('vi-VN'));
+      const fmtZ  = v => (v == null ? '' : Number(v).toLocaleString('vi-VN'));
+
+      const isAR   = tk === '131';
+      const color  = isAR ? 'var(--primary)' : '#7c3aed';
+      const fromMo = fromPeriod.substring(4,6), fromYr = fromPeriod.substring(0,4);
+      const toMo   = toPeriod.substring(4,6),   toYr   = toPeriod.substring(0,4);
+      const label  = `${String(fromMo).padStart(2,'0')}/${fromYr} – ${String(toMo).padStart(2,'0')}/${toYr}`;
+
+      // Tổng phát sinh
+      let totalNo = 0, totalCo = 0;
+      items.forEach(r => { totalNo += r.ps_no || 0; totalCo += r.ps_co || 0; });
+
+      const dataRows = items.map(r => {
+        const dt = r.ngay_ct ? new Date(r.ngay_ct).toLocaleDateString('vi-VN') : '';
+        return `<tr>
+          <td style="padding:5px 10px;font-size:0.82rem;">${dt}</td>
+          <td style="padding:5px 10px;font-size:0.82rem;"><code>${r.so_ct}</code></td>
+          <td style="padding:5px 10px;font-size:0.82rem;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.dien_giai||''}">${r.dien_giai||''}</td>
+          <td style="padding:5px 10px;font-size:0.82rem;color:var(--text-muted);">${r.ma_kh||''}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;">${fmt(r.ps_no)}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;">${fmt(r.ps_co)}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;font-weight:600;">${fmt(r.bal_debit)}</td>
+          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;font-weight:600;">${fmt(r.bal_credit)}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Không có phát sinh trong kỳ</td></tr>`;
+
+      resultEl.innerHTML = `
+        <div style="margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+          <span style="font-weight:700;font-size:1.05rem;color:${color};">SỔ CHI TIẾT CÔNG NỢ TK ${tk} — Kỳ: ${label}</span>
+          ${header.ma_kh ? `<span style="font-size:0.85rem;padding:3px 10px;border-radius:12px;background:var(--bg-hover,#f0f4ff);border:1px solid var(--border-color);">Đối tác: <strong>${header.ma_kh}</strong></span>` : ''}
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;overflow:hidden;">
+            <thead>
+              <tr style="background:${color};color:#fff;font-size:0.82rem;">
+                <th style="padding:9px 10px;text-align:left;">Ngày CT</th>
+                <th style="padding:9px 10px;text-align:left;">Số CT</th>
+                <th style="padding:9px 10px;text-align:left;">Diễn giải</th>
+                <th style="padding:9px 10px;text-align:left;">Mã KH</th>
+                <th style="padding:9px 14px;text-align:right;">Nợ phát sinh</th>
+                <th style="padding:9px 14px;text-align:right;">Có phát sinh</th>
+                <th style="padding:9px 14px;text-align:right;">Dư Nợ</th>
+                <th style="padding:9px 14px;text-align:right;">Dư Có</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Số dư đầu kỳ -->
+              <tr style="background:var(--bg-hover,rgba(0,0,0,0.04));font-weight:700;font-style:italic;">
+                <td colspan="4" style="padding:7px 10px;font-size:0.83rem;">Số dư đầu kỳ</td>
+                <td></td><td></td>
+                <td style="padding:7px 14px;text-align:right;font-size:0.83rem;">${fmtZ(opening_balance.debit)}</td>
+                <td style="padding:7px 14px;text-align:right;font-size:0.83rem;">${fmtZ(opening_balance.credit)}</td>
+              </tr>
+              ${dataRows}
+              <!-- Tổng cộng + Số dư cuối kỳ -->
+              <tr style="border-top:2px solid var(--border-color);font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));">
+                <td colspan="4" style="padding:8px 10px;font-size:0.85rem;">Tổng phát sinh trong kỳ</td>
+                <td style="padding:8px 14px;text-align:right;">${fmtZ(totalNo)}</td>
+                <td style="padding:8px 14px;text-align:right;">${fmtZ(totalCo)}</td>
+                <td colspan="2"></td>
+              </tr>
+              <tr style="font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));font-style:italic;">
+                <td colspan="4" style="padding:8px 10px;font-size:0.85rem;">Số dư cuối kỳ</td>
+                <td colspan="2"></td>
+                <td style="padding:8px 14px;text-align:right;">${fmtZ(closing_balance.debit)}</td>
+                <td style="padding:8px 14px;text-align:right;">${fmtZ(closing_balance.credit)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    } catch (err) {
+      resultEl.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-play"></i> Xem sổ';
+    }
+  }
+
+  document.getElementById('cn-run').addEventListener('click', runReport);
+  runReport();
+}
+
+async function loadArLedgerView() {
+  await loadArApLedgerView('131', 'Sổ chi tiết công nợ phải thu (TK 131)');
+}
+
+async function loadApLedgerView() {
+  await loadArApLedgerView('331', 'Sổ chi tiết công nợ phải trả (TK 331)');
+}
+
 });
+
+async function loadApprovalPendingView(){var UNC_ST={pending:{label:'Chờ duyệt',cls:'badge bg-warning text-dark'},approved:{label:'Đã duyệt',cls:'badge bg-info text-dark'}};tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:12px;align-items:center;margin-bottom:16px;"><input id="ap-search" type="text" placeholder="Tìm số UNC..." class="form-control" style="max-width:340px;"><button id="ap-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i> Làm mới</button><span id="ap-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="ap-result"></div>';var se=document.getElementById('ap-search'),re=document.getElementById('ap-result'),ce=document.getElementById('ap-count');async function fetchAndRender(){var q=se.value.trim();re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall('/api/v1/vouchers/approval-pending'+(q?'?search='+encodeURIComponent(q):''));if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' UNC đang chờ xử lý';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có UNC nào đang chờ duyệt</h3><p>Tất cả ủy nhiệm chi đã được xử lý.</p></div>';return;}var rows=items.map(function(v){var st=UNC_ST[v.status]||{label:v.status,cls:'badge bg-secondary'};var ngay=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tien=v.so_tien!=null?Number(v.so_tien).toLocaleString('vi-VN')+' '+(v.ma_nt||'VND'):'';var wD=Math.floor((Date.now()-new Date(v.created_at).getTime())/86400000);var wS=wD>0?wD+' ngày':'Hôm nay';var na=v.status==='pending'?(v.nguoi_kiem_soat?'Chờ: '+v.nguoi_kiem_soat:'Chờ người duyệt'):'Chờ gửi NH';return'<tr><td><span class="'+st.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+st.label+'</span></td><td>'+ngay+'</td><td><code>'+(v.so_unc||'')+'</code></td><td>'+(v.beneficiary_name||'')+'</td><td style="text-align:right;font-weight:500;">'+tien+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+na+'</td><td>'+wS+'</td><td><button class="btn btn-sm btn-outline-primary ap-goto" data-id="'+v.id+'" title="Mở UNC"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>'+(v.status==='pending'?'<button class="btn btn-sm btn-outline-success ap-approve" data-id="'+v.id+'" data-so="'+(v.so_unc||'')+'" title="Duyệt"><i class="fa-solid fa-check"></i></button>':'')+'</td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Trạng thái</th><th>Ngày CT</th><th>Số UNC</th><th>Người thụ hưởng</th><th>Số tiền</th><th>Người xử lý</th><th>Chờ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.ap-goto').forEach(function(b){b.addEventListener('click',function(){menuNav.setActive('bank-unc',null,null);});});re.querySelectorAll('.ap-approve').forEach(function(b){b.addEventListener('click',async function(){var id=b.dataset.id,so=b.dataset.so;if(!confirm('Duyệt UNC "'+so+'"?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/unc/'+id+'/approve',{method:'POST'});showToast('OK '+(r.data&&r.data.message||'Đã duyệt'),'success');fetchAndRender();}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}
+catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}var apT;se.addEventListener('input',function(){clearTimeout(apT);apT=setTimeout(fetchAndRender,350);});document.getElementById('ap-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
+
+async function loadUnpostedVouchersView(){var TM={PK1:{label:'Phiếu kế toán',cls:'badge bg-secondary',tab:'jv',vt:'PK1'},PT1:{label:'Phiếu thu',cls:'badge bg-success',tab:'cash',vt:'PT1'},PC1:{label:'Phiếu chi',cls:'badge bg-danger',tab:'cash',vt:'PC1'},BC1:{label:'Báo Có (NH)',cls:'badge bg-primary',tab:'bank',vt:'BC1'},BN1:{label:'Báo Nợ (NH)',cls:'badge bg-warning text-dark',tab:'bank',vt:'BN1'}};var AK=Object.keys(TM),af=[];if(!document.getElementById('uv-chip-style')){var cs=document.createElement('style');cs.id='uv-chip-style';cs.textContent='.uv-chip{border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-muted);}.uv-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}';document.head.appendChild(cs);}tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;"><input id="uv-search" type="text" placeholder="Tìm số CT, diễn giải..." class="form-control" style="max-width:300px;"><div id="uv-type-filters" style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm uv-chip active" data-type="">Tất cả</button>'+AK.map(function(t){return'<button class="btn btn-sm uv-chip" data-type="'+t+'">'+TM[t].label+'</button>';}).join('')+'</div><button id="uv-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i></button><span id="uv-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="uv-result"></div>';var se=document.getElementById('uv-search'),re=document.getElementById('uv-result'),ce=document.getElementById('uv-count');async function fetchAndRender(){var q=se.value.trim(),pp=new URLSearchParams();if(q)pp.set('search',q);if(af.length)pp.set('type_filter',af.join(','));var url='/api/v1/vouchers/unposted'+(pp.toString()?'?'+pp.toString():'');re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall(url);if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' chứng từ chưa ghi sổ';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có chứng từ chưa ghi sổ</h3></div>';return;}var rows=items.map(function(v){var mc=String(v._typeMaCt||v.ma_ct||'').trim().toUpperCase(),m=TM[mc]||{label:mc,cls:'badge bg-secondary',tab:'jv',vt:mc};var ng=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tt=v.t_tien!=null?Number(v.t_tien).toLocaleString('vi-VN')+' đ':'';var sr=String(v.stt_rec||'').trim(),sc=String(v.so_ct||'').trim(),dg=String(v.dien_giai||'').trim(),lp=v.nguoi_lap?String(v.nguoi_lap).trim():'';return'<tr><td><span class="'+m.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+m.label+'</span></td><td>'+ng+'</td><td><code>'+sc+'</code></td><td style="text-align:right;font-weight:500;">'+tt+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+dg+'">'+dg+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+lp+'</td><td style="white-space:nowrap;"><button class="btn btn-sm btn-outline-primary uv-open" data-tab="'+m.tab+'" data-vt="'+m.vt+'" title="Mở"><i class="fa-solid fa-arrow-up-right-from-square"></i></button> <button class="btn btn-sm btn-outline-success uv-post" data-type="'+mc+'" data-id="'+sr+'" data-so="'+sc+'" title="Ghi sổ"><i class="fa-solid fa-check"></i></button></td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Loại CT</th><th>Ngày CT</th><th>Số CT</th><th>Số tiền</th><th>Diễn giải</th><th>Người lập</th><th style="width:80px;"></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.uv-open').forEach(function(b){b.addEventListener('click',function(){menuNav.setActive(b.dataset.tab,null,b.dataset.vt);});});re.querySelectorAll('.uv-post').forEach(function(b){b.addEventListener('click',async function(){var t=b.dataset.type,i=b.dataset.id,s=b.dataset.so;if(!confirm('Ghi sổ "'+s+'" ('+t+')?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/vouchers/'+t+'/'+i+'/post',{method:'POST'});if(r.success){showToast('OK Đã ghi sổ '+s,'success');fetchAndRender();}else{showToast('ERR '+(r.error&&r.error.message||'Lỗi'),'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}document.querySelectorAll('.uv-chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('.uv-chip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');af=c.dataset.type?[c.dataset.type]:[];fetchAndRender();});});var uvT;se.addEventListener('input',function(){clearTimeout(uvT);uvT=setTimeout(fetchAndRender,350);});document.getElementById('uv-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  PAY-ADJ-T01 — Điều chỉnh công (hr_attendance_adjustments)
+// ═══════════════════════════════════════════════════════════════════════════
+async function loadPayAdjView() {
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const ADJ_TYPES = [
+    { value: 'THEM_CONG',   label: 'Thêm ngày công' },
+    { value: 'TRU_CONG',    label: 'Trừ ngày công' },
+    { value: 'THEM_GIO_OT', label: 'Thêm giờ OT' },
+    { value: 'TAM_UNG',     label: 'Tạm ứng lương' },
+    { value: 'KHAC',        label: 'Khác' },
+  ];
+  const adjTypeLabel = v => (ADJ_TYPES.find(t => t.value === v) || { label: v }).label;
+  const IS = 'padding:8px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);outline:none;font-size:13px;';
+
+  tabContent.innerHTML = `
+    <div class="glass-card data-table-container">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;">
+        <div style="display:flex;flex-direction:column;">
+          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Kỳ (tháng/năm)</label>
+          <input type="month" id="adj-period" value="${thisMonth}" style="${IS}">
+        </div>
+        <div style="display:flex;flex-direction:column;">
+          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Mã nhân viên</label>
+          <input type="text" id="adj-emp" placeholder="Để trống = tất cả" style="${IS}min-width:160px;">
+        </div>
+        <button id="btn-adj-search" class="btn btn-secondary"><i class="fa-solid fa-search"></i> Tìm</button>
+        <button id="btn-adj-add" class="btn btn-primary" style="margin-left:auto;">
+          <i class="fa-solid fa-plus"></i> Thêm điều chỉnh
+        </button>
+      </div>
+      <div id="adj-table-wrap">
+        <div style="text-align:center;padding:32px;color:var(--text-muted);">
+          <i class="fa-solid fa-spinner fa-spin"></i> Đang tải...
+        </div>
+      </div>
+    </div>`;
+
+  async function loadAdjTable() {
+    const wrap = document.getElementById('adj-table-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+    const periodRaw = document.getElementById('adj-period').value;
+    const period = periodRaw ? periodRaw.replace('-', '') : '';
+    const emp = document.getElementById('adj-emp').value.trim();
+    let qs = '';
+    if (period) qs += `period=${period}`;
+    if (emp) qs += `${qs ? '&' : ''}employee_id=${encodeURIComponent(emp)}`;
+    try {
+      const res = await apiCall(`/api/v1/payroll/adjustments${qs ? '?' + qs : ''}`);
+      const items = res.data || [];
+      if (!items.length) {
+        wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted);">
+          <i class="fa-solid fa-sliders" style="font-size:2rem;opacity:0.3;"></i>
+          <p style="margin-top:8px;">Chưa có bản ghi điều chỉnh nào.</p></div>`;
+        return;
+      }
+      const rows = items.map(r => `<tr>
+        <td><code>${r.emp_code}</code><br><small style="color:var(--text-muted);">${r.full_name}</small></td>
+        <td><strong>${r.period ? r.period.slice(4,6) + '/' + r.period.slice(0,4) : ''}</strong></td>
+        <td>${adjTypeLabel(r.adj_type)}</td>
+        <td style="text-align:right;font-weight:600;">${Number(r.adj_days).toLocaleString('vi-VN')}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.note||''}">${r.note || '—'}</td>
+        <td style="font-size:12px;color:var(--text-muted);">${r.created_by || '—'}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-icon btn-edit adj-edit-btn" title="Sửa"
+              data-id="${r.id}" data-type="${r.adj_type}" data-days="${r.adj_days}"
+              data-note="${(r.note||'').replace(/"/g,'&quot;')}" data-emp="${r.emp_code}" data-period="${r.period}">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+            <button class="btn-icon btn-delete adj-del-btn" title="Xóa" data-id="${r.id}" data-emp="${r.emp_code}">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </td>
+      </tr>`).join('');
+      wrap.innerHTML = `
+        <table class="data-table" style="font-size:13px;">
+          <thead><tr>
+            <th>Nhân viên</th><th>Kỳ</th><th>Loại điều chỉnh</th>
+            <th style="text-align:right;">Số ngày/giờ</th>
+            <th>Ghi chú</th><th>Người lập</th>
+            <th style="width:80px;text-align:center;">Thao tác</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="padding:8px 4px;font-size:12px;color:var(--text-muted);">${items.length} bản ghi</div>`;
+      wrap.querySelectorAll('.adj-edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => openAdjModal({
+          id: btn.dataset.id, adj_type: btn.dataset.type,
+          adj_days: btn.dataset.days, note: btn.dataset.note,
+          emp_code: btn.dataset.emp, period: btn.dataset.period,
+        }));
+      });
+      wrap.querySelectorAll('.adj-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => deleteAdj(btn.dataset.id, btn.dataset.emp));
+      });
+    } catch (e) {
+      wrap.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${e.message}</div>`;
+    }
+  }
+
+  function openAdjModal(data = {}) {
+    const isEdit = !!data.id;
+    const periodVal = data.period
+      ? data.period.slice(0, 4) + '-' + data.period.slice(4, 6)
+      : document.getElementById('adj-period').value;
+    const IS2 = 'width:100%;' + IS + 'margin-top:4px;display:block;';
+    const typeOpts = ADJ_TYPES.map(t =>
+      `<option value="${t.value}" ${data.adj_type === t.value ? 'selected' : ''}>${t.label}</option>`).join('');
+    const html = `<form id="adj-form" autocomplete="off">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label style="font-size:12px;color:var(--text-muted);">Mã nhân viên *</label>
+          <input id="adj-f-emp" type="text" style="${IS2}" value="${data.emp_code||''}" ${isEdit?'readonly':''} required></div>
+        <div><label style="font-size:12px;color:var(--text-muted);">Kỳ *</label>
+          <input id="adj-f-period" type="month" style="${IS2}" value="${periodVal}" ${isEdit?'readonly':''} required></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+        <div><label style="font-size:12px;color:var(--text-muted);">Loại điều chỉnh *</label>
+          <select id="adj-f-type" style="${IS2}" required>${typeOpts}</select></div>
+        <div><label style="font-size:12px;color:var(--text-muted);">Số ngày / giờ *</label>
+          <input id="adj-f-days" type="number" step="0.001" style="${IS2}" value="${data.adj_days||''}" required></div>
+      </div>
+      <div style="margin-top:12px;"><label style="font-size:12px;color:var(--text-muted);">Ghi chú</label>
+        <input id="adj-f-note" type="text" style="${IS2}" value="${data.note||''}" maxlength="300"></div>
+      <div id="adj-form-err" class="alert alert-danger hidden" style="margin-top:10px;font-size:13px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;border-top:1px solid var(--border-color);padding-top:14px;">
+        <button type="button" class="btn btn-action" id="adj-cancel-btn">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="adj-save-btn">
+          <i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật' : 'Lưu'}
+        </button>
+      </div>
+    </form>`;
+    openModal(isEdit ? 'Sửa điều chỉnh công' : 'Thêm điều chỉnh công', html);
+    document.getElementById('adj-cancel-btn').addEventListener('click', closeModal);
+    document.getElementById('adj-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('adj-form-err');
+      errEl.classList.add('hidden');
+      const saveBtn = document.getElementById('adj-save-btn');
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu…';
+      const periodStr = (document.getElementById('adj-f-period').value || '').replace('-', '');
+      const payload = {
+        period:   periodStr,
+        emp_code: document.getElementById('adj-f-emp').value.trim(),
+        adj_type: document.getElementById('adj-f-type').value,
+        adj_days: document.getElementById('adj-f-days').value,
+        note:     document.getElementById('adj-f-note').value.trim(),
+      };
+      try {
+        let res;
+        if (isEdit) {
+          res = await apiCall(`/api/v1/payroll/adjustments/${data.id}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        } else {
+          res = await apiCall('/api/v1/payroll/adjustments', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+        }
+        if (!res.success) throw new Error(res.error?.message || 'Lỗi không xác định');
+        closeModal();
+        showToast(`✅ ${isEdit ? 'Đã cập nhật' : 'Đã thêm'} điều chỉnh công`, 'success');
+        loadAdjTable();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật' : 'Lưu'}`;
+      }
+    });
+  }
+
+  async function deleteAdj(id, empCode) {
+    if (!confirm(`Xóa bản ghi điều chỉnh của nhân viên ${empCode}?`)) return;
+    try {
+      const res = await apiCall(`/api/v1/payroll/adjustments/${id}`, { method: 'DELETE' });
+      if (!res.success) throw new Error(res.error?.message);
+      showToast('✅ Đã xóa bản ghi điều chỉnh', 'success');
+      loadAdjTable();
+    } catch (e) {
+      showToast(`❌ ${e.message}`, 'error');
+    }
+  }
+
+  document.getElementById('btn-adj-search').addEventListener('click', loadAdjTable);
+  document.getElementById('adj-period').addEventListener('change', loadAdjTable);
+  document.getElementById('btn-adj-add').addEventListener('click', () => openAdjModal());
+  document.getElementById('adj-emp').addEventListener('keypress', e => { if (e.key === 'Enter') loadAdjTable(); });
+  await loadAdjTable();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  PAY-SLIP-T01 — Phiếu lương cá nhân (xem + in)
+// ═══════════════════════════════════════════════════════════════════════════
+async function loadPaySlipView() {
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const fmtVND = v => Number(v || 0).toLocaleString('vi-VN') + ' ₫';
+  const RUN_STATUS = { '0': 'Nháp', '1': 'Đã duyệt', '2': 'Đã ghi sổ' };
+  const IS = 'padding:8px 12px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);outline:none;font-size:13px;';
+
+  tabContent.innerHTML = `
+    <div class="glass-card data-table-container">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;">
+        <div style="display:flex;flex-direction:column;">
+          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Kỳ *</label>
+          <input type="month" id="slip-period" value="${thisMonth}" style="${IS}">
+        </div>
+        <div style="display:flex;flex-direction:column;">
+          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Mã nhân viên</label>
+          <input type="text" id="slip-emp" placeholder="Để trống = tất cả" style="${IS}min-width:160px;">
+        </div>
+        <button id="btn-slip-search" class="btn btn-primary">
+          <i class="fa-solid fa-search"></i> Tìm
+        </button>
+      </div>
+      <div id="slip-table-wrap">
+        <div style="text-align:center;padding:32px;color:var(--text-muted);">
+          <i class="fa-solid fa-spinner fa-spin"></i> Đang tải...
+        </div>
+      </div>
+    </div>`;
+
+  async function loadSlipTable() {
+    const wrap = document.getElementById('slip-table-wrap');
+    if (!wrap) return;
+    wrap.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+    const periodRaw = document.getElementById('slip-period').value;
+    const period = periodRaw ? periodRaw.replace('-', '') : '';
+    const emp = document.getElementById('slip-emp').value.trim();
+    let qs = '';
+    if (period) qs += `period=${period}`;
+    if (emp) qs += `${qs ? '&' : ''}employee_id=${encodeURIComponent(emp)}`;
+    try {
+      const res = await apiCall(`/api/v1/payroll/slips${qs ? '?' + qs : ''}`);
+      const items = res.data || [];
+      if (!items.length) {
+        wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted);">
+          <i class="fa-solid fa-file-lines" style="font-size:2rem;opacity:0.3;"></i>
+          <p style="margin-top:8px;">Không tìm thấy phiếu lương. Hãy tính lương trước ở tab Kỳ lương.</p>
+        </div>`;
+        return;
+      }
+      const rows = items.map(r => {
+        const statusLbl = RUN_STATUS[String(r.run_status)] || String(r.run_status);
+        const statusColor = r.run_status == 2 ? '#4ade80' : r.run_status == 1 ? '#a5b4fc' : '#fbbf24';
+        return `<tr style="cursor:pointer;" class="slip-row"
+            data-run="${r.run_id}" data-emp="${r.emp_id}"
+            data-name="${r.full_name}" data-code="${r.emp_code}">
+          <td><code>${r.emp_code}</code></td>
+          <td>${r.full_name}</td>
+          <td>${r.dept_code || ''}</td>
+          <td style="text-align:right;">${fmtVND(r.base_salary)}</td>
+          <td style="text-align:right;">${fmtVND(r.allowance)}</td>
+          <td style="text-align:right;color:#f87171;">${fmtVND(r.total_deduction)}</td>
+          <td style="text-align:right;font-weight:700;color:#4ade80;">${fmtVND(r.net_pay)}</td>
+          <td><span style="background:rgba(0,0,0,0.2);color:${statusColor};padding:3px 8px;border-radius:99px;font-size:11px;">${statusLbl}</span></td>
+        </tr>`;
+      }).join('');
+      wrap.innerHTML = `
+        <table class="data-table" style="font-size:13px;">
+          <thead><tr>
+            <th>Mã NV</th><th>Họ tên</th><th>Phòng ban</th>
+            <th style="text-align:right;">Lương CB</th>
+            <th style="text-align:right;">Phụ cấp</th>
+            <th style="text-align:right;">Khấu trừ</th>
+            <th style="text-align:right;">Thực lĩnh</th>
+            <th>Trạng thái</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="padding:8px 4px;font-size:12px;color:var(--text-muted);">${items.length} nhân viên — Click vào hàng để xem chi tiết & in phiếu</div>`;
+      wrap.querySelectorAll('.slip-row').forEach(row => {
+        row.addEventListener('click', () => openSlipModal(
+          row.dataset.run, row.dataset.emp, row.dataset.name, row.dataset.code));
+      });
+    } catch (e) {
+      wrap.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${e.message}</div>`;
+    }
+  }
+
+  async function openSlipModal(runId, empId, fullName, empCode) {
+    openModal(`Phiếu lương — ${empCode}: ${fullName}`,
+      '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>');
+    try {
+      const res = await apiCall(`/api/v1/payroll/slips/${runId}/${empId}`);
+      const d = res.data;
+      const em = d.emp;
+      const periodStr = em.period
+        ? String(em.period).slice(4, 6) + '/' + String(em.period).slice(0, 4) : '';
+      const earningRows = (d.earnings || []).map(l => `
+        <tr>
+          <td>${l.comp_code}</td>
+          <td style="color:var(--success);text-align:right;font-weight:600;">
+            ${fmtVND(parseFloat(l.amount||0) + parseFloat(l.adjustment||0))}
+          </td>
+          <td style="font-size:11px;color:var(--text-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${l.trace||''}">${l.trace||''}</td>
+        </tr>`).join('');
+      const deductRows = (d.deductions || []).map(l => `
+        <tr>
+          <td>${l.comp_code}</td>
+          <td style="color:#f87171;text-align:right;font-weight:600;">
+            (${fmtVND(parseFloat(l.amount||0) + parseFloat(l.adjustment||0))})
+          </td>
+          <td style="font-size:11px;color:var(--text-muted);">${l.trace||''}</td>
+        </tr>`).join('');
+      const bodyHtml = `
+        <div id="slip-print-content">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;border-bottom:2px solid var(--border-color);padding-bottom:12px;">
+            <div>
+              <h4 style="margin:0;font-size:16px;">PHIẾU LƯƠNG THÁNG ${periodStr}</h4>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+                <strong>${em.emp_code}</strong> — ${em.full_name}
+                ${em.dept_code ? ' | Phòng ban: ' + em.dept_code : ''}
+                ${em.position ? ' | ' + em.position : ''}
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                Ngày công tiêu chuẩn: <strong>${em.std_workdays}</strong> ngày
+              </div>
+            </div>
+            <button id="btn-print-slip" class="btn btn-secondary" style="font-size:12px;padding:6px 14px;white-space:nowrap;">
+              <i class="fa-solid fa-print"></i> In phiếu
+            </button>
+          </div>
+          <table class="data-table" style="font-size:13px;margin-bottom:16px;">
+            <thead><tr><th>Khoản mục</th><th style="text-align:right;">Số tiền</th><th>Diễn giải</th></tr></thead>
+            <tbody>
+              ${(d.earnings||[]).length ? `
+              <tr><td colspan="3" style="background:rgba(99,102,241,0.08);font-weight:600;padding:5px 10px;font-size:12px;">THU NHẬP</td></tr>
+              ${earningRows}` : ''}
+              ${(d.deductions||[]).length ? `
+              <tr><td colspan="3" style="background:rgba(239,68,68,0.08);font-weight:600;padding:5px 10px;font-size:12px;">KHẤU TRỪ</td></tr>
+              ${deductRows}` : ''}
+            </tbody>
+            <tfoot>
+              <tr style="background:rgba(34,197,94,0.1);">
+                <td colspan="2" style="text-align:right;font-weight:800;font-size:15px;padding:14px 10px;">
+                  THỰC LĨNH: <span style="color:#4ade80;font-size:17px;">${fmtVND(d.netPay)}</span>
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div style="display:flex;gap:24px;font-size:12px;color:var(--text-muted);padding-top:4px;">
+            <span>Tổng thu nhập: <strong style="color:#4ade80;">${fmtVND(d.totalEarning)}</strong></span>
+            <span>Tổng khấu trừ: <strong style="color:#f87171;">${fmtVND(d.totalDeduction)}</strong></span>
+          </div>
+        </div>`;
+      const modalBody = document.getElementById('modal-body');
+      if (modalBody) modalBody.innerHTML = bodyHtml;
+      document.getElementById('btn-print-slip')?.addEventListener('click', () => {
+        const content = document.getElementById('slip-print-content').innerHTML;
+        const win = window.open('', '_blank', 'width=780,height=900,scrollbars=yes');
+        win.document.write(`<!DOCTYPE html><html><head><title>Phiếu lương ${em.emp_code}</title>
+          <style>
+            body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#111;font-size:13px;}
+            table{width:100%;border-collapse:collapse;margin:12px 0;}
+            th,td{border:1px solid #ddd;padding:7px 10px;}
+            th{background:#f3f4f6;font-size:12px;}
+            h4{font-size:16px;margin:0 0 4px;}
+            @media print{button{display:none!important;}}
+          </style></head><body>${content}
+          <script>window.onload=()=>{window.print();};<\/script></body></html>`);
+        win.document.close();
+      });
+    } catch (e) {
+      const modalBody = document.getElementById('modal-body');
+      if (modalBody) modalBody.innerHTML =
+        `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${e.message}</div>`;
+    }
+  }
+
+  document.getElementById('btn-slip-search').addEventListener('click', loadSlipTable);
+  document.getElementById('slip-period').addEventListener('change', loadSlipTable);
+  document.getElementById('slip-emp').addEventListener('keypress', e => { if (e.key === 'Enter') loadSlipTable(); });
+  await loadSlipTable();
+}
 

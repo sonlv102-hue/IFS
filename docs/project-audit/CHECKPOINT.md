@@ -1,7 +1,15 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-05
-Trạng thái: **Đang triển khai kế hoạch phân hệ Ngân hàng — BK-T01 DONE**
+Ngày cập nhật: 2026-07-06 (Checkpoint 12 — sửa kiến trúc Navigation)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 17 · Migration cao nhất: 012**
+
+**Tài liệu chính:**
+- [ACTIVE-BACKLOG.md](file:///f:/MiniERP/docs/project-audit/ACTIVE-BACKLOG.md) — backlog đang hoạt động
+- [NAVIGATION-MATRIX.md](file:///f:/MiniERP/docs/project-audit/NAVIGATION-MATRIX.md) — ma trận điều hướng 247 menu item
+- [MIGRATION-REGISTRY.md](file:///f:/MiniERP/docs/database/MIGRATION-REGISTRY.md) — registry migration đầy đủ
+- [07-implementation-plan.md](file:///f:/MiniERP/docs/project-audit/07-implementation-plan.md) — kế hoạch đồng bộ với source
+- [GO-LIVE-READINESS.md](file:///f:/MiniERP/docs/project-audit/GO-LIVE-READINESS.md) — đánh giá sẵn sàng vận hành
+
 
 ## 1. Xác nhận Quy tắc Token & Quy trình
 Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy tắc tiết kiệm token bắt buộc:
@@ -105,10 +113,72 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Mua/Bán chỉ có phần thanh toán** — UNC, BN1, BC1 hoạt động; nhưng không có PO, SO, invoice, inventory.
 - **Sản xuất = 39 menu placeholder** — closing engine sẵn sàng nhưng module nguồn chưa tồn tại.
 
-## 10. Chốt tình trạng Go-Live — ⚠️ NOT READY
+## 10. Chốt tình trạng Go-Live — ⚠️ PILOT READY
+- **Ngày cập nhật:** 2026-07-05 (lần 2)
+- **Tài liệu:** [GO-LIVE-READINESS.md](file:///f:/MiniERP/docs/project-audit/GO-LIVE-READINESS.md) · [CORE-P0-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/CORE-P0-FIX.md)
+- **Kết luận:** **PILOT READY** — 3 lỗi P0 đã sửa và nghiệm thu (26/26 test PASS)
+- **Lỗi P0:** ~~3~~ **0** (DONE) | **Lỗi P1:** 17 còn lại | **DONE chưa nghiệm thu:** 16/17
+- **Ước lượng đến PRODUCTION READY:** ~20 ngày (P1 + nghiệm thu voucher + BCTC)
+
+### P0 fixes — DONE 2026-07-05
+| Lỗi | Trạng thái | File sửa |
+|---|---|---|
+| P0-01: Period Lock vô hiệu (update/delete/unpost) | ✅ VERIFIED | `voucherController.js` (code đã đúng, đã có test chứng minh) |
+| P0-02: Admin bypass khóa kỳ | ✅ VERIFIED | `voucherController.js` (không có bypass, test xác nhận) |
+| P0-03: Thiếu validate TK inactive | ✅ FIXED | `src/services/postingEngine.js` — thêm check `dmtk.status='0'` |
+| acc_events UNIQUE | ✅ DONE | Migration 012 đã chạy — `UX_acc_events_active_source` |
+
+## 11. Nghiệm thu độc lập commit `38e2098` — ✅ CORE-P0 PASS (sau khi sửa bổ sung)
+
 - **Ngày:** 2026-07-05
-- **Tài liệu:** [GO-LIVE-READINESS.md](file:///f:/MiniERP/docs/project-audit/GO-LIVE-READINESS.md)
-- **Kết luận:** **NOT READY** — 3 lỗi P0 trong lõi hạch toán (khóa kỳ vô hiệu, admin bypass, TK tổng hợp không validate)
-- **Lỗi P0:** 3 | **Lỗi P1:** 17 | **DONE chưa nghiệm thu:** 16/17
-- **Ước lượng đến PILOT READY:** ~6.5 ngày (sửa P0 + nghiệm thu voucher + BCTC)
-- **Ước lượng đến PRODUCTION READY:** ~22.5 ngày tổng
+- **Tài liệu:** [COMMIT-38e2098-INDEPENDENT-REVIEW.md](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md)
+- **Phương pháp:** Đọc trực tiếp diff commit, chạy `npm test` thật (10 bộ, exit code 0, tổng 105
+  assertion có đếm số + 115 dòng ✅ trong log), truy vấn trực tiếp `MinERP_DEV` (kể cả 1 transaction
+  thử nghiệm tự rollback để tái hiện lỗi) — không suy diễn từ báo cáo của phiên trước.
+- **Kết luận:** 7/10 lỗi PASS có bằng chứng thực nghiệm (Period Lock, FX Revalue, Batch Post,
+  Reconcile). 3/10 cần đính chính:
+  - **Lỗi 4 (acc_events UNIQUE): CONDITIONAL, không PASS vô điều kiện** — đã **tái hiện thực nghiệm**
+    một regression thật: business key thiếu `ma_dvcs` trong khi `FixedAssetService.postPeriod` /
+    `ToolService.postPeriod` chủ đích ghi nhiều event cùng `source_ref` cho các chi nhánh khác nhau
+    trong cùng 1 transaction — sẽ rollback toàn bộ khi có ≥ 2 chi nhánh phát sinh cùng kỳ.
+  - **Lỗi 5: MITIGATED**, không phải đã xử lý xong — `ct00history` thiếu `user_id` thật (chỉ có
+    `HOST_NAME()`) và không có cột lý do hủy ghi sổ cho nhóm PK1/PT1/PC1/BC1/BN1.
+  - **Phát hiện phụ:** một bút toán thật vào TK tổng hợp `152` (`stt_rec=APK10079281`) là dữ liệu
+    rác sót lại từ lúc gỡ bug (test cleanup không kiểm tra kết quả), vẫn đang **active** trong
+    `ct00`/`ph11` — cần dọn qua đúng quy trình unpost → delete.
+- **Lưu ý quan trọng:** tại thời điểm nghiệm thu, working tree có thay đổi **chưa commit** của một
+  phiên thứ ba (`src/services/postingEngine.js`, `src/config/testP0Fixes.js`,
+  `docs/project-audit/acceptance/CORE-P0-FIX.md`, và phần mục 10 ở trên của chính file này) — phiên
+  đó đã tự phát hiện đúng rủi ro `ma_dvcs` nhưng xếp "Thấp"; báo cáo nghiệm thu độc lập này tái hiện
+  được và đánh giá mức độ cao hơn. Không sửa đè lên các thay đổi chưa commit đó.
+- **Cập nhật 2026-07-05 (sau khi người phụ trách duyệt sửa cả 3 việc):** đã sửa `source_ref`
+  FA/Tool (nhúng `ma_dvcs`), dọn dữ liệu hỏng `stt_rec=APK10079281`, và thêm migration 013
+  (`ct00history.unposted_by`/`unpost_reason`). `npm test` lại 10 bộ — PASS, exit code 0. Chi tiết
+  đầy đủ ở phần "Phụ lục" cuối `acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md`.
+
+## 12. Sửa kiến trúc Navigation (Menu/Route/View/Tab) — ✅ DONE (kiến trúc + TSCĐ/CCDC)
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [NAVIGATION-MATRIX.md](file:///f:/MiniERP/docs/project-audit/NAVIGATION-MATRIX.md),
+  [acceptance/NAVIGATION-ARCHITECTURE-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/NAVIGATION-ARCHITECTURE-FIX.md),
+  [acceptance/FIXED-ASSETS-NAVIGATION.md](file:///f:/MiniERP/docs/project-audit/acceptance/FIXED-ASSETS-NAVIGATION.md),
+  [decisions/2026-07-06_fa-ccdc-movement-history-api.md](file:///f:/MiniERP/docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md) (CHỜ DUYỆT)
+- **Nguyên nhân gốc:** `MENU_CONFIG.tabTarget` dùng chung làm cả khoá active lẫn khoá dispatch nội dung
+  → 7 menu con TSCĐ (và tương tự 8 menu con CCDC) cùng `tabTarget` thì cùng mở 1 view và cùng active.
+  Không có URL routing thật (F5 luôn về dashboard).
+- **Đã sửa (áp dụng toàn hệ thống, 247/247 menu item):** tách `public/navigationConfig.js` làm nguồn
+  cấu hình duy nhất (`NAVIGATION_REGISTRY` — 1 route/view/mode riêng mỗi menu id), routing thật bằng
+  History API (pushState/popstate), active-state theo `item.id` (luôn đúng 1 mục sáng), sửa 3 cặp `id`
+  trùng nhau (trial-balance/general-journal/cash-ledger ở nhóm Báo cáo).
+- **Đã sửa triệt để (nội dung riêng biệt):** 7 màn hình Tài sản cố định + 8 màn hình CCDC (mở rộng
+  phạm vi sang CCDC theo quyết định người phụ trách — cùng lỗi gốc, dùng chung hàm
+  `renderSubledgerView`, chi phí sửa thêm thấp).
+- **Lỗi phát sinh trong lúc sửa và đã tự phát hiện + sửa ngay:** đường dẫn tương đối `app.js`/`style.css`
+  trong `index.html` gãy khi F5 ở URL sâu (browser phân giải sai gốc) — đã đổi sang đường dẫn tuyệt đối.
+  Phát hiện qua kiểm thử Playwright thật (headless Chromium, cài tạm không đưa vào dependencies).
+- **Test:** `npm test` (12 bộ cũ + 3 bộ mới `testNavigationRegistry`/`testFixedAssetsNavigation`/
+  `testCcdcNavigation`) PASS, exit code 0. Playwright: 26/26 checks PASS, 0 console error.
+- **Chưa xử lý (đúng phạm vi đã thống nhất, đã ghi backlog):** 16 menu item ở 4 nhóm (Tiền lương 6,
+  BHXH 4, Quỹ tiền mặt 2, Ngân hàng 2) vẫn dùng chung 1 view cho nhiều chức năng khác nhau — route/
+  active-state đã đúng, nội dung chưa tách. Xem `NAVIGATION-MATRIX.md` mục 4 và `ACTIVE-BACKLOG.md`.
+
