@@ -984,6 +984,108 @@ document.addEventListener('DOMContentLoaded', () => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
   }
 
+  // Mở popup nội dung HTML có xác thực — token gửi qua header, không qua URL
+  async function openAuthPopup(url, features) {
+    const win = window.open('', '_blank', features || 'width=920,height=720,scrollbars=yes');
+    if (!win) { showToast('Trình duyệt chặn popup — hãy cho phép popup cho trang này.', 'error'); return; }
+    try {
+      const res = await fetch(url, { headers: { 'Authorization': `Bearer ${localStorage.getItem('minierp_token') || ''}` } });
+      const html = await res.text();
+      if (!res.ok) throw new Error(`Không tải được nội dung (HTTP ${res.status})`);
+      win.document.open(); win.document.write(html); win.document.close();
+    } catch (err) {
+      win.close();
+      showToast(`❌ ${err.message}`, 'error');
+    }
+  }
+
+  // Tải file có xác thực (Excel/PDF) — token gửi qua header, không qua URL
+  async function downloadAuthFile(url, fallbackName) {
+    try {
+      const res = await fetch(url, { headers: { 'Authorization': `Bearer ${localStorage.getItem('minierp_token') || ''}` } });
+      if (!res.ok) {
+        let msg = `Tải file thất bại (HTTP ${res.status})`;
+        try { msg = (await res.json()).error?.message || msg; } catch (e) { /* body không phải JSON */ }
+        throw new Error(msg);
+      }
+      const cd = res.headers.get('Content-Disposition') || '';
+      const m = cd.match(/filename="?([^";]+)"?/);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (m && m[1]) || fallbackName || 'download.xlsx';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (err) {
+      showToast(`❌ ${err.message}`, 'error');
+    }
+  }
+  // Cho onclick trong HTML sinh động gọi được (bên trong IIFE)
+  window.MiniERPPrint = (type, id) => openAuthPopup(`/api/v1/print/${type}/${id}`);
+
+  // Biến <select> dài thành ô gõ-để-lọc (dropdown tìm kiếm) — dùng cho danh mục
+  // 628 tài khoản / 1.869 đối tác. Select gốc vẫn giữ giá trị; UI là input + list.
+  function enhanceSelectSearch(sel, placeholder) {
+    if (!sel || sel.dataset.enhanced) return;
+    sel.dataset.enhanced = '1';
+    sel.removeAttribute('required'); // validation thực hiện ở submit handler (select bị ẩn không focus được)
+
+    const wrap = document.createElement('div');
+    wrap.className = 'searchable-select';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    sel.style.display = 'none';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'searchable-select-input';
+    input.placeholder = placeholder || 'Gõ để tìm...';
+    input.autocomplete = 'off';
+    const list = document.createElement('div');
+    list.className = 'searchable-select-list hidden';
+    wrap.appendChild(input);
+    wrap.appendChild(list);
+
+    const options = Array.from(sel.options).map(o => ({ value: o.value, label: o.textContent.trim() }));
+    const sync = () => {
+      const o = sel.options[sel.selectedIndex];
+      input.value = (o && o.value) ? o.textContent.trim() : '';
+    };
+    sync();
+
+    function render(q) {
+      const ql = (q || '').toLowerCase();
+      const matches = options.filter(o => !ql || o.label.toLowerCase().includes(ql)).slice(0, 60);
+      list.innerHTML = matches.length
+        ? matches.map(o => `<div class="searchable-select-item" data-value="${o.value}">${o.label || '<i>-- Không chọn --</i>'}</div>`).join('')
+        : '<div class="searchable-select-empty">Không có kết quả phù hợp</div>';
+      list.classList.remove('hidden');
+      list.querySelectorAll('.searchable-select-item').forEach(item => {
+        item.addEventListener('mousedown', (e) => { // mousedown chạy trước blur
+          e.preventDefault();
+          sel.value = item.dataset.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          sync();
+          list.classList.add('hidden');
+          input.blur();
+        });
+      });
+    }
+
+    input.addEventListener('focus', () => { input.select(); render(''); });
+    input.addEventListener('input', () => render(input.value));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { // chọn kết quả đầu tiên
+        e.preventDefault();
+        const first = list.querySelector('.searchable-select-item');
+        if (first) first.dispatchEvent(new MouseEvent('mousedown'));
+      } else if (e.key === 'Escape') {
+        list.classList.add('hidden'); sync();
+      }
+    });
+    input.addEventListener('blur', () => setTimeout(() => { list.classList.add('hidden'); sync(); }, 150));
+  }
+
   function loadAccountingFlowView() {
     tabContent.innerHTML = `
       <div class="workflow-shell">
@@ -1913,11 +2015,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.querySelectorAll('.btn-print-tx').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const vId = btn.getAttribute('data-id');
-        const t   = localStorage.getItem('minierp_token') || '';
-        window.open(`/api/v1/print/${type}/${vId}?token=${encodeURIComponent(t)}`, '_blank', 'width=920,height=720,scrollbars=yes');
-      });
+      btn.addEventListener('click', () => openAuthPopup(`/api/v1/print/${type}/${btn.getAttribute('data-id')}`));
     });
   }
 
@@ -2083,10 +2181,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ${ledgerSection}
 
           <div style="display: flex; justify-content: flex-end; margin-top: 24px; gap: 10px;">
-            <button class="btn btn-secondary" style="gap:6px;" onclick="
-              const t = localStorage.getItem('minierp_token') || '';
-              window.open('/api/v1/print/${type}/${id}?token='+encodeURIComponent(t), '_blank', 'width=920,height=720,scrollbars=yes');
-            ">
+            <button class="btn btn-secondary" style="gap:6px;" onclick="window.MiniERPPrint('${type}', '${id}')">
               <i class="fa-solid fa-print"></i> In chứng từ
             </button>
             <button class="btn btn-action" onclick="document.getElementById('modal-container').classList.add('hidden')">Đóng cửa sổ</button>
@@ -2321,6 +2416,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       openModal(modalTitleText, editorHtml);
 
+      // Dropdown gõ-để-lọc cho TK quỹ/NH và đối tác ở phần header
+      enhanceSelectSearch(document.getElementById('v-head-tk'), 'Gõ số hiệu hoặc tên TK quỹ/NH...');
+      enhanceSelectSearch(document.getElementById('v-head-kh'), 'Gõ mã hoặc tên đối tác...');
+
       const tbody = document.getElementById('voucher-detail-tbody');
 
       function addRow(data = null) {
@@ -2387,6 +2486,10 @@ document.addEventListener('DOMContentLoaded', () => {
           el.addEventListener('change', recalculateTotals);
           el.addEventListener('keyup', recalculateTotals);
         });
+
+        // Dropdown gõ-để-lọc cho TK và đối tác của dòng
+        enhanceSelectSearch(tr.querySelector('.row-tk'), 'Gõ số hiệu hoặc tên TK...');
+        enhanceSelectSearch(tr.querySelector('.row-kh'), 'Gõ mã hoặc tên đối tác...');
       }
 
       details.forEach(d => addRow(d));
@@ -2438,6 +2541,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (type !== 'PK1') {
           vHeader.tk = document.getElementById('v-head-tk').value;
           vHeader.ma_kh = document.getElementById('v-head-kh').value;
+          // Validation thay cho native required (select đã được enhance thành ô tìm kiếm)
+          if (!vHeader.tk) {
+            errEl.innerText = 'Bắt buộc phải chọn tài khoản Quỹ / Ngân hàng!';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (!vHeader.ma_kh) {
+            errEl.innerText = 'Bắt buộc phải chọn đối tác giao dịch!';
+            errEl.classList.remove('hidden');
+            return;
+          }
         }
 
         let vDetails = [];
@@ -2648,9 +2762,8 @@ document.addEventListener('DOMContentLoaded', () => {
           </button>
         </div>`;
       document.getElementById('btn-export-tb-excel')?.addEventListener('click', () => {
-        const token = localStorage.getItem('minierp_token');
         const branchQ = branch ? `&branch=${encodeURIComponent(branch)}` : '';
-        window.open(`/api/v1/export/tb?fromDate=${fromDate}&toDate=${toDate}${branchQ}&token=${encodeURIComponent(token)}`, '_blank');
+        downloadAuthFile(`/api/v1/export/tb?fromDate=${fromDate}&toDate=${toDate}${branchQ}`, 'CDPS.xlsx');
       });
 
 
@@ -3195,8 +3308,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const qs = type === 'B01'
               ? `report=${type}&date=${toDate}&period_type=${periodType}${branchParam}`
               : `report=${type}&fromDate=${fromDate}&toDate=${toDate}&period_type=${periodType}${branchParam}`;
-            const token = localStorage.getItem('minierp_token');
-            window.open(`/api/v1/export/fs?${qs}&token=${encodeURIComponent(token)}`, '_blank');
+            downloadAuthFile(`/api/v1/export/fs?${qs}`, `${type}_TT99.xlsx`);
           });
         }
       } catch (err) {

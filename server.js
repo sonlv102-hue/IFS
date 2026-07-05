@@ -201,15 +201,15 @@ app.post('/api/v1/users/:id/reset-password', authenticateToken, requirePermissio
 
 // Currency & Exchange Rates APIs (Protected)
 app.get('/api/v1/currencies',                  authenticateToken, requirePermission('admin.view'),    getCurrencies);
-app.post('/api/v1/currencies',                 authenticateToken, requirePermission('admin.view'),    createCurrency);
-app.put('/api/v1/currencies/:ma',              authenticateToken, requirePermission('admin.view'),    updateCurrency);
-app.delete('/api/v1/currencies/:ma',           authenticateToken, requirePermission('admin.view'),    deleteCurrency);
+app.post('/api/v1/currencies',                 authenticateToken, requirePermission('admin.manage'),  createCurrency);
+app.put('/api/v1/currencies/:ma',              authenticateToken, requirePermission('admin.manage'),  updateCurrency);
+app.delete('/api/v1/currencies/:ma',           authenticateToken, requirePermission('admin.manage'),  deleteCurrency);
 
 app.get('/api/v1/exchange-rates/current',      authenticateToken,                                    getCurrentRates);
 app.get('/api/v1/exchange-rates',              authenticateToken, requirePermission('admin.view'),    getExchangeRates);
-app.post('/api/v1/exchange-rates',             authenticateToken, requirePermission('admin.view'),    createExchangeRate);
-app.put('/api/v1/exchange-rates/:id',          authenticateToken, requirePermission('admin.view'),    updateExchangeRate);
-app.delete('/api/v1/exchange-rates/:id',       authenticateToken, requirePermission('admin.view'),    deleteExchangeRate);
+app.post('/api/v1/exchange-rates',             authenticateToken, requirePermission('admin.manage'),  createExchangeRate);
+app.put('/api/v1/exchange-rates/:id',          authenticateToken, requirePermission('admin.manage'),  updateExchangeRate);
+app.delete('/api/v1/exchange-rates/:id',       authenticateToken, requirePermission('admin.manage'),  deleteExchangeRate);
 
 // Accounting Periods (Kỳ kế toán / Khóa sổ)
 app.get('/api/v1/periods',                     authenticateToken, requirePermission('admin.view'),    listPeriods);

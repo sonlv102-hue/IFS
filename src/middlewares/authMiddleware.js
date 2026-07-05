@@ -10,8 +10,8 @@ const isAdmin = (user) => user && user.role === 'admin';
 
 export function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
-  // Cho phép token qua query param ?token= (dùng cho window.open() print popup)
-  const token = (authHeader && authHeader.split(' ')[1]) || req.query.token;
+  // Chỉ nhận token qua header Authorization — token trong URL bị lộ qua history/log
+  const token = authHeader && authHeader.split(' ')[1];
 
   if (!token) {
     return res.status(401).json({

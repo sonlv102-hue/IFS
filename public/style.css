@@ -2725,3 +2725,49 @@ input[type="number"]::-webkit-outer-spin-button {
   .panel-toolbar-right { justify-content: flex-end; }
 }
 /* end of style.css */
+/* ===== Searchable select — dropdown gõ-để-lọc (danh mục dài) ===== */
+.searchable-select { position: relative; width: 100%; }
+.searchable-select-input {
+  width: 100%;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  border-radius: var(--radius-sm);
+  outline: none;
+  font-size: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.searchable-select-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+}
+.searchable-select-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #141a28;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 1200;
+}
+.searchable-select-list.hidden { display: none; }
+.searchable-select-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-main);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.searchable-select-item:hover { background: rgba(99, 102, 241, 0.15); }
+.searchable-select-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
