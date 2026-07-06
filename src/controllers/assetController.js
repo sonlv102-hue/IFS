@@ -77,6 +77,15 @@ export const faReconcile = handle(async (req, res) => {
   ok(res, await FixedAssetService.reconcile(req.query.period, req.query.branch || null));
 });
 
+// NAV-T04 decision (docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md) — chỉ đọc.
+export const assetMovementHistory = handle(async (req, res) => {
+  ok(res, await FixedAssetService.listMovements(parseInt(req.params.id, 10)));
+});
+
+export const assetImportHistory = handle(async (req, res) => {
+  ok(res, await FixedAssetService.importHistory());
+});
+
 // ============ CCDC ============
 
 export const listTools = handle(async (req, res) => {
@@ -132,4 +141,13 @@ export const toolMovement = handle(async (req, res) => {
 
 export const toolReconcile = handle(async (req, res) => {
   ok(res, await ToolService.reconcile(req.query.period, req.query.branch || null));
+});
+
+// NAV-T04 decision (docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md) — chỉ đọc.
+export const toolMovementHistory = handle(async (req, res) => {
+  ok(res, await ToolService.listMovements(parseInt(req.params.id, 10)));
+});
+
+export const toolImportHistory = handle(async (req, res) => {
+  ok(res, await ToolService.importHistory());
 });

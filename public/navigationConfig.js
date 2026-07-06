@@ -542,16 +542,20 @@ export const FEATURE_REGISTRY = {
 
   // --- Tài sản cố định — 7 màn hình tách riêng (sửa kiến trúc navigation) ---
   // done: API + dữ liệu đầy đủ, không thiếu phần nào so với yêu cầu màn hình.
+  // 2026-07-06: đã triển khai GET .../movements + GET .../import-history (xem
+  // docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md, đã duyệt) —
+  // nâng fa-opening/fa-transfer lên 'done' (list+import/modal+lịch sử đủ).
   'fa-list':          'done',
   'fa-depreciation':  'done',
   'fa-schedule':      'done',
-  'fa-reconcile':      'done',
-  // partial: hành động nghiệp vụ lõi đã chạy qua Posting Engine, nhưng phần
-  // "lịch sử/theo dõi" mô tả trong yêu cầu (lịch sử import, lịch sử điều
-  // chuyển, danh sách đề nghị thanh lý) chưa có API — xem
-  // docs/decisions/DECISION-fa-ccdc-movement-history-api.md (chờ duyệt).
-  'fa-opening':       'partial',
-  'fa-transfer':      'partial',
+  'fa-reconcile':     'done',
+  'fa-opening':       'done',
+  'fa-transfer':      'done',
+  // fa-disposal vẫn 'partial': modal DISPOSAL có lịch sử nhưng KHÔNG có ô nhập
+  // "giá bán"/"chi phí thanh lý" dù backend (fa_movements.disposal_proceeds/
+  // disposal_cost, FixedAssetService.dispose()) đã hỗ trợ sẵn — phát hiện khi
+  // triển khai lịch sử, ghi ticket NAV-T06 (ACTIVE-BACKLOG.md), không tự thêm
+  // trường mới ngoài phạm vi đề xuất API lịch sử đã duyệt.
   'fa-disposal':      'partial',
 
   // --- CCDC — 8 màn hình tách riêng, cùng lý do như trên ---
@@ -559,9 +563,10 @@ export const FEATURE_REGISTRY = {
   'tool-allocate':    'done',
   'tool-alloc-table': 'done',
   'tool-reconcile':   'done',
-  'tool-opening':     'partial',
-  'tool-transfer':    'partial',
-  'tool-broken':      'partial',
+  'tool-opening':     'done',
+  'tool-transfer':    'done',
+  'tool-broken':      'done',
+  // tool-disposal: cùng lý do fa-disposal ở trên (thiếu ô giá bán/chi phí thanh lý)
   'tool-disposal':    'partial',
 };
 

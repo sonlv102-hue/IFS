@@ -276,7 +276,10 @@ export class FixedAssetService {
       const events = [];
       for (const [dvcs, lines] of byDvcs) {
         const { sttRec, eventId, totalAmount } = await PostingEngine.postEvent({
-          eventCode: 'FA_DEP_POST', sourceModule: 'FA', sourceRef: `DEP:${period}`,
+          // sourceRef nhúng ma_dvcs — mỗi chi nhánh là 1 khóa acc_events riêng (UX_acc_events_active_source
+          // chỉ có (source_module, source_ref), không có ma_dvcs; nếu không nhúng, chi nhánh thứ 2 ghi sổ
+          // trong cùng kỳ sẽ bị chặn trùng khóa với chi nhánh đầu, rollback toàn bộ — xem acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md mục D).
+          eventCode: 'FA_DEP_POST', sourceModule: 'FA', sourceRef: `DEP:${period}:${dvcs}`,
           maCt: 'KH1', ngayCt: periodEnd(period), dienGiai: `Trích khấu hao TSCĐ kỳ ${period.slice(4)}/${period.slice(0, 4)}`,
           maDvcs: dvcs, username,
           lines: lines.map((l) => ({ tk_no: l.tk_cp.trim(), tk_co: l.tk_kh.trim(), amount: parseFloat(l.amount) }))
@@ -314,9 +317,11 @@ export class FixedAssetService {
     const pool = await poolPromise;
     await assertPeriodOpen(pool, periodEnd(period));
     const evs = await pool.request()
-      .input('ref', sql.VarChar, `DEP:${period}`)
+      .input('refExact', sql.VarChar, `DEP:${period}`)
+      .input('refPrefix', sql.VarChar, `DEP:${period}:%`)
       .input('branch', sql.VarChar, branch || null)
-      .query(`SELECT id FROM acc_events WHERE source_module = 'FA' AND source_ref = @ref
+      .query(`SELECT id FROM acc_events WHERE source_module = 'FA'
+              AND (source_ref = @refExact OR source_ref LIKE @refPrefix)
               AND status = '2' AND (@branch IS NULL OR ma_dvcs = @branch)`);
     if (!evs.recordset.length) throw new Error('Không có bút toán khấu hao đã ghi sổ của kỳ này');
 
@@ -420,6 +425,26 @@ export class FixedAssetService {
       await tx.rollback();
       throw e;
     }
+  }
+
+  /** Lịch sử điều chuyển/tạm dừng/thanh lý của 1 tài sản (NAV-T04 decision — đọc, không đổi dữ liệu). */
+  static async listMovements(assetId) {
+    const pool = await poolPromise;
+    const rs = await pool.request()
+      .input('id', sql.Int, assetId)
+      .query(`SELECT * FROM fa_movements WHERE asset_id = @id ORDER BY mv_date DESC, id DESC`);
+    return rs.recordset;
+  }
+
+  /** Lịch sử nhập đầu kỳ/ghi tăng TSCĐ (đọc từ audit_logs — đã ghi sẵn qua logAudit khi import). */
+  static async importHistory() {
+    const pool = await poolPromise;
+    const rs = await pool.request()
+      .query(`SELECT TOP (100) id, user_id, record_id, new_values, created_at
+              FROM audit_logs
+              WHERE table_name = 'fa_assets' AND action = 'IMPORT'
+              ORDER BY created_at DESC`);
+    return rs.recordset;
   }
 
   /** Thanh lý (19.19): ghi giảm NG + KH lũy kế, GTCL vào 811, qua Posting Engine. */

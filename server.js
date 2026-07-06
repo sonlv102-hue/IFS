@@ -22,6 +22,8 @@ import {
 } from './src/controllers/userController.js';
 import {
   getVouchers,
+  getApprovalPendingVouchers,
+  getUnpostedVouchers,
   getVoucherById,
   createVoucher,
   updateVoucher,
@@ -32,14 +34,16 @@ import {
 } from './src/controllers/voucherController.js';
 import {
   listAssets, importAssets, computeDep, previewDep, postDep, unpostDep,
-  depSchedule, assetMovement, faReconcile,
+  depSchedule, assetMovement, faReconcile, assetMovementHistory, assetImportHistory,
   listTools, importTools, computeAlloc, previewAlloc, postAlloc, unpostAlloc,
-  allocSchedule, toolMovement, toolReconcile
+  allocSchedule, toolMovement, toolReconcile, toolMovementHistory, toolImportHistory
 } from './src/controllers/assetController.js';
 import {
   listEmployees, importEmployees, setEmployeeStatus,
   importAttendance, getAttendance,
-  computeRun, listRuns, getRunDetail, approveRun, postRun, unpostRun, getPayslip
+  computeRun, listRuns, getRunDetail, approveRun, postRun, unpostRun, getPayslip,
+  listAdjustments, createAdjustment, updateAdjustment, deleteAdjustment,
+  listSlips, getSlipDetail
 } from './src/controllers/payrollController.js';
 import {
   getInsRules, computeInsRun, listInsRuns, getInsRunDetail,
@@ -53,7 +57,8 @@ import {
   getTT200IncomeStatement,
   getFinancialStatement,
   getAuditLogs,
-  getReversalHistory
+  getReversalHistory,
+  getArApLedger
 } from './src/controllers/reportController.js';
 import {
   getCurrencies,
@@ -88,6 +93,14 @@ import {
   makeTransitionHandler, postUncHandler, unpostUncHandler, copyUncHandler, printUnc
 } from './src/controllers/uncController.js';
 import { getReconcileSummary } from './src/controllers/reconcileController.js';
+import {
+  importBankStatement, listBankStatements,
+  getBankStatementLines, confirmBankStatement
+} from './src/controllers/bankStmtController.js';
+import {
+  suggestMatches, createReconLink,
+  deleteReconLink, getReconReport
+} from './src/controllers/bankReconController.js';
 
 dotenv.config();
 
@@ -131,6 +144,9 @@ app.get('/api/v1/serials', authenticateToken, getSerials);
 app.get('/api/v1/branches', authenticateToken, getBranches);
 
 // Vouchers APIs (Protected)
+// Vouchers: 2 màn hình chuyên biệt (phải trước /:type để không bị override)
+app.get('/api/v1/vouchers/approval-pending', authenticateToken, requirePermission('jv.view'), getApprovalPendingVouchers);
+app.get('/api/v1/vouchers/unposted',         authenticateToken, requirePermission('jv.view'), getUnpostedVouchers);
 app.get('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('view'), getVouchers);
 app.get('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('view'), getVoucherById);
 app.post('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('write'), createVoucher);
@@ -152,6 +168,9 @@ app.get('/api/v1/reports/tt200/income-statement', authenticateToken, requirePerm
 // Financial Statements - đa khung pháp lý, tự chọn theo kỳ (TT99 từ 01/01/2026)
 app.get('/api/v1/reports/fs', authenticateToken, requirePermission('reports.view'), getFinancialStatement);
 
+// Sổ chi tiết công nợ phải thu / phải trả (TK 131/331) — Ticket 9
+app.get('/api/v1/reports/ar-ap-ledger',      authenticateToken, requirePermission('reports.view'), getArApLedger);
+
 // Audit System logs (Protected - Admin only)
 app.get('/api/v1/reports/audit-logs', authenticateToken, requirePermission('admin.view'), getAuditLogs);
 app.get('/api/v1/reports/reversal-history', authenticateToken, requirePermission('reports.view'), getReversalHistory);
@@ -163,6 +182,8 @@ app.get('/api/v1/reconcile/summary',           authenticateToken, requirePermiss
 app.get('/api/v1/fa/assets', authenticateToken, requirePermission('assets.view'), listAssets);
 app.post('/api/v1/fa/assets/import', authenticateToken, requirePermission('assets.manage'), importAssets);
 app.post('/api/v1/fa/assets/:id/movements', authenticateToken, requirePermission('assets.manage'), assetMovement);
+app.get('/api/v1/fa/assets/import-history', authenticateToken, requirePermission('assets.view'), assetImportHistory);
+app.get('/api/v1/fa/assets/:id/movements', authenticateToken, requirePermission('assets.view'), assetMovementHistory);
 app.post('/api/v1/fa/depreciation/compute', authenticateToken, requirePermission('assets.manage'), computeDep);
 app.get('/api/v1/fa/depreciation/preview', authenticateToken, requirePermission('assets.view'), previewDep);
 app.post('/api/v1/fa/depreciation/post', authenticateToken, requirePermission('assets.manage'), postDep);
@@ -174,6 +195,8 @@ app.get('/api/v1/fa/reconcile', authenticateToken, requirePermission('assets.vie
 app.get('/api/v1/tools', authenticateToken, requirePermission('assets.view'), listTools);
 app.post('/api/v1/tools/import', authenticateToken, requirePermission('assets.manage'), importTools);
 app.post('/api/v1/tools/:id/movements', authenticateToken, requirePermission('assets.manage'), toolMovement);
+app.get('/api/v1/tools/import-history', authenticateToken, requirePermission('assets.view'), toolImportHistory);
+app.get('/api/v1/tools/:id/movements', authenticateToken, requirePermission('assets.view'), toolMovementHistory);
 app.post('/api/v1/tools/allocation/compute', authenticateToken, requirePermission('assets.manage'), computeAlloc);
 app.get('/api/v1/tools/allocation/preview', authenticateToken, requirePermission('assets.view'), previewAlloc);
 app.post('/api/v1/tools/allocation/post', authenticateToken, requirePermission('assets.manage'), postAlloc);
@@ -194,6 +217,16 @@ app.post('/api/v1/payroll/runs/:id/approve', authenticateToken, requirePermissio
 app.post('/api/v1/payroll/runs/:id/post', authenticateToken, requirePermission('payroll.manage'), postRun);
 app.post('/api/v1/payroll/runs/:id/unpost', authenticateToken, requirePermission('payroll.manage'), unpostRun);
 app.get('/api/v1/payroll/runs/:id/payslip/:empId', authenticateToken, requirePermission('payroll.view'), getPayslip);
+
+// Điều chỉnh công — PAY-ADJ-T01
+app.get('/api/v1/payroll/adjustments',     authenticateToken, requirePermission('payroll.view'),   listAdjustments);
+app.post('/api/v1/payroll/adjustments',    authenticateToken, requirePermission('payroll.manage'), createAdjustment);
+app.put('/api/v1/payroll/adjustments/:id', authenticateToken, requirePermission('payroll.manage'), updateAdjustment);
+app.delete('/api/v1/payroll/adjustments/:id', authenticateToken, requirePermission('payroll.manage'), deleteAdjustment);
+
+// Phiếu lương — PAY-SLIP-T01
+app.get('/api/v1/payroll/slips',                authenticateToken, requirePermission('payroll.view'), listSlips);
+app.get('/api/v1/payroll/slips/:runId/:empId',  authenticateToken, requirePermission('payroll.view'), getSlipDetail);
 
 // Insurance - BHXH & Công đoàn (Protected)
 app.get('/api/v1/insurance/rules', authenticateToken, requirePermission('insurance.view'), getInsRules);
@@ -274,6 +307,18 @@ app.post('/api/v1/unc/:id/paid',               authenticateToken, requirePermiss
 app.post('/api/v1/unc/:id/cancel',             authenticateToken, requirePermission('bank.manage'),   makeTransitionHandler('cancel'));
 app.post('/api/v1/unc/:id/post',               authenticateToken, requirePermission('bank.manage'),   postUncHandler);
 app.post('/api/v1/unc/:id/unpost',             authenticateToken, requirePermission('bank.manage'),   unpostUncHandler);
+
+// Sao kê ngân hàng — BK-STMT (TICKET 6)
+app.get('/api/v1/bank/statements',             authenticateToken, requirePermission('bank.view'),   listBankStatements);
+app.post('/api/v1/bank/statements/import',     authenticateToken, requirePermission('bank.edit'),   importBankStatement);
+app.get('/api/v1/bank/statements/:id/lines',   authenticateToken, requirePermission('bank.view'),   getBankStatementLines);
+app.post('/api/v1/bank/statements/:id/confirm',authenticateToken, requirePermission('bank.edit'),   confirmBankStatement);
+
+// Đối chiếu sao kê — BK-RECON (TICKET 7)
+app.get('/api/v1/bank/recon/suggest',          authenticateToken, requirePermission('bank.view'),   suggestMatches);
+app.post('/api/v1/bank/recon/link',            authenticateToken, requirePermission('bank.edit'),   createReconLink);
+app.delete('/api/v1/bank/recon/link/:id',      authenticateToken, requirePermission('bank.edit'),   deleteReconLink);
+app.get('/api/v1/bank/recon/report',           authenticateToken, requirePermission('bank.view'),   getReconReport);
 
 // Health Check API
 app.get('/api/v1/health', (req, res) => {

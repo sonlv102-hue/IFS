@@ -234,7 +234,9 @@ export class ToolService {
       const events = [];
       for (const [dvcs, lines] of byDvcs) {
         const { sttRec, eventId, totalAmount } = await PostingEngine.postEvent({
-          eventCode: 'TOOL_ALLOC_POST', sourceModule: 'TOOL', sourceRef: `ALLOC:${period}`,
+          // sourceRef nhúng ma_dvcs — xem giải thích trong fixedAssetService.js (cùng lỗi UX_acc_events_active_source
+          // thiếu ma_dvcs, xem acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md mục D).
+          eventCode: 'TOOL_ALLOC_POST', sourceModule: 'TOOL', sourceRef: `ALLOC:${period}:${dvcs}`,
           maCt: 'PB1', ngayCt: periodEnd(period),
           dienGiai: `Phân bổ CCDC kỳ ${period.slice(4)}/${period.slice(0, 4)}`,
           maDvcs: dvcs, username,
@@ -270,9 +272,11 @@ export class ToolService {
     const pool = await poolPromise;
     await assertPeriodOpen(pool, periodEnd(period));
     const evs = await pool.request()
-      .input('ref', sql.VarChar, `ALLOC:${period}`)
+      .input('refExact', sql.VarChar, `ALLOC:${period}`)
+      .input('refPrefix', sql.VarChar, `ALLOC:${period}:%`)
       .input('branch', sql.VarChar, branch || null)
-      .query(`SELECT id FROM acc_events WHERE source_module = 'TOOL' AND source_ref = @ref
+      .query(`SELECT id FROM acc_events WHERE source_module = 'TOOL'
+              AND (source_ref = @refExact OR source_ref LIKE @refPrefix)
               AND status = '2' AND (@branch IS NULL OR ma_dvcs = @branch)`);
     if (!evs.recordset.length) throw new Error('Không có bút toán phân bổ đã ghi sổ của kỳ này');
 
@@ -369,6 +373,26 @@ export class ToolService {
       await tx.rollback();
       throw e;
     }
+  }
+
+  /** Lịch sử điều chuyển/tạm dừng/báo hỏng/thanh lý của 1 CCDC (NAV-T04 decision — đọc, không đổi dữ liệu). */
+  static async listMovements(toolId) {
+    const pool = await poolPromise;
+    const rs = await pool.request()
+      .input('id', sql.Int, toolId)
+      .query(`SELECT * FROM tool_movements WHERE tool_id = @id ORDER BY mv_date DESC, id DESC`);
+    return rs.recordset;
+  }
+
+  /** Lịch sử nhập đầu kỳ/ghi tăng CCDC (đọc từ audit_logs — đã ghi sẵn qua logAudit khi import). */
+  static async importHistory() {
+    const pool = await poolPromise;
+    const rs = await pool.request()
+      .query(`SELECT TOP (100) id, user_id, record_id, new_values, created_at
+              FROM audit_logs
+              WHERE table_name = 'tool_items' AND action = 'IMPORT'
+              ORDER BY created_at DESC`);
+    return rs.recordset;
   }
 
   /** Báo mất / thanh lý: ghi giảm giá trị còn lại qua Posting Engine (18.12, 18.16). */

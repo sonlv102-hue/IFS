@@ -1,8 +1,11 @@
-# Quyết định (CHỜ DUYỆT): API đọc lịch sử điều chuyển/thanh lý/nhập đầu kỳ cho TSCĐ & CCDC
+# Quyết định: API đọc lịch sử điều chuyển/thanh lý/nhập đầu kỳ cho TSCĐ & CCDC
 
 > **Ngày đề xuất:** 2026-07-06
 > **Người đề xuất:** Rà soát kiến trúc navigation (phiên làm việc sửa menu/route/view TSCĐ+CCDC)
-> **Trạng thái:** ⏳ CHỜ PHÊ DUYỆT — chưa code, chưa tạo route, chưa đổi quyền
+> **Trạng thái:** ✅ ĐÃ DUYỆT VÀ TRIỂN KHAI (2026-07-06) — xem
+> `docs/project-audit/acceptance/FA-CCDC-MOVEMENT-HISTORY-API.md` để có biên bản nghiệm thu đầy đủ.
+> Đã chọn **Phương án B** cho mục 2 (route riêng, không nới quyền route audit-log chung — tránh rủi ro
+> lộ dữ liệu audit log của bảng khác cho user chỉ có `assets.view`).
 
 ---
 
@@ -23,6 +26,7 @@ Khi tách 7 màn hình TSCĐ + 8 màn hình CCDC thành route/mode riêng biệt
 GET /api/v1/fa/assets/:id/movements     — permission: assets.view
 GET /api/v1/tools/:id/movements         — permission: assets.view
 ```
+
 Trả về `SELECT * FROM fa_movements WHERE asset_id = @id ORDER BY mv_date DESC, id DESC` (tương tự cho `tool_movements`). Dùng cho màn "Điều chuyển/Tạm dừng" (lọc `mv_type IN ('TRANSFER','SUSPEND','RESUME')`) và "Thanh lý" (lọc `mv_type = 'DISPOSAL'`), CCDC thêm "Báo hỏng, mất" (lọc `mv_type = 'LOST'`).
 
 Có thể làm rộng hơn (không bắt buộc): `GET /api/v1/fa/movements?period=&branch=&mv_type=` để xem theo kỳ/đơn vị thay vì phải chọn từng tài sản.
@@ -30,14 +34,18 @@ Có thể làm rộng hơn (không bắt buộc): `GET /api/v1/fa/movements?peri
 ### 2. Hiển thị lịch sử nhập đầu kỳ (không cần bảng mới — tái dùng `audit_logs`)
 
 Phương án A (khuyến nghị — ít thay đổi nhất): nới quyền route đã có sẵn để nhận thêm `assets.view`:
+
 ```
 GET /api/v1/reports/audit-logs  — hiện chỉ admin.view → thêm assets.view khi query có table_name IN ('fa_assets','tool_items')
 ```
+
 Phương án B: thêm route mới hẹp phạm vi hơn, không đụng route audit-log hiện có:
+
 ```
 GET /api/v1/fa/assets/import-history    — permission: assets.view
 GET /api/v1/tools/import-history        — permission: assets.view
 ```
+
 (cùng là `SELECT ... FROM audit_logs WHERE table_name = 'fa_assets' AND action = 'IMPORT'`)
 
 ## Lý do
@@ -60,9 +68,10 @@ Vì không có migration, rollback chỉ là gỡ route mới (server.js) và ph
 
 Không áp dụng (không có thay đổi dữ liệu). Sau khi triển khai: thêm test `src/config/testFaMovementHistory.js` gọi API mới và so khớp số dòng với `SELECT COUNT(*) FROM fa_movements WHERE asset_id = ...` thực tế.
 
-## Việc cần làm nếu được duyệt
+## Việc đã làm (2026-07-06)
 
-1. Thêm 2 route GET (mục 1) — không cần migration.
-2. Chọn Phương án A hoặc B cho lịch sử nhập đầu kỳ (mục 2) — cần người phụ trách chọn.
-3. Cập nhật `FEATURE_REGISTRY` trong `public/navigationConfig.js`: `fa-opening`, `fa-transfer`, `fa-disposal`, `tool-opening`, `tool-transfer`, `tool-broken`, `tool-disposal` từ `'partial'` → `'done'`.
-4. Cập nhật `docs/project-audit/acceptance/FIXED-ASSETS-NAVIGATION.md` và `NAVIGATION-MATRIX.md`.
+1. ✅ Thêm 4 route GET: `fa/assets/:id/movements`, `fa/assets/import-history`, `tools/:id/movements`, `tools/import-history` — không migration, không đổi quyền route khác.
+2. ✅ Chọn Phương án B cho lịch sử nhập đầu kỳ.
+3. ✅ Cập nhật `FEATURE_REGISTRY`: `fa-opening`, `fa-transfer`, `tool-opening`, `tool-transfer`, `tool-broken` → `'done'`. **`fa-disposal`/`tool-disposal` vẫn `'partial'`** — phát hiện phụ khi triển khai: modal Thanh lý chưa có ô nhập "giá bán"/"chi phí thanh lý" dù `fa_movements.disposal_proceeds`/`disposal_cost` (và tương đương CCDC) đã có sẵn trong schema — ghi ticket `NAV-T06` (`ACTIVE-BACKLOG.md`), không tự thêm trường mới ngoài phạm vi đề xuất API đọc đã duyệt ở đây.
+4. ✅ Cập nhật `docs/project-audit/acceptance/FIXED-ASSETS-NAVIGATION.md`, `NAVIGATION-MATRIX.md`, `CHECKPOINT.md`.
+5. ✅ Test: `src/config/testMovementHistoryApi.js` (32/32 PASS, đối chiếu đúng số dòng thật trong `MinERP_DEV`: 6 `fa_movements`, 2 `tool_movements`) + Playwright thật (9/9 PASS, 0 console error) + `npm test` toàn bộ 17 bộ PASS.

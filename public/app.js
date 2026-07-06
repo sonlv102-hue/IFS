@@ -391,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (subItems.length === 0) return;
 
             const headerLi = document.createElement('li');
-            headerLi.innerHTML = `<div class="menu-sub-group-header"><i class="fa-solid fa-angle-right" style="font-size:10px; color:var(--text-muted);"></i> ${sg.label}</div>`;
+            headerLi.innerHTML = `<div class="menu-sub-group-header"><i class="fa-solid fa-angle-right style-custom-185"></i> ${sg.label}</div>`;
             subEl.appendChild(headerLi);
 
             const subSubUl = document.createElement('ul');
@@ -936,22 +936,22 @@ document.addEventListener('DOMContentLoaded', () => {
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
         <div class="search-container">
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
-            <input type="date" id="rc-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Từ ngày</label>
+            <input type="date" id="rc-from-date" value="${fromStr}" class="style-custom-315">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
-            <input type="date" id="rc-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đến ngày</label>
+            <input type="date" id="rc-to-date" value="${toStr}" class="style-custom-315">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đơn vị / Chi nhánh</label>
-            <select id="rc-branch" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">${getBranchOptionsHtml()}</select>
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đơn vị / Chi nhánh</label>
+            <select id="rc-branch" class="style-custom-315">${getBranchOptionsHtml()}</select>
           </div>
-          <button id="btn-rc-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Kiểm tra kỳ</button>
+          <button id="btn-rc-query" class="btn btn-primary style-custom-314"><i class="fa-solid fa-search"></i> Kiểm tra kỳ</button>
         </div>
         <div id="rc-report-content">
-          <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Nhấn nút Kiểm tra kỳ để xem trạng thái đối chiếu và khóa sổ</p>
+          <p class="text-muted style-custom-313"><i class="fa-solid fa-circle-info"></i> Nhấn nút Kiểm tra kỳ để xem trạng thái đối chiếu và khóa sổ</p>
         </div>
       </div>
     `;
@@ -967,8 +967,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('rc-report-content');
 
     container.innerHTML = `
-      <div style="text-align: center; padding: 40px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+      <div class="style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-312"></i>
         <p>Đang kiểm tra số liệu trước khi khóa sổ...</p>
       </div>
     `;
@@ -1035,15 +1035,15 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
 
-        <div class="glass-card" style="padding:20px;margin-top:16px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-            <h4 style="margin:0;font-family:var(--font-display);">Đối chiếu Sổ cái ↔ Sổ chi tiết phân hệ (TSCĐ / CCDC / Lương)</h4>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <input type="month" id="rcs-period" value="${toDate.slice(0,7)}" style="padding:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);">
-              <button id="btn-rcs-run" class="btn btn-primary" style="padding:8px 16px;font-size:12px;"><i class="fa-solid fa-scale-balanced"></i> Đối chiếu kỳ</button>
+        <div class="glass-card style-custom-394">
+          <div class="style-custom-393">
+            <h4 class="style-custom-158">Đối chiếu Sổ cái ↔ Sổ chi tiết phân hệ (TSCĐ / CCDC / Lương)</h4>
+            <div class="style-custom-392">
+              <input type="month" id="rcs-period" value="${toDate.slice(0,7)}" class="style-custom-391">
+              <button id="btn-rcs-run" class="btn btn-primary style-custom-390"><i class="fa-solid fa-scale-balanced"></i> Đối chiếu kỳ</button>
             </div>
           </div>
-          <div id="rcs-result"><p class="text-muted" style="text-align:center;padding:16px;">Chọn kỳ (tháng/năm) rồi bấm Đối chiếu kỳ.</p></div>
+          <div id="rcs-result"><p class="text-muted style-custom-389">Chọn kỳ (tháng/năm) rồi bấm Đối chiếu kỳ.</p></div>
         </div>
       `;
 
@@ -1056,33 +1056,33 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('btn-rcs-run').addEventListener('click', async () => {
         const period = document.getElementById('rcs-period').value.replace('-', ''); // YYYYMM
         const rEl = document.getElementById('rcs-result');
-        rEl.innerHTML = '<div style="text-align:center;padding:16px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+        rEl.innerHTML = '<div class="style-custom-389"><i class="fa-solid fa-spinner fa-spin"></i></div>';
         try {
           const branchQ = branch ? `&branch=${encodeURIComponent(branch)}` : '';
           const rs = await apiCall(`/api/v1/reconcile/summary?period=${period}${branchQ}`);
           const { sections, overallOk } = rs.data;
           rEl.innerHTML = `
-            <div class="reconcile-pill ${overallOk ? 'status-posted' : 'status-draft'}" style="margin-bottom:12px;">
+            <div class="reconcile-pill ${overallOk ? 'status-posted' : 'status-draft'} style-custom-93">
               ${overallOk ? 'Khớp toàn bộ — không có chênh lệch' : 'Phát hiện chênh lệch — xem chi tiết bên dưới'}
             </div>
             ${sections.map(s => `
-              <div style="margin-bottom:12px;">
-                <div style="font-weight:600;font-size:13px;margin-bottom:6px;">
-                  ${s.label} <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(${s.tkLabel})</span>
-                  ${s.ok ? '<span style="color:#22c55e;margin-left:8px;"><i class="fa-solid fa-circle-check"></i> Khớp</span>' : `<span style="color:#ef4444;margin-left:8px;"><i class="fa-solid fa-triangle-exclamation"></i> ${s.mismatchCount} TK lệch</span>`}
+              <div class="style-custom-93">
+                <div class="style-custom-388">
+                  ${s.label} <span class="style-custom-387">(${s.tkLabel})</span>
+                  ${s.ok ? '<span class="style-custom-386"><i class="fa-solid fa-circle-check"></i> Khớp</span>' : `<span class="style-custom-385"><i class="fa-solid fa-triangle-exclamation"></i> ${s.mismatchCount} TK lệch</span>`}
                 </div>
                 ${s.rows.length ? `
-                  <table class="data-table" style="font-size:12px;">
-                    <thead><tr><th>Tài khoản</th><th style="text-align:right;">Sổ chi tiết</th><th style="text-align:right;">Sổ cái</th><th style="text-align:right;">Chênh lệch</th></tr></thead>
+                  <table class="data-table style-custom-156">
+                    <thead><tr><th>Tài khoản</th><th class="style-custom-11">Sổ chi tiết</th><th class="style-custom-11">Sổ cái</th><th class="style-custom-11">Chênh lệch</th></tr></thead>
                     <tbody>${s.rows.map(r => `
                       <tr>
                         <td><code>${r.tk}</code></td>
-                        <td style="text-align:right;">${formatVND(r.sub_amount)}</td>
-                        <td style="text-align:right;">${formatVND(r.gl_amount)}</td>
+                        <td class="style-custom-11">${formatVND(r.sub_amount)}</td>
+                        <td class="style-custom-11">${formatVND(r.gl_amount)}</td>
                         <td style="text-align:right;font-weight:600;color:${Math.abs(r.diff) > 1 ? '#ef4444' : 'var(--text-main)'};">${formatVND(r.diff)}</td>
                       </tr>`).join('')}
                     </tbody>
-                  </table>` : '<p class="text-muted" style="font-size:12px;">Không có số liệu trong kỳ.</p>'}
+                  </table>` : '<p class="text-muted style-custom-156">Không có số liệu trong kỳ.</p>'}
               </div>`).join('')}
           `;
         } catch (err) {
@@ -1160,8 +1160,8 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================== */
   async function loadDashboardView() {
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 40px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 16px;"></i>
+      <div class="glass-card style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
         <p>Đang tải dữ liệu tài chính từ SQL Server...</p>
       </div>
     `;
@@ -1189,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="metric-icon"><i class="fa-solid fa-money-bill-1-wave"></i></div>
           </div>
           <div class="metric-value">${formatVND(metrics.cash_balance)}</div>
-          <span class="text-muted" style="font-size: 11px;">Tài khoản 1111/1112</span>
+          <span class="text-muted style-custom-384">Tài khoản 1111/1112</span>
         </div>
 
         <div class="glass-card metric-card bank">
@@ -1198,7 +1198,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="metric-icon"><i class="fa-solid fa-building-columns"></i></div>
           </div>
           <div class="metric-value">${formatVND(metrics.bank_balance)}</div>
-          <span class="text-muted" style="font-size: 11px;">Tài khoản 112*</span>
+          <span class="text-muted style-custom-384">Tài khoản 112*</span>
         </div>
 
         <div class="glass-card metric-card ar">
@@ -1207,7 +1207,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="metric-icon"><i class="fa-solid fa-file-invoice"></i></div>
           </div>
           <div class="metric-value">${formatVND(metrics.accounts_receivable)}</div>
-          <span class="text-muted" style="font-size: 11px;">Công nợ thu hồi (TK 131)</span>
+          <span class="text-muted style-custom-384">Công nợ thu hồi (TK 131)</span>
         </div>
 
         <div class="glass-card metric-card ap">
@@ -1216,7 +1216,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="metric-icon"><i class="fa-solid fa-receipt"></i></div>
           </div>
           <div class="metric-value">${formatVND(metrics.accounts_payable)}</div>
-          <span class="text-muted" style="font-size: 11px;">Công nợ phải trả (TK 331)</span>
+          <span class="text-muted style-custom-384">Công nợ phải trả (TK 331)</span>
         </div>
       </div>
     `;
@@ -1227,24 +1227,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const dateStr = new Date(tx.ngay_ct).toLocaleDateString('vi-VN');
         const badgeClass = getVoucherBadgeClass(tx.ma_ct);
         transactionsRows += `
-          <tr style="cursor: pointer;" class="recent-tx-row" data-stt-rec="${tx.stt_rec.trim()}" data-ma-ct="${tx.ma_ct.trim()}">
+          <tr class="recent-tx-row style-custom-323" data-stt-rec="${tx.stt_rec.trim()}" data-ma-ct="${tx.ma_ct.trim()}">
             <td><span class="voucher-badge ${badgeClass}">${tx.ma_ct}</span></td>
             <td>${dateStr}</td>
-            <td style="font-weight: 500;">${tx.so_ct}</td>
+            <td class="style-custom-322">${tx.so_ct}</td>
             <td>${tx.description || 'Không có diễn giải'}</td>
-            <td class="text-right" style="font-weight: 600; color: var(--primary);">${formatVND(tx.total_amount)}</td>
+            <td class="text-right style-custom-366">${formatVND(tx.total_amount)}</td>
           </tr>
         `;
       });
     } else {
-      transactionsRows = `<tr><td colspan="5" style="text-align: center;" class="text-muted">Không có giao dịch gần đây</td></tr>`;
+      transactionsRows = `<tr><td colspan="5" class="text-muted style-custom-257">Không có giao dịch gần đây</td></tr>`;
     }
 
     const tableHtml = `
       <div class="glass-card data-table-container">
         <div class="section-header-row">
           <h3>Giao dịch gần đây (Sổ cái ct00)</h3>
-          <span class="text-muted" style="font-size: 12px;"><i class="fa-solid fa-database"></i> Live DEV DB</span>
+          <span class="text-muted style-custom-383"><i class="fa-solid fa-database"></i> Live DEV DB</span>
         </div>
         <table class="data-table">
           <thead>
@@ -1265,7 +1265,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let statsItems = `
       <div class="stat-item">
-        <div class="stat-item-icon" style="background: rgba(99, 102, 241, 0.1); color: var(--primary);">
+        <div class="stat-item-icon style-custom-382">
           <i class="fa-solid fa-list-ol"></i>
         </div>
         <div class="stat-item-info">
@@ -1275,7 +1275,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="stat-item-value">${master_data.accounts_count}</div>
       </div>
       <div class="stat-item">
-        <div class="stat-item-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--success);">
+        <div class="stat-item-icon style-custom-381">
           <i class="fa-solid fa-address-book"></i>
         </div>
         <div class="stat-item-info">
@@ -1292,7 +1292,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const icon = getVoucherIcon(stat.ma_ct);
         statsItems += `
           <div class="stat-item">
-            <div class="stat-item-icon" style="background: rgba(255, 255, 255, 0.03); color: var(--text-muted);">
+            <div class="stat-item-icon style-custom-380">
               <i class="${icon}"></i>
             </div>
             <div class="stat-item-info">
@@ -1339,8 +1339,8 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================== */
   async function loadAccountsView(searchQuery = '') {
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 40px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 16px;"></i>
+      <div class="glass-card style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
         <p>Đang tải danh mục tài khoản...</p>
       </div>
     `;
@@ -1365,11 +1365,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const level = parseInt(ac.bac_tk || 1);
         const padding = (level - 1) * 16;
         const indentStyle = padding > 0 ? `style="padding-left: ${padding + 12}px;"` : '';
-        const levelBadge = `<span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 10px;">Cấp ${level}</span>`;
+        const levelBadge = `<span class="badge style-custom-379">Cấp ${level}</span>`;
         
         rows += `
           <tr>
-            <td ${indentStyle}><strong style="color: var(--primary);">${ac.tk}</strong></td>
+            <td ${indentStyle}><strong class="style-custom-310">${ac.tk}</strong></td>
             <td>${ac.ten_tk}</td>
             <td>${ac.tk_me || '-'}</td>
             <td>${levelBadge}</td>
@@ -1383,7 +1383,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       });
     } else {
-      rows = `<tr><td colspan="6" style="text-align: center;" class="text-muted">Không tìm thấy tài khoản phù hợp</td></tr>`;
+      rows = `<tr><td colspan="6" class="text-muted style-custom-257">Không tìm thấy tài khoản phù hợp</td></tr>`;
     }
 
     tabContent.innerHTML = `
@@ -1431,8 +1431,8 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================== */
   async function loadPartnersView(searchQuery = '', filterType = '') {
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 40px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 16px;"></i>
+      <div class="glass-card style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
         <p>Đang tải danh mục đối tác...</p>
       </div>
     `;
@@ -1460,14 +1460,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (items && items.length > 0) {
       items.forEach(pt => {
         let typeLabels = [];
-        if (pt.kh_yn === 1) typeLabels.push('<span class="badge" style="background: rgba(16,185,129,0.15); color: #34d399;">Khách hàng</span>');
-        if (pt.cc_yn === 1) typeLabels.push('<span class="badge" style="background: rgba(99,102,241,0.15); color: #a5b4fc;">Nhà cung cấp</span>');
-        if (pt.nvbp_yn === 1) typeLabels.push('<span class="badge" style="background: rgba(245,158,11,0.15); color: #fde047;">Nhân viên</span>');
+        if (pt.kh_yn === 1) typeLabels.push('<span class="badge style-custom-378">Khách hàng</span>');
+        if (pt.cc_yn === 1) typeLabels.push('<span class="badge style-custom-377">Nhà cung cấp</span>');
+        if (pt.nvbp_yn === 1) typeLabels.push('<span class="badge style-custom-376">Nhân viên</span>');
         
         rows += `
           <tr>
-            <td><strong style="color: var(--primary);">${pt.ma_kh}</strong></td>
-            <td style="font-weight: 500;">${pt.ten_kh}</td>
+            <td><strong class="style-custom-310">${pt.ma_kh}</strong></td>
+            <td class="style-custom-322">${pt.ten_kh}</td>
             <td>${pt.ma_so_thue || '-'}</td>
             <td>${pt.dia_chi || '-'}</td>
             <td>${typeLabels.join(' ')}</td>
@@ -1480,7 +1480,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       });
     } else {
-      rows = `<tr><td colspan="6" style="text-align: center;" class="text-muted">Không tìm thấy đối tác phù hợp</td></tr>`;
+      rows = `<tr><td colspan="6" class="text-muted style-custom-257">Không tìm thấy đối tác phù hợp</td></tr>`;
     }
 
     tabContent.innerHTML = `
@@ -1490,14 +1490,14 @@ document.addEventListener('DOMContentLoaded', () => {
             <i class="fa-solid fa-magnifying-glass"></i>
             <input type="text" id="partner-search" placeholder="Tìm theo mã, tên đối tác hoặc mã số thuế..." value="${searchQuery}">
           </div>
-          <select id="partner-type-filter" class="form-group" style="padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); color: var(--text-main); border-radius: var(--radius-sm); outline: none;">
+          <select id="partner-type-filter" class="form-group style-custom-375">
             <option value="" ${filterType === '' ? 'selected' : ''}>Tất cả phân loại</option>
             <option value="customer" ${filterType === 'customer' ? 'selected' : ''}>Khách hàng</option>
             <option value="supplier" ${filterType === 'supplier' ? 'selected' : ''}>Nhà cung cấp</option>
             <option value="employee" ${filterType === 'employee' ? 'selected' : ''}>Nhân viên bộ phận</option>
           </select>
           <button id="btn-partner-search" class="btn btn-primary"><i class="fa-solid fa-search"></i> Lọc</button>
-          <button id="btn-create-partner" class="btn btn-primary" style="background: var(--success); box-shadow: 0 4px 12px var(--success-glow);"><i class="fa-solid fa-plus"></i> Thêm mới</button>
+          <button id="btn-create-partner" class="btn btn-primary style-custom-374"><i class="fa-solid fa-plus"></i> Thêm mới</button>
         </div>
         <table class="data-table">
           <thead>
@@ -1518,7 +1518,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="pagination-footer">
           <div>Hiển thị ${items.length}/${total} bản ghi (Trang ${page}/${Math.ceil(total/limit) || 1})</div>
           <div class="pagination-controls">
-            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled style="opacity: 0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
+            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled class="style-custom-251"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
             <button id="btn-next-page" class="btn-action" ${page >= Math.ceil(total/limit) ? 'disabled style="opacity: 0.5;"' : ''}>Sau <i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
@@ -1593,22 +1593,22 @@ document.addEventListener('DOMContentLoaded', () => {
             <input type="text" id="p-address" placeholder="Địa chỉ trụ sở/nhà riêng">
           </div>
         </div>
-        <div style="margin-bottom: 24px; border: 1px solid var(--border-color); padding: 16px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.01);">
-          <label style="display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 12px;">Phân loại đối tác</label>
-          <div style="display: flex; gap: 24px;">
-            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;">
-              <input type="checkbox" id="p-is-kh" style="width: auto;"> Khách hàng
+        <div class="style-custom-373">
+          <label class="style-custom-372">Phân loại đối tác</label>
+          <div class="style-custom-371">
+            <label class="style-custom-370">
+              <input type="checkbox" id="p-is-kh" class="style-custom-369"> Khách hàng
             </label>
-            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;">
-              <input type="checkbox" id="p-is-cc" style="width: auto;"> Nhà cung cấp
+            <label class="style-custom-370">
+              <input type="checkbox" id="p-is-cc" class="style-custom-369"> Nhà cung cấp
             </label>
-            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;">
-              <input type="checkbox" id="p-is-nv" style="width: auto;"> Nhân viên nội bộ
+            <label class="style-custom-370">
+              <input type="checkbox" id="p-is-nv" class="style-custom-369"> Nhân viên nội bộ
             </label>
           </div>
         </div>
         <div id="partner-form-error" class="alert alert-danger hidden"></div>
-        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+        <div class="style-custom-368">
           <button type="button" class="btn btn-action" id="btn-partner-cancel">Hủy</button>
           <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu danh mục</button>
         </div>
@@ -1655,8 +1655,8 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================== */
   async function loadVouchersView(type, searchQuery = '') {
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 40px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 16px;"></i>
+      <div class="glass-card style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
         <p>Đang tải danh sách chứng từ ${type}...</p>
       </div>
     `;
@@ -1689,7 +1689,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         let actionButtons = `
           <button class="btn-action btn-view-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-eye"></i> Xem</button>
-          <button class="btn-action btn-print-tx" data-id="${v.stt_rec}" title="In chứng từ" style="background:rgba(99,102,241,0.15);color:#818cf8;border:1px solid rgba(99,102,241,0.3);"><i class="fa-solid fa-print"></i></button>
+          <button class="btn-action btn-print-tx style-custom-367" data-id="${v.stt_rec}" title="In chứng từ"><i class="fa-solid fa-print"></i></button>
         `;
 
         if (v.status !== '2') {
@@ -1714,11 +1714,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         rows += `
           <tr>
-            <td><strong style="color: var(--primary);">${v.so_ct}</strong></td>
+            <td><strong class="style-custom-310">${v.so_ct}</strong></td>
             <td>${dateStr}</td>
             ${refCol}
             <td>${v.dien_giai || '-'}</td>
-            <td style="font-weight: 600; color: var(--primary);">${formatVND(v.t_tien)}</td>
+            <td class="style-custom-366">${formatVND(v.t_tien)}</td>
             <td>${statusBadge}</td>
             <td><div class="action-buttons">${actionButtons}</div></td>
           </tr>
@@ -1726,7 +1726,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     } else {
       const colSpan = type === 'PK1' ? 6 : 8;
-      rows = `<tr><td colspan="${colSpan}" style="text-align: center;" class="text-muted">Không tìm thấy chứng từ nào</td></tr>`;
+      rows = `<tr><td colspan="${colSpan}" class="text-muted style-custom-257">Không tìm thấy chứng từ nào</td></tr>`;
     }
 
     let extraHeaders = '';
@@ -1745,7 +1745,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <input type="text" id="voucher-search" placeholder="Tìm theo số chứng từ hoặc diễn giải..." value="${searchQuery}">
           </div>
           <button id="btn-voucher-search" class="btn btn-primary"><i class="fa-solid fa-search"></i> Lọc</button>
-          <button id="btn-create-voucher" class="btn btn-primary" style="background: var(--primary);"><i class="fa-solid fa-file-invoice-dollar"></i> Lập chứng từ mới</button>
+          <button id="btn-create-voucher" class="btn btn-primary style-custom-365"><i class="fa-solid fa-file-invoice-dollar"></i> Lập chứng từ mới</button>
         </div>
         <table class="data-table">
           <thead>
@@ -1767,7 +1767,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="pagination-footer">
           <div>Hiển thị ${items.length}/${total} chứng từ (Trang ${page}/${Math.ceil(total/limit) || 1})</div>
           <div class="pagination-controls">
-            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled style="opacity: 0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
+            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled class="style-custom-251"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
             <button id="btn-next-page" class="btn-action" ${page >= Math.ceil(total/limit) ? 'disabled style="opacity: 0.5;"' : ''}>Sau <i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
@@ -1852,8 +1852,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function viewVoucherDetails(type, id) {
     openModal('Đang tải...', `
-      <div style="text-align: center; padding: 20px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary);"></i>
+      <div class="style-custom-343">
+        <i class="fa-solid fa-spinner fa-spin style-custom-274"></i>
       </div>
     `);
 
@@ -1869,7 +1869,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let headerFields = '';
       if (type !== 'PK1') {
         headerFields = `
-          <div style="margin-top: 10px; font-size: 13.5px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div class="style-custom-364">
             <div><strong>Tài khoản quỹ/NH:</strong> <code>${header.tk}</code></div>
             <div><strong>Mã đối tác mặc định:</strong> <code>${header.ma_kh || '-'}</code></div>
           </div>
@@ -1891,8 +1891,8 @@ document.addEventListener('DOMContentLoaded', () => {
               <td><code>${d.tk_i}</code></td>
               <td>${d.ma_kh_i || '-'}</td>
               <td>${d.dien_giaii || '-'}</td>
-              <td class="text-right" style="font-weight: 500;">${pNo > 0 ? formatVND(pNo) : '-'}</td>
-              <td class="text-right" style="font-weight: 500;">${pCo > 0 ? formatVND(pCo) : '-'}</td>
+              <td class="text-right style-custom-322">${pNo > 0 ? formatVND(pNo) : '-'}</td>
+              <td class="text-right style-custom-322">${pCo > 0 ? formatVND(pCo) : '-'}</td>
             </tr>
           `;
         } else {
@@ -1903,7 +1903,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <td><code>${d.tk_i}</code></td>
               <td>${d.ma_kh_i || '-'}</td>
               <td>${d.dien_giaii || '-'}</td>
-              <td class="text-right" style="font-weight: 500;">${formatVND(amt)}</td>
+              <td class="text-right style-custom-322">${formatVND(amt)}</td>
             </tr>
           `;
         }
@@ -1923,10 +1923,10 @@ document.addEventListener('DOMContentLoaded', () => {
           </tr>
         `;
         sumRow = `
-          <tr style="border-top: 2px solid var(--border-color); font-weight: 700;">
+          <tr class="style-custom-363">
             <td colspan="3">Tổng cộng phát sinh</td>
-            <td class="text-right" style="color: var(--primary);">${formatVND(sumNo)}</td>
-            <td class="text-right" style="color: var(--primary);">${formatVND(sumCo)}</td>
+            <td class="text-right style-custom-310">${formatVND(sumNo)}</td>
+            <td class="text-right style-custom-310">${formatVND(sumCo)}</td>
           </tr>
         `;
       } else {
@@ -1939,9 +1939,9 @@ document.addEventListener('DOMContentLoaded', () => {
           </tr>
         `;
         sumRow = `
-          <tr style="border-top: 2px solid var(--border-color); font-weight: 700;">
+          <tr class="style-custom-363">
             <td colspan="3">Tổng cộng giá trị phiếu</td>
-            <td class="text-right" style="color: var(--primary);">${formatVND(sumNo)}</td>
+            <td class="text-right style-custom-310">${formatVND(sumNo)}</td>
           </tr>
         `;
       }
@@ -1949,12 +1949,12 @@ document.addEventListener('DOMContentLoaded', () => {
       let ledgerSection = '';
       if (header.status === '2') {
         ledgerSection = `
-          <div style="margin-top: 24px; border-top: 1px dashed var(--border-color); padding-top: 20px;">
-            <h4 style="font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 12px; color: var(--success);">
+          <div class="style-custom-362">
+            <h4 class="style-custom-361">
               <i class="fa-solid fa-book"></i> Bút toán Kế toán Kép trong Sổ cái (Đã ghi sổ ct00)
             </h4>
-            <div style="background: rgba(16, 185, 129, 0.03); border: 1px solid rgba(16, 185, 129, 0.15); padding: 12px; border-radius: var(--radius-sm); font-size: 12.5px;">
-              <p style="margin-bottom: 8px; color: var(--text-muted);"><i class="fa-solid fa-circle-info"></i> Hệ thống tự động phân bổ đối ứng kép bằng thuật toán Two-pointer:</p>
+            <div class="style-custom-360">
+              <p class="style-custom-359"><i class="fa-solid fa-circle-info"></i> Hệ thống tự động phân bổ đối ứng kép bằng thuật toán Two-pointer:</p>
               <div id="live-ledger-rows">Loading ledger rows...</div>
             </div>
           </div>
@@ -1962,25 +1962,25 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const content = `
-        <div style="font-size: 14px;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+        <div class="style-custom-358">
+          <div class="style-custom-357">
             <div>
               <p>Mã giao dịch: <strong>${header.stt_rec}</strong></p>
-              <p>Số chứng từ: <strong style="color: var(--primary);">${header.so_ct}</strong></p>
+              <p>Số chứng từ: <strong class="style-custom-310">${header.so_ct}</strong></p>
             </div>
-            <div style="text-align: right;">
+            <div class="style-custom-356">
               <p>Ngày hạch toán: <strong>${dateStr}</strong></p>
               <p>${statusLabel}</p>
             </div>
           </div>
           
-          <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 20px;">
+          <div class="style-custom-355">
             <strong>Diễn giải chung:</strong> ${header.dien_giai || 'Không có diễn giải'}
             ${headerFields}
           </div>
 
-          <h4 style="font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 10px;">Các dòng định khoản chi tiết</h4>
-          <table class="data-table" style="font-size: 13px;">
+          <h4 class="style-custom-354">Các dòng định khoản chi tiết</h4>
+          <table class="data-table style-custom-256">
             <thead>
               ${tableHeader}
             </thead>
@@ -1992,8 +1992,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
           ${ledgerSection}
 
-          <div style="display: flex; justify-content: flex-end; margin-top: 24px; gap: 10px;">
-            <button class="btn btn-secondary" style="gap:6px;" onclick="window.MiniERPPrint('${type}', '${id}')">
+          <div class="style-custom-353">
+            <button class="btn btn-secondary style-custom-352" onclick="window.MiniERPPrint('${type}', '${id}')">
               <i class="fa-solid fa-print"></i> In chứng từ
             </button>
             <button class="btn btn-action" onclick="document.getElementById('modal-container').classList.add('hidden')">Đóng cửa sổ</button>
@@ -2007,28 +2007,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const ledgerEl = document.getElementById('live-ledger-rows');
         const matched = simulateMatching(type, header, details);
         let ledgerRowsHtml = `
-          <table style="width: 100%; border-collapse: collapse;">
+          <table class="style-custom-351">
             <thead>
-              <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 11px;">
-                <th style="padding: 4px;">Dòng</th>
-                <th style="padding: 4px;">Tài khoản</th>
-                <th style="padding: 4px;">TK Đối ứng</th>
-                <th style="padding: 4px; text-align: right;">Phát sinh Nợ</th>
-                <th style="padding: 4px; text-align: right;">Phát sinh Có</th>
-                <th style="padding: 4px;">Đối tác</th>
+              <tr class="style-custom-350">
+                <th class="style-custom-348">Dòng</th>
+                <th class="style-custom-348">Tài khoản</th>
+                <th class="style-custom-348">TK Đối ứng</th>
+                <th class="style-custom-349">Phát sinh Nợ</th>
+                <th class="style-custom-349">Phát sinh Có</th>
+                <th class="style-custom-348">Đối tác</th>
               </tr>
             </thead>
             <tbody>
         `;
         matched.forEach((line, idx) => {
           ledgerRowsHtml += `
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.02);">
-              <td style="padding: 6px 4px;">${line.stt_rec0}</td>
-              <td style="padding: 6px 4px;"><strong>${line.tk}</strong></td>
-              <td style="padding: 6px 4px;"><code>${line.tk_du}</code></td>
-              <td style="padding: 6px 4px; text-align: right; color: #34d399;">${line.ps_no > 0 ? formatVND(line.ps_no) : '-'}</td>
-              <td style="padding: 6px 4px; text-align: right; color: var(--primary);">${line.ps_co > 0 ? formatVND(line.ps_co) : '-'}</td>
-              <td style="padding: 6px 4px;">${line.ma_kh || '-'}</td>
+            <tr class="style-custom-347">
+              <td class="style-custom-344">${line.stt_rec0}</td>
+              <td class="style-custom-344"><strong>${line.tk}</strong></td>
+              <td class="style-custom-344"><code>${line.tk_du}</code></td>
+              <td class="style-custom-346">${line.ps_no > 0 ? formatVND(line.ps_no) : '-'}</td>
+              <td class="style-custom-345">${line.ps_co > 0 ? formatVND(line.ps_co) : '-'}</td>
+              <td class="style-custom-344">${line.ma_kh || '-'}</td>
             </tr>
           `;
         });
@@ -2090,8 +2090,8 @@ document.addEventListener('DOMContentLoaded', () => {
   async function openVoucherEditModal(type, id = null) {
     const isEdit = id !== null;
     openModal('Đang khởi tạo...', `
-      <div style="text-align: center; padding: 20px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary);"></i>
+      <div class="style-custom-343">
+        <i class="fa-solid fa-spinner fa-spin style-custom-274"></i>
       </div>
     `);
 
@@ -2134,14 +2134,14 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="form-row">
             <div class="form-group">
               <label for="v-head-tk"><i class="fa-solid fa-building-columns"></i> Tài khoản Quỹ / Ngân hàng</label>
-              <select id="v-head-tk" required style="width:100%; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+              <select id="v-head-tk" required class="style-custom-325">
                 <option value="">-- Chọn tài khoản quỹ/NH --</option>
                 ${accountsList.filter(a => a.tk.startsWith('111') || a.tk.startsWith('112')).map(a => `<option value="${a.tk}" ${header.tk === a.tk ? 'selected' : ''}>${a.tk} — ${a.ten_tk}</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
               <label for="v-head-kh"><i class="fa-solid fa-address-card"></i> Đối tác giao dịch</label>
-              <select id="v-head-kh" required style="width:100%; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+              <select id="v-head-kh" required class="style-custom-325">
                 ${partnersList.map(p => `<option value="${p.ma_kh}" ${header.ma_kh === p.ma_kh ? 'selected' : ''}>${p.ma_kh} — ${p.ten_kh}</option>`).join('')}
               </select>
             </div>
@@ -2152,18 +2152,18 @@ document.addEventListener('DOMContentLoaded', () => {
       let detailsHeaders = '';
       if (type === 'PK1') {
         detailsHeaders = `
-          <th style="width: 25%;">Tài khoản</th>
-          <th style="width: 25%;">Đối tác</th>
-          <th style="width: 25%;">Nợ (VND)</th>
-          <th style="width: 25%;">Có (VND)</th>
-          <th style="width: 5%;"></th>
+          <th class="style-custom-342">Tài khoản</th>
+          <th class="style-custom-342">Đối tác</th>
+          <th class="style-custom-342">Nợ (VND)</th>
+          <th class="style-custom-342">Có (VND)</th>
+          <th class="style-custom-340"></th>
         `;
       } else {
         detailsHeaders = `
-          <th style="width: 30%;">Tài khoản đối ứng</th>
-          <th style="width: 30%;">Đối tác chi tiết</th>
-          <th style="width: 35%;">Số tiền</th>
-          <th style="width: 5%;"></th>
+          <th class="style-custom-307">Tài khoản đối ứng</th>
+          <th class="style-custom-307">Đối tác chi tiết</th>
+          <th class="style-custom-341">Số tiền</th>
+          <th class="style-custom-340"></th>
         `;
       }
 
@@ -2182,7 +2182,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <div class="form-group">
               <label for="v-branch"><i class="fa-solid fa-building"></i> Đơn vị / Chi nhánh</label>
-              <select id="v-branch" style="width:100%; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+              <select id="v-branch" class="style-custom-325">
                 ${branchListForForm.map(b => `<option value="${b.ma_dvcs}" ${(header.ma_dvcs || 'CTY').trim() === b.ma_dvcs ? 'selected' : ''}>${b.ma_dvcs} — ${b.ten_dvcs}</option>`).join('')}
               </select>
             </div>
@@ -2196,9 +2196,9 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
 
           <div class="detail-rows-container">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
-              <h4 style="font-family:var(--font-display); font-size:14px; font-weight:600;">Định khoản chi tiết</h4>
-              <button type="button" id="btn-add-detail-row" class="btn btn-action" style="padding: 4px 8px; font-size:12px;"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
+            <div class="style-custom-339">
+              <h4 class="style-custom-167">Định khoản chi tiết</h4>
+              <button type="button" id="btn-add-detail-row" class="btn btn-action style-custom-338"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
             </div>
             
             <table class="detail-table-edit">
@@ -2212,14 +2212,14 @@ document.addEventListener('DOMContentLoaded', () => {
               </tbody>
             </table>
 
-            <div style="display:flex; justify-content:flex-end; margin-top:20px; font-weight:600; font-size: 15px;">
-              <span id="voucher-balance-check" style="color:var(--warning);">Tổng tiền: 0 ₫</span>
+            <div class="style-custom-337">
+              <span id="voucher-balance-check" class="style-custom-336">Tổng tiền: 0 ₫</span>
             </div>
           </div>
 
-          <div id="voucher-form-error" class="alert alert-danger hidden" style="margin-top:20px;"></div>
+          <div id="voucher-form-error" class="alert alert-danger hidden style-custom-335"></div>
           
-          <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top:24px; border-top:1px solid var(--border-color); padding-top:16px;">
+          <div class="style-custom-334">
             <button type="button" class="btn btn-action" id="btn-voucher-cancel">Hủy</button>
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu chứng từ</button>
           </div>
@@ -2323,16 +2323,16 @@ document.addEventListener('DOMContentLoaded', () => {
           });
           
           if (Math.abs(sumNo - sumCo) > 0.01) {
-            balanceCheckEl.innerHTML = `Tổng Nợ: ${formatVND(sumNo)} | Tổng Có: ${formatVND(sumCo)} <span style="color:#ef4444;">(Lệch: ${formatVND(Math.abs(sumNo - sumCo))})</span>`;
+            balanceCheckEl.innerHTML = `Tổng Nợ: ${formatVND(sumNo)} | Tổng Có: ${formatVND(sumCo)} <span class="style-custom-179">(Lệch: ${formatVND(Math.abs(sumNo - sumCo))})</span>`;
           } else {
-            balanceCheckEl.innerHTML = `Tổng hạch toán: <span style="color:#10b981;">${formatVND(sumNo)} (Cân đối)</span>`;
+            balanceCheckEl.innerHTML = `Tổng hạch toán: <span class="style-custom-333">${formatVND(sumNo)} (Cân đối)</span>`;
           }
         } else {
           document.querySelectorAll('.edit-detail-row').forEach(row => {
             const val = parseFloat(row.querySelector('.row-tien').value || 0);
             total += val;
           });
-          balanceCheckEl.innerHTML = `Tổng cộng tiền phiếu: <span style="color:var(--primary);">${formatVND(total)}</span>`;
+          balanceCheckEl.innerHTML = `Tổng cộng tiền phiếu: <span class="style-custom-111">${formatVND(total)}</span>`;
         }
       }
 
@@ -2468,22 +2468,22 @@ document.addEventListener('DOMContentLoaded', () => {
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
         <div class="search-container">
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
-            <input type="date" id="tb-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Từ ngày</label>
+            <input type="date" id="tb-from-date" value="${fromStr}" class="style-custom-315">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
-            <input type="date" id="tb-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đến ngày</label>
+            <input type="date" id="tb-to-date" value="${toStr}" class="style-custom-315">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đơn vị / Chi nhánh</label>
-            <select id="tb-branch" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">${branchOpts}</select>
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đơn vị / Chi nhánh</label>
+            <select id="tb-branch" class="style-custom-315">${branchOpts}</select>
           </div>
-          <button id="btn-tb-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Kết xuất báo cáo</button>
+          <button id="btn-tb-query" class="btn btn-primary style-custom-314"><i class="fa-solid fa-search"></i> Kết xuất báo cáo</button>
         </div>
         <div id="tb-report-content">
-          <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Vui lòng nhấn nút Kết xuất để tải số liệu</p>
+          <p class="text-muted style-custom-313"><i class="fa-solid fa-circle-info"></i> Vui lòng nhấn nút Kết xuất để tải số liệu</p>
         </div>
       </div>
     `;
@@ -2498,8 +2498,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('tb-report-content');
 
     container.innerHTML = `
-      <div style="text-align: center; padding: 40px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+      <div class="style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-312"></i>
         <p>Đang lập bảng cân đối phát sinh tài khoản từ Ledger...</p>
       </div>
     `;
@@ -2525,23 +2525,23 @@ document.addEventListener('DOMContentLoaded', () => {
             <td>${r.ten_tk}</td>
             <td class="text-right">${r.opening_debit > 0 ? formatVND(r.opening_debit) : '-'}</td>
             <td class="text-right">${r.opening_credit > 0 ? formatVND(r.opening_credit) : '-'}</td>
-            <td class="text-right" style="color:var(--primary);">${r.period_debit > 0 ? formatVND(r.period_debit) : '-'}</td>
-            <td class="text-right" style="color:var(--primary);">${r.period_credit > 0 ? formatVND(r.period_credit) : '-'}</td>
-            <td class="text-right" style="color:#34d399;">${r.closing_debit > 0 ? formatVND(r.closing_debit) : '-'}</td>
-            <td class="text-right" style="color:#34d399;">${r.closing_credit > 0 ? formatVND(r.closing_credit) : '-'}</td>
+            <td class="text-right style-custom-111">${r.period_debit > 0 ? formatVND(r.period_debit) : '-'}</td>
+            <td class="text-right style-custom-111">${r.period_credit > 0 ? formatVND(r.period_credit) : '-'}</td>
+            <td class="text-right style-custom-115">${r.closing_debit > 0 ? formatVND(r.closing_debit) : '-'}</td>
+            <td class="text-right style-custom-115">${r.closing_credit > 0 ? formatVND(r.closing_credit) : '-'}</td>
           </tr>
         `;
       });
 
       const tableHtml = `
-        <table class="data-table" style="font-size: 13px; margin-top:20px;">
+        <table class="data-table style-custom-332">
           <thead>
-            <tr style="border-bottom: 2px solid var(--border-color);">
-              <th rowspan="2" style="vertical-align: middle;">Số TK</th>
-              <th rowspan="2" style="vertical-align: middle;">Tên tài khoản kế toán</th>
-              <th colspan="2" style="text-align: center; border-bottom: 1px solid var(--border-color);">Dư đầu kỳ</th>
-              <th colspan="2" style="text-align: center; border-bottom: 1px solid var(--border-color);">Phát sinh trong kỳ</th>
-              <th colspan="2" style="text-align: center; border-bottom: 1px solid var(--border-color);">Dư cuối kỳ</th>
+            <tr class="style-custom-331">
+              <th rowspan="2" class="style-custom-330">Số TK</th>
+              <th rowspan="2" class="style-custom-330">Tên tài khoản kế toán</th>
+              <th colspan="2" class="style-custom-329">Dư đầu kỳ</th>
+              <th colspan="2" class="style-custom-329">Phát sinh trong kỳ</th>
+              <th colspan="2" class="style-custom-329">Dư cuối kỳ</th>
             </tr>
             <tr>
               <th class="text-right">Nợ</th>
@@ -2554,22 +2554,22 @@ document.addEventListener('DOMContentLoaded', () => {
           </thead>
           <tbody>
             ${rows}
-            <tr style="border-top: 2px solid var(--border-color); font-weight:700; background:rgba(99,102,241,0.03);">
+            <tr class="style-custom-304">
               <td colspan="2">CỘNG TỔNG CÁN CÂN</td>
               <td class="text-right">${formatVND(sumOpenNo)}</td>
               <td class="text-right">${formatVND(sumOpenCo)}</td>
-              <td class="text-right" style="color:var(--primary);">${formatVND(sumPerNo)}</td>
-              <td class="text-right" style="color:var(--primary);">${formatVND(sumPerCo)}</td>
-              <td class="text-right" style="color:#34d399;">${formatVND(sumCloseNo)}</td>
-              <td class="text-right" style="color:#34d399;">${formatVND(sumCloseCo)}</td>
+              <td class="text-right style-custom-111">${formatVND(sumPerNo)}</td>
+              <td class="text-right style-custom-111">${formatVND(sumPerCo)}</td>
+              <td class="text-right style-custom-115">${formatVND(sumCloseNo)}</td>
+              <td class="text-right style-custom-115">${formatVND(sumCloseCo)}</td>
             </tr>
           </tbody>
         </table>
       `;
 
       container.innerHTML = tableHtml + `
-        <div style="display:flex;justify-content:flex-end;margin-top:12px;">
-          <button id="btn-export-tb-excel" class="btn btn-primary" style="padding:6px 16px;font-size:12px;gap:6px;">
+        <div class="style-custom-328">
+          <button id="btn-export-tb-excel" class="btn btn-primary style-custom-297">
             <i class="fa-solid fa-file-excel"></i> Xuất Excel
           </button>
         </div>`;
@@ -2592,8 +2592,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const toStr = '2026-12-31';
 
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 24px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary);"></i>
+      <div class="glass-card style-custom-327">
+        <i class="fa-solid fa-spinner fa-spin style-custom-274"></i>
         <p>Đang tải danh sách tài khoản kế toán...</p>
       </div>
     `;
@@ -2608,30 +2608,30 @@ document.addEventListener('DOMContentLoaded', () => {
       tabContent.innerHTML = `
         <div class="glass-card data-table-container">
           <div class="search-container">
-            <div class="form-group" style="margin-bottom:0; width: 30%;">
-              <label style="font-size:12px; margin-bottom:4px;">Chọn tài khoản hạch toán</label>
-              <select id="ledger-account" style="width:100%; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+            <div class="form-group style-custom-326">
+              <label class="style-custom-201">Chọn tài khoản hạch toán</label>
+              <select id="ledger-account" class="style-custom-325">
                 <option value="1111" selected>1111 — Tiền Việt Nam (Quỹ TM)</option>
                 <option value="1121">1121 — Tiền gửi Ngân hàng VNĐ</option>
                 ${acctSelectOptions}
               </select>
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
-              <input type="date" id="ledger-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+            <div class="form-group style-custom-202">
+              <label class="style-custom-201">Từ ngày</label>
+              <input type="date" id="ledger-from-date" value="${fromStr}" class="style-custom-315">
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
-              <input type="date" id="ledger-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+            <div class="form-group style-custom-202">
+              <label class="style-custom-201">Đến ngày</label>
+              <input type="date" id="ledger-to-date" value="${toStr}" class="style-custom-315">
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label style="font-size:12px; margin-bottom:4px;">Đơn vị / Chi nhánh</label>
-              <select id="ledger-branch" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">${branchOpts}</select>
+            <div class="form-group style-custom-202">
+              <label class="style-custom-201">Đơn vị / Chi nhánh</label>
+              <select id="ledger-branch" class="style-custom-315">${branchOpts}</select>
             </div>
-            <button id="btn-ledger-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Xem sổ chi tiết</button>
+            <button id="btn-ledger-query" class="btn btn-primary style-custom-314"><i class="fa-solid fa-search"></i> Xem sổ chi tiết</button>
           </div>
           <div id="ledger-report-content">
-            <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Vui lòng cấu hình tài khoản và thời gian để tải sổ</p>
+            <p class="text-muted style-custom-313"><i class="fa-solid fa-circle-info"></i> Vui lòng cấu hình tài khoản và thời gian để tải sổ</p>
           </div>
         </div>
       `;
@@ -2651,8 +2651,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('ledger-report-content');
 
     container.innerHTML = `
-      <div style="text-align: center; padding: 40px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+      <div class="style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-312"></i>
         <p>Đang truy xuất dữ liệu sổ chi tiết tài khoản...</p>
       </div>
     `;
@@ -2666,11 +2666,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const openNature = data.opening_balance >= 0 ? 'Dư Nợ' : 'Dư Có';
       let rows = `
-        <tr style="font-weight:600; background:rgba(255,255,255,0.01);">
+        <tr class="style-custom-324">
           <td colspan="5">SỐ DƯ ĐẦU KỲ (${openNature})</td>
           <td></td>
           <td></td>
-          <td class="text-right" style="color: var(--primary);">${formatVND(Math.abs(data.opening_balance))}</td>
+          <td class="text-right style-custom-310">${formatVND(Math.abs(data.opening_balance))}</td>
         </tr>
       `;
 
@@ -2684,7 +2684,7 @@ document.addEventListener('DOMContentLoaded', () => {
           sumCo += item.ps_co;
 
           rows += `
-            <tr style="cursor: pointer;" class="ledger-tx-row" data-id="${item.stt_rec}" data-type="${item.ma_ct}">
+            <tr class="ledger-tx-row style-custom-323" data-id="${item.stt_rec}" data-type="${item.ma_ct}">
               <td>${itemDate}</td>
               <td><strong>${item.so_ct}</strong></td>
               <td><span class="voucher-badge ${getVoucherBadgeClass(item.ma_ct)}">${item.ma_ct}</span></td>
@@ -2692,43 +2692,43 @@ document.addEventListener('DOMContentLoaded', () => {
               <td>${item.dien_giai || '-'}</td>
               <td class="text-right">${item.ps_no > 0 ? formatVND(item.ps_no) : '-'}</td>
               <td class="text-right">${item.ps_co > 0 ? formatVND(item.ps_co) : '-'}</td>
-              <td class="text-right" style="font-weight: 500;">${formatVND(item.balance)}</td>
+              <td class="text-right style-custom-322">${formatVND(item.balance)}</td>
             </tr>
           `;
         });
       } else {
-        rows += `<tr><td colspan="8" style="text-align: center;" class="text-muted">Không phát sinh giao dịch trong kỳ</td></tr>`;
+        rows += `<tr><td colspan="8" class="text-muted style-custom-257">Không phát sinh giao dịch trong kỳ</td></tr>`;
       }
 
       rows += `
-        <tr style="border-top: 2px solid var(--border-color); font-weight:700; background:rgba(255,255,255,0.02);">
+        <tr class="style-custom-321">
           <td colspan="5">TỔNG PHÁT SINH LŨY KẾ</td>
           <td class="text-right">${formatVND(sumNo)}</td>
           <td class="text-right">${formatVND(sumCo)}</td>
           <td></td>
         </tr>
-        <tr style="font-weight:700; background:rgba(52, 211, 153, 0.03);">
+        <tr class="style-custom-320">
           <td colspan="5">SỐ DƯ CUỐI KỲ (${natureText})</td>
           <td></td>
           <td></td>
-          <td class="text-right" style="color: #34d399; font-size:15px;">${formatVND(Math.abs(data.closing_balance))}</td>
+          <td class="text-right style-custom-319">${formatVND(Math.abs(data.closing_balance))}</td>
         </tr>
       `;
 
       const ledgerHtml = `
-        <div style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:20px;">
-          <h3 style="font-family:var(--font-display); font-size:16px; margin-bottom:12px;">Sổ chi tiết tài khoản: <span style="color:var(--primary);">${data.account} — ${data.account_name}</span></h3>
-          <table class="data-table" style="font-size: 13px;">
+        <div class="style-custom-318">
+          <h3 class="style-custom-317">Sổ chi tiết tài khoản: <span class="style-custom-111">${data.account} — ${data.account_name}</span></h3>
+          <table class="data-table style-custom-256">
             <thead>
               <tr>
-                <th style="width: 10%;">Ngày CT</th>
-                <th style="width: 12%;">Số CT</th>
-                <th style="width: 8%;">Loại</th>
-                <th style="width: 10%;">TK đối ứng</th>
-                <th style="width: 30%;">Diễn giải lý do</th>
-                <th style="width: 10%; text-align: right;">Phát sinh Nợ</th>
-                <th style="width: 10%; text-align: right;">Phát sinh Có</th>
-                <th style="width: 10%; text-align: right;">Số dư cuối</th>
+                <th class="style-custom-308">Ngày CT</th>
+                <th class="style-custom-254">Số CT</th>
+                <th class="style-custom-306">Loại</th>
+                <th class="style-custom-308">TK đối ứng</th>
+                <th class="style-custom-307">Diễn giải lý do</th>
+                <th class="style-custom-316">Phát sinh Nợ</th>
+                <th class="style-custom-316">Phát sinh Có</th>
+                <th class="style-custom-316">Số dư cuối</th>
               </tr>
             </thead>
             <tbody>
@@ -2765,22 +2765,22 @@ document.addEventListener('DOMContentLoaded', () => {
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
         <div class="search-container">
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
-            <input type="date" id="gj-from-date" value="${fromStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Từ ngày</label>
+            <input type="date" id="gj-from-date" value="${fromStr}" class="style-custom-315">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đến ngày</label>
-            <input type="date" id="gj-to-date" value="${toStr}" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đến ngày</label>
+            <input type="date" id="gj-to-date" value="${toStr}" class="style-custom-315">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đơn vị / Chi nhánh</label>
-            <select id="gj-branch" style="padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;">${branchOpts}</select>
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đơn vị / Chi nhánh</label>
+            <select id="gj-branch" class="style-custom-315">${branchOpts}</select>
           </div>
-          <button id="btn-gj-query" class="btn btn-primary" style="margin-top: 18px;"><i class="fa-solid fa-search"></i> Kết xuất nhật ký</button>
+          <button id="btn-gj-query" class="btn btn-primary style-custom-314"><i class="fa-solid fa-search"></i> Kết xuất nhật ký</button>
         </div>
         <div id="gj-report-content">
-          <p style="text-align:center; padding: 40px;" class="text-muted"><i class="fa-solid fa-circle-info"></i> Nhấn nút Kết xuất để tải các dòng hạch toán kép trong kỳ</p>
+          <p class="text-muted style-custom-313"><i class="fa-solid fa-circle-info"></i> Nhấn nút Kết xuất để tải các dòng hạch toán kép trong kỳ</p>
         </div>
       </div>
     `;
@@ -2795,8 +2795,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('gj-report-content');
 
     container.innerHTML = `
-      <div style="text-align: center; padding: 40px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom:12px;"></i>
+      <div class="style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-312"></i>
         <p>Đang tải Sổ Nhật ký chung từ sổ cái trung tâm...</p>
       </div>
     `;
@@ -2818,46 +2818,46 @@ document.addEventListener('DOMContentLoaded', () => {
           sumCo += coVal;
 
           rows += `
-            <tr style="cursor:pointer;" class="gj-tx-row" data-id="${r.stt_rec.trim()}" data-type="${r.ma_ct.trim()}">
+            <tr class="gj-tx-row style-custom-27" data-id="${r.stt_rec.trim()}" data-type="${r.ma_ct.trim()}">
               <td>${dateStr}</td>
               <td><strong>${r.so_ct.trim()}</strong></td>
               <td><span class="voucher-badge ${getVoucherBadgeClass(r.ma_ct)}">${r.ma_ct.trim()}</span></td>
               <td>${r.dien_giai || '-'}</td>
               <td><strong>${r.tk.trim()}</strong></td>
               <td><code>${r.tk_du ? r.tk_du.trim() : ''}</code></td>
-              <td class="text-right" style="color: #34d399;">${noVal > 0 ? formatVND(noVal) : '-'}</td>
-              <td class="text-right" style="color: var(--primary);">${coVal > 0 ? formatVND(coVal) : '-'}</td>
+              <td class="text-right style-custom-311">${noVal > 0 ? formatVND(noVal) : '-'}</td>
+              <td class="text-right style-custom-310">${coVal > 0 ? formatVND(coVal) : '-'}</td>
             </tr>
           `;
         });
       } else {
-        rows = `<tr><td colspan="8" style="text-align: center;" class="text-muted">Không phát sinh giao dịch nào</td></tr>`;
+        rows = `<tr><td colspan="8" class="text-muted style-custom-257">Không phát sinh giao dịch nào</td></tr>`;
       }
 
       const tableHtml = `
-        <table class="data-table" style="font-size: 12.5px; margin-top:20px;">
+        <table class="data-table style-custom-309">
           <thead>
             <tr>
-              <th style="width: 10%;">Ngày CT</th>
-              <th style="width: 12%;">Số CT</th>
-              <th style="width: 8%;">Loại</th>
-              <th style="width: 30%;">Diễn giải lý do</th>
-              <th style="width: 8%;">Tài khoản</th>
-              <th style="width: 8%;">TK đối ứng</th>
-              <th style="width: 12%; text-align: right;">Nợ (VND)</th>
-              <th style="width: 12%; text-align: right;">Có (VND)</th>
+              <th class="style-custom-308">Ngày CT</th>
+              <th class="style-custom-254">Số CT</th>
+              <th class="style-custom-306">Loại</th>
+              <th class="style-custom-307">Diễn giải lý do</th>
+              <th class="style-custom-306">Tài khoản</th>
+              <th class="style-custom-306">TK đối ứng</th>
+              <th class="style-custom-305">Nợ (VND)</th>
+              <th class="style-custom-305">Có (VND)</th>
             </tr>
           </thead>
           <tbody>
             ${rows}
-            <tr style="border-top: 2px solid var(--border-color); font-weight:700; background:rgba(99,102,241,0.03);">
+            <tr class="style-custom-304">
               <td colspan="6">TỔNG CỘNG PHÁT SINH NHẬT KÝ CHUNG</td>
               <td class="text-right">${formatVND(sumNo)}</td>
               <td class="text-right">${formatVND(sumCo)}</td>
             </tr>
           </tbody>
         </table>
-        ${meta && meta.total > data.length ? `<p class="text-muted" style="margin-top:10px; font-size:12px;"><i class="fa-solid fa-circle-info"></i> Hiển thị ${data.length.toLocaleString('vi-VN')} / ${meta.total.toLocaleString('vi-VN')} dòng đầu tiên. Thu hẹp khoảng thời gian để xem đầy đủ.</p>` : ''}
+        ${meta && meta.total > data.length ? `<p class="text-muted style-custom-303"><i class="fa-solid fa-circle-info"></i> Hiển thị ${data.length.toLocaleString('vi-VN')} / ${meta.total.toLocaleString('vi-VN')} dòng đầu tiên. Thu hẹp khoảng thời gian để xem đầy đủ.</p>` : ''}
       `;
 
       container.innerHTML = tableHtml;
@@ -2886,17 +2886,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
-        <div class="search-container" style="flex-wrap:wrap; gap:12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Loại báo cáo</label>
+        <div class="search-container style-custom-140">
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Loại báo cáo</label>
             <select id="tt200-type" style="${inputStyle}">
               <option value="B01">B01-DN — Báo cáo tình hình tài chính</option>
               <option value="B02">B02-DN — Kết quả hoạt động kinh doanh</option>
               <option value="B03">B03-DN — Lưu chuyển tiền tệ (trực tiếp)</option>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Kỳ báo cáo</label>
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Kỳ báo cáo</label>
             <select id="tt200-period-preset" style="${inputStyle}">
               <optgroup label="Năm đủ">
                 <option value="annual-${curYear}">Năm ${curYear}</option>
@@ -2917,24 +2917,24 @@ document.addEventListener('DOMContentLoaded', () => {
               </optgroup>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom:0; display:none;" id="tt200-from-group">
-            <label style="font-size:12px; margin-bottom:4px;">Từ ngày</label>
+          <div class="form-group style-custom-302" id="tt200-from-group">
+            <label class="style-custom-201">Từ ngày</label>
             <input type="date" id="tt200-from" value="${curYear}-01-01" style="${inputStyle}">
           </div>
-          <div class="form-group" style="margin-bottom:0; display:none;" id="tt200-to-group">
-            <label style="font-size:12px; margin-bottom:4px;" id="tt200-to-label">Đến ngày</label>
+          <div class="form-group style-custom-302" id="tt200-to-group">
+            <label class="style-custom-201" id="tt200-to-label">Đến ngày</label>
             <input type="date" id="tt200-to" value="${curYear}-12-31" style="${inputStyle}">
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label style="font-size:12px; margin-bottom:4px;">Đơn vị / Chi nhánh</label>
+          <div class="form-group style-custom-202">
+            <label class="style-custom-201">Đơn vị / Chi nhánh</label>
             <select id="tt200-branch" style="${inputStyle}">${branchOpts}</select>
           </div>
-          <button id="btn-tt200-query" class="btn btn-primary" style="margin-top:18px;">
+          <button id="btn-tt200-query" class="btn btn-primary style-custom-199">
             <i class="fa-solid fa-file-contract"></i> Lập báo cáo
           </button>
         </div>
         <div id="tt200-content">
-          <p style="text-align:center; padding:40px;" class="text-muted">
+          <p class="text-muted style-custom-154">
             <i class="fa-solid fa-circle-info"></i> Chọn loại báo cáo và kỳ, sau đó nhấn Lập báo cáo
           </p>
         </div>
@@ -3014,8 +3014,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!toDate) { container.innerHTML = `<div class="alert alert-danger">Vui lòng chọn ngày báo cáo.</div>`; return; }
 
     container.innerHTML = `
-      <div style="text-align:center; padding:40px;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size:24px; color:var(--primary); margin-bottom:12px;"></i>
+      <div class="style-custom-154">
+        <i class="fa-solid fa-spinner fa-spin style-custom-301"></i>
         <p>Đang lập báo cáo tài chính...</p>
       </div>
     `;
@@ -3035,7 +3035,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { framework, template_code, template_name, columns, rows, meta } = result.data;
 
         const provIcon = (r) => r.is_provisional
-          ? ` <i class="fa-solid fa-circle-question" title="${(r.provisional_note || 'Mapping tạm - chờ kế toán xác nhận').replace(/"/g, '&quot;')}" style="color:#fbbf24;"></i>`
+          ? ` <i class="fa-solid fa-circle-question style-custom-176" title="${(r.provisional_note || 'Mapping tạm - chờ kế toán xác nhận').replace(/"/g, '&quot;')}"></i>`
           : '';
 
         let warnHtml = '';
@@ -3043,9 +3043,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const unmappedRows = meta.unmapped_accounts
             .map(u => `<tr><td><code>${u.tk}</code></td><td class="text-right">${fmtTT200(u.so_du_net)}</td></tr>`).join('');
           warnHtml += `
-            <div class="alert alert-danger" style="margin-top:16px;">
+            <div class="alert alert-danger style-custom-198">
               <strong><i class="fa-solid fa-triangle-exclamation"></i> ${meta.unmapped_accounts.length} tài khoản chưa được phân loại vào chỉ tiêu:</strong>
-              <table class="data-table" style="font-size:12px; margin-top:8px; max-width:420px;">
+              <table class="data-table style-custom-295">
                 <thead><tr><th>Tài khoản</th><th class="text-right">Số dư ròng</th></tr></thead>
                 <tbody>${unmappedRows}</tbody>
               </table>
@@ -3054,28 +3054,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (meta && meta.check_70_vs_actual && Math.abs(meta.check_70_vs_actual.chenh_lech) > 1000) {
           const c = meta.check_70_vs_actual;
           warnHtml += `
-            <div class="alert" style="margin-top:16px; border:1px solid #fbbf24; border-radius:8px; padding:12px;">
-              <i class="fa-solid fa-circle-info" style="color:#fbbf24;"></i>
+            <div class="alert style-custom-300">
+              <i class="fa-solid fa-circle-info style-custom-176"></i>
               Kiểm tra tự động: chỉ tiêu 70 = ${fmtTT200(c.line_70)} | số dư tiền thực tế = ${fmtTT200(c.actual_closing_cash)}
               | chênh lệch = <strong>${fmtTT200(c.chenh_lech)}</strong>. ${c.note}
             </div>`;
         }
 
         const colHeaders = type === 'B01'
-          ? `<th style="width:20%; text-align:right;">${columns[1]}</th><th style="width:20%; text-align:right;">${columns[0]}</th>`
-          : `<th style="width:20%; text-align:right;">${columns[0]}</th><th style="width:20%; text-align:right;">${columns[1]}</th>`;
+          ? `<th class="style-custom-289">${columns[1]}</th><th class="style-custom-289">${columns[0]}</th>`
+          : `<th class="style-custom-289">${columns[0]}</th><th class="style-custom-289">${columns[1]}</th>`;
 
         const renderRows = (type === 'B01')
           ? rows.filter(r => !r.is_detail).map(r => `
               <tr style="${r.bold ? 'font-weight:700; background:rgba(99,102,241,0.04);' : ''}">
-                <td style="text-align:center;"><code>${r.line_code}</code></td>
+                <td class="style-custom-126"><code>${r.line_code}</code></td>
                 <td>${r.line_name || ''}${provIcon(r)}</td>
                 <td class="text-right">${fmtTT200(r.col2)}</td>
                 <td class="text-right">${fmtTT200(r.col1)}</td>
               </tr>`).join('')
           : rows.filter(r => !r.is_detail).map(r => `
               <tr style="${r.bold ? 'font-weight:700; background:rgba(99,102,241,0.04);' : ''}">
-                <td style="text-align:center;"><code>${r.line_code}</code></td>
+                <td class="style-custom-126"><code>${r.line_code}</code></td>
                 <td>${r.line_name || ''}${provIcon(r)}</td>
                 <td class="text-right">${fmtTT200(r.col1)}</td>
                 <td class="text-right">${fmtTT200(r.col2)}</td>
@@ -3086,24 +3086,24 @@ document.addEventListener('DOMContentLoaded', () => {
           : `Từ ${new Date(fromDate).toLocaleDateString('vi-VN')} đến ${new Date(toDate).toLocaleDateString('vi-VN')}`;
 
         container.innerHTML = `
-          <div style="margin-top:16px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-              <h3 style="font-family:var(--font-display); font-size:16px; margin:0;">${template_name.toUpperCase()}</h3>
-              <button id="btn-export-fs-excel" class="btn btn-primary" style="padding:6px 16px;font-size:12px;gap:6px;">
+          <div class="style-custom-198">
+            <div class="style-custom-299">
+              <h3 class="style-custom-298">${template_name.toUpperCase()}</h3>
+              <button id="btn-export-fs-excel" class="btn btn-primary style-custom-297">
                 <i class="fa-solid fa-file-excel"></i> Xuất Excel
               </button>
             </div>
-            <p class="text-muted" style="text-align:center; font-size:12px;">
+            <p class="text-muted style-custom-293">
               <span class="voucher-badge badge-pk1">${framework.code}</span>
-              <span class="voucher-badge" style="background:rgba(99,102,241,0.12); color:#a5b4fc;">${periodBadge}</span>
+              <span class="voucher-badge style-custom-296">${periodBadge}</span>
               ${framework.legal_document || framework.name} — ${periodDesc}
               ${meta && meta.note ? `<br>${meta.note}` : ''}
             </p>
-            <table class="data-table" style="font-size:13px; margin-top:12px;">
+            <table class="data-table style-custom-292">
               <thead>
                 <tr>
-                  <th style="width:8%; text-align:center;">Mã số</th>
-                  <th style="width:52%;">Chỉ tiêu</th>
+                  <th class="style-custom-291">Mã số</th>
+                  <th class="style-custom-290">Chỉ tiêu</th>
                   ${colHeaders}
                 </tr>
               </thead>
@@ -3143,7 +3143,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rows.filter(r => !r.is_detail).forEach(r => {
           bodyRows += `
             <tr style="${r.bold ? 'font-weight:700; background:rgba(99,102,241,0.04);' : ''}">
-              <td style="text-align:center;"><code>${r.ma_so}</code></td>
+              <td class="style-custom-126"><code>${r.ma_so}</code></td>
               <td>${r.chi_tieu || ''}</td>
               <td class="text-right">${fmtTT200(r.dau_nam)}</td>
               <td class="text-right">${fmtTT200(r.cuoi_ky)}</td>
@@ -3158,11 +3158,11 @@ document.addEventListener('DOMContentLoaded', () => {
             .map(u => `<tr><td><code>${u.tk}</code></td><td class="text-right">${fmtTT200(u.so_du_net)}</td></tr>`)
             .join('');
           warnHtml = `
-            <div class="alert alert-danger" style="margin-top:16px;">
+            <div class="alert alert-danger style-custom-198">
               <strong><i class="fa-solid fa-triangle-exclamation"></i> Chênh lệch TS − NV: ${fmtTT200(balance_check.chenh_lech)}</strong><br>
               Nguyên nhân: ${meta.unmapped_accounts.length} tài khoản tự mở chưa được phân loại vào chỉ tiêu của mẫu báo cáo
               (cần kế toán trưởng quyết định bổ sung mapping):
-              <table class="data-table" style="font-size:12px; margin-top:8px; max-width:420px;">
+              <table class="data-table style-custom-295">
                 <thead><tr><th>Tài khoản</th><th class="text-right">Số dư ròng (Nợ−Có)</th></tr></thead>
                 <tbody>${unmappedRows}</tbody>
               </table>
@@ -3171,16 +3171,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         container.innerHTML = `
-          <div style="margin-top:16px;">
-            <h3 style="font-family:var(--font-display); font-size:16px; text-align:center;">BẢNG CÂN ĐỐI KẾ TOÁN (B01-DN)</h3>
-            <p class="text-muted" style="text-align:center; font-size:12px;">Tại ngày ${new Date(toDate).toLocaleDateString('vi-VN')} — ${meta.note}</p>
-            <table class="data-table" style="font-size:13px; margin-top:12px;">
+          <div class="style-custom-198">
+            <h3 class="style-custom-294">BẢNG CÂN ĐỐI KẾ TOÁN (B01-DN)</h3>
+            <p class="text-muted style-custom-293">Tại ngày ${new Date(toDate).toLocaleDateString('vi-VN')} — ${meta.note}</p>
+            <table class="data-table style-custom-292">
               <thead>
                 <tr>
-                  <th style="width:8%; text-align:center;">Mã số</th>
-                  <th style="width:52%;">Chỉ tiêu</th>
-                  <th style="width:20%; text-align:right;">Số đầu năm</th>
-                  <th style="width:20%; text-align:right;">Số cuối kỳ</th>
+                  <th class="style-custom-291">Mã số</th>
+                  <th class="style-custom-290">Chỉ tiêu</th>
+                  <th class="style-custom-289">Số đầu năm</th>
+                  <th class="style-custom-289">Số cuối kỳ</th>
                 </tr>
               </thead>
               <tbody>${bodyRows}</tbody>
@@ -3196,7 +3196,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rows.filter(r => !r.is_detail).forEach(r => {
           bodyRows += `
             <tr style="${r.bold ? 'font-weight:700; background:rgba(99,102,241,0.04);' : ''}">
-              <td style="text-align:center;"><code>${r.ma_so}</code></td>
+              <td class="style-custom-126"><code>${r.ma_so}</code></td>
               <td>${r.chi_tieu || ''}</td>
               <td class="text-right">${fmtTT200(r.ky_nay)}</td>
               <td class="text-right">${fmtTT200(r.ky_truoc)}</td>
@@ -3205,16 +3205,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         container.innerHTML = `
-          <div style="margin-top:16px;">
-            <h3 style="font-family:var(--font-display); font-size:16px; text-align:center;">BÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH (B02-DN)</h3>
-            <p class="text-muted" style="text-align:center; font-size:12px;">Từ ${new Date(fromDate).toLocaleDateString('vi-VN')} đến ${new Date(toDate).toLocaleDateString('vi-VN')} (cột so sánh: cùng kỳ năm trước)</p>
-            <table class="data-table" style="font-size:13px; margin-top:12px;">
+          <div class="style-custom-198">
+            <h3 class="style-custom-294">BÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH (B02-DN)</h3>
+            <p class="text-muted style-custom-293">Từ ${new Date(fromDate).toLocaleDateString('vi-VN')} đến ${new Date(toDate).toLocaleDateString('vi-VN')} (cột so sánh: cùng kỳ năm trước)</p>
+            <table class="data-table style-custom-292">
               <thead>
                 <tr>
-                  <th style="width:8%; text-align:center;">Mã số</th>
-                  <th style="width:52%;">Chỉ tiêu</th>
-                  <th style="width:20%; text-align:right;">Kỳ này</th>
-                  <th style="width:20%; text-align:right;">Kỳ trước</th>
+                  <th class="style-custom-291">Mã số</th>
+                  <th class="style-custom-290">Chỉ tiêu</th>
+                  <th class="style-custom-289">Kỳ này</th>
+                  <th class="style-custom-289">Kỳ trước</th>
                 </tr>
               </thead>
               <tbody>${bodyRows}</tbody>
@@ -3268,6 +3268,31 @@ document.addEventListener('DOMContentLoaded', () => {
   const SUBLEDGER_SCHEDULE_MODES = ['depreciation-posting', 'allocation-posting', 'depreciation-schedule', 'allocation-schedule'];
   const SUBLEDGER_ACTION_MODES   = ['transfer-suspension', 'disposal', 'broken-lost']; // list + modal nghiệp vụ giới hạn loại
 
+  // NAV-T04 decision (docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md) — render danh sách
+  // audit_logs (action=IMPORT) dùng chung cho màn "Nhập số dư đầu kỳ" của cả TSCĐ và CCDC.
+  function renderImportHistory(rows) {
+    if (!rows || !rows.length) return '<p class="text-muted" style="font-size:12px;">Chưa có lần nhập đầu kỳ nào.</p>';
+    return `<div class="table-responsive"><table class="data-table" style="font-size:12px;"><thead><tr>
+        <th>Thời gian</th><th>Người nhập</th><th>Số dòng</th><th>Kết quả</th>
+      </tr></thead><tbody>
+      ${rows.map((r) => {
+        let parsed = {};
+        try { parsed = JSON.parse(r.new_values || '{}'); } catch (e) { /* dữ liệu cũ không parse được — bỏ qua */ }
+        const total = parsed.total ?? '';
+        const success = parsed.success ?? '';
+        const ok = total !== '' && success === total;
+        return `<tr>
+          <td>${new Date(r.created_at).toLocaleString('vi-VN')}</td>
+          <td>${r.user_id}</td>
+          <td>${total}</td>
+          <td>${ok
+            ? `<span class="badge badge-success">${success}/${total} thành công</span>`
+            : `<span class="badge badge-warning">${success}/${total} thành công</span>`}</td>
+        </tr>`;
+      }).join('')}
+      </tbody></table></div>`;
+  }
+
   async function renderSubledgerView(cfg) {
     const mode = cfg.mode;
     const branchOptions = await getBranchOptionsHtml();
@@ -3284,14 +3309,14 @@ document.addEventListener('DOMContentLoaded', () => {
     pageSubtitle.innerText = cfg.pageSubtitle;
 
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding:16px; margin-bottom:16px;">
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
-          <div class="form-group" style="margin:0;">
+      <div class="glass-card style-custom-279">
+        <div class="style-custom-278">
+          <div class="form-group style-custom-248">
             <label>Đơn vị</label>
             <select id="sl-branch">${branchOptions}</select>
           </div>
           ${needsPeriod ? `
-          <div class="form-group" style="margin:0;">
+          <div class="form-group style-custom-248">
             <label>Kỳ (tháng)</label>
             <input type="month" id="sl-period" value="${defaultPeriod}">
           </div>` : ''}
@@ -3303,10 +3328,10 @@ document.addEventListener('DOMContentLoaded', () => {
           ` : ''}
           ${showImportControl ? `<button class="btn btn-secondary" id="sl-import"><i class="fa-solid fa-upload"></i> Nhập đầu kỳ</button>` : ''}
         </div>
-        ${cfg.modeNote ? `<div class="alert alert-info" style="margin-top:10px;">${cfg.modeNote}</div>` : ''}
-        <div id="sl-msg" style="margin-top:10px;"></div>
+        ${cfg.modeNote ? `<div class="alert alert-info style-custom-277">${cfg.modeNote}</div>` : ''}
+        <div id="sl-msg" class="style-custom-277"></div>
       </div>
-      <div class="glass-card" style="padding:16px;">
+      <div class="glass-card style-custom-112">
         <div id="sl-body"><p>Đang tải...</p></div>
       </div>
     `;
@@ -3323,6 +3348,19 @@ document.addEventListener('DOMContentLoaded', () => {
           const res = await apiCall(`${cfg.api.list}?branch=${encodeURIComponent(getBranch())}`);
           body.innerHTML = cfg.renderList(res.data, manage, mode);
           cfg.bindListActions && cfg.bindListActions(body, res.data, refreshAll, mode);
+          // NAV-T04 decision — lịch sử nhập đầu kỳ (đọc từ audit_logs có sẵn qua logAudit khi import)
+          if (mode === 'opening-balances' && cfg.api.importHistory) {
+            const histWrap = document.createElement('div');
+            histWrap.style.marginTop = '20px';
+            histWrap.innerHTML = '<h4 style="font-size:14px;margin-bottom:8px;">Lịch sử nhập đầu kỳ</h4><p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+            body.appendChild(histWrap);
+            try {
+              const histRes = await apiCall(cfg.api.importHistory);
+              histWrap.innerHTML = '<h4 style="font-size:14px;margin-bottom:8px;">Lịch sử nhập đầu kỳ</h4>' + renderImportHistory(histRes.data);
+            } catch (err) {
+              histWrap.innerHTML = `<div class="alert alert-danger">Không tải được lịch sử nhập: ${err.message}</div>`;
+            }
+          }
         } else if (section === 'schedule') {
           const res = await apiCall(`${cfg.api.schedule}?period=${getPeriod()}&branch=${encodeURIComponent(getBranch())}`);
           body.innerHTML = cfg.renderSchedule(res.data, getPeriod());
@@ -3336,10 +3374,10 @@ document.addEventListener('DOMContentLoaded', () => {
               ${allOk ? '<div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> Sổ phụ khớp sổ cái từng tài khoản.</div>'
                       : '<div class="alert alert-danger"><i class="fa-solid fa-triangle-exclamation"></i> CÓ CHÊNH LỆCH giữa sổ phụ và sổ cái!</div>'}
               <div class="table-responsive"><table class="data-table"><thead>
-                <tr><th>Tài khoản</th><th style="text-align:right;">Sổ phụ</th><th style="text-align:right;">Sổ cái (${cfg.maCt})</th><th style="text-align:right;">Chênh lệch</th></tr>
+                <tr><th>Tài khoản</th><th class="style-custom-11">Sổ phụ</th><th class="style-custom-11">Sổ cái (${cfg.maCt})</th><th class="style-custom-11">Chênh lệch</th></tr>
               </thead><tbody>
-                ${res.data.map((x) => `<tr><td>${x.tk}</td><td style="text-align:right;">${fmtNum(x.sub_amount)}</td>
-                  <td style="text-align:right;">${fmtNum(x.gl_amount)}</td>
+                ${res.data.map((x) => `<tr><td>${x.tk}</td><td class="style-custom-11">${fmtNum(x.sub_amount)}</td>
+                  <td class="style-custom-11">${fmtNum(x.gl_amount)}</td>
                   <td style="text-align:right; ${Math.abs(x.diff) < 0.01 ? '' : 'color:var(--danger); font-weight:bold;'}">${fmtNum(x.diff)}</td></tr>`).join('')}
               </tbody></table></div>`;
           }
@@ -3369,13 +3407,13 @@ document.addEventListener('DOMContentLoaded', () => {
           const pv = await apiCall(`${cfg.api.preview}?period=${getPeriod()}&branch=${encodeURIComponent(getBranch())}`);
           if (!pv.data.length) { msg('<div class="alert alert-danger">Không có dòng nháp để ghi sổ. Bấm Tính trước.</div>'); return; }
           const linesHtml = pv.data.map((g) => `<tr><td>${g.ma_dvcs}</td><td>Nợ ${g.tk_cp.trim()} / Có ${(g.tk_kh || g.tk_tt).trim()}</td>
-            <td style="text-align:right;">${fmtNum(g.amount)}</td></tr>`).join('');
+            <td class="style-custom-11">${fmtNum(g.amount)}</td></tr>`).join('');
           openModal(`Xem trước bút toán kỳ ${getPeriod()}`, `
             <div class="table-responsive"><table class="data-table">
-              <thead><tr><th>Đơn vị</th><th>Định khoản</th><th style="text-align:right;">Số tiền</th></tr></thead>
+              <thead><tr><th>Đơn vị</th><th>Định khoản</th><th class="style-custom-11">Số tiền</th></tr></thead>
               <tbody>${linesHtml}</tbody></table></div>
-            <div id="pv-error" class="alert alert-danger hidden" style="margin-top:10px;"></div>
-            <button class="btn btn-primary" id="pv-confirm" style="width:100%; margin-top:12px;">
+            <div id="pv-error" class="alert alert-danger hidden style-custom-277"></div>
+            <button class="btn btn-primary style-custom-288" id="pv-confirm">
               <i class="fa-solid fa-book"></i> Xác nhận ghi sổ (${cfg.maCt})</button>
           `);
           document.getElementById('pv-confirm').addEventListener('click', async () => {
@@ -3423,8 +3461,10 @@ document.addEventListener('DOMContentLoaded', () => {
       ? [['TRANSFER', 'Điều chuyển'], ['SUSPEND', 'Tạm dừng KH'], ['RESUME', 'Tiếp tục KH'], ['DISPOSAL', 'Thanh lý']]
       : [['TRANSFER', 'Điều chuyển'], ['SUSPEND', 'Tạm dừng PB'], ['RESUME', 'Tiếp tục PB'], ['LOST', 'Báo mất'], ['DISPOSAL', 'Thanh lý']];
     const types = allowedTypes ? allTypes.filter(([v]) => allowedTypes.includes(v)) : allTypes;
+    const typeLabel = (v) => (allTypes.find(([tv]) => tv === v) || [v, v])[1];
     openModal(`Nghiệp vụ: ${isFa ? item.asset_code : item.tool_code} — ${isFa ? item.asset_name : item.tool_name}`, `
-      <form id="mv-form">
+      <div id="mv-history"><p class="style-custom-287"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải lịch sử...</p></div>
+      <form id="mv-form" style="margin-top:14px;">
         <div class="form-group"><label>Loại nghiệp vụ *</label>
           <select id="mv-type">${types.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
         <div class="form-group"><label>Ngày</label><input type="date" id="mv-date" value="${new Date().toISOString().substring(0, 10)}"></div>
@@ -3432,9 +3472,32 @@ document.addEventListener('DOMContentLoaded', () => {
         ${!isFa ? '<div class="form-group"><label>TK phải thu cá nhân (khi báo mất, bỏ trống = 1381 chờ xử lý)</label><input type="text" id="mv-loss-tk" placeholder="VD: 13888"></div>' : ''}
         <div class="form-group"><label>Lý do * (bắt buộc, lưu vết phê duyệt)</label><input type="text" id="mv-reason" required></div>
         <div id="mv-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-check"></i> Thực hiện</button>
+        <button type="submit" class="btn btn-primary style-custom-47"><i class="fa-solid fa-check"></i> Thực hiện</button>
       </form>
     `);
+    // NAV-T04 decision (docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md) — lịch sử nghiệp vụ
+    // đọc từ fa_movements/tool_movements đã có sẵn, lọc theo đúng loại nghiệp vụ của màn hình đang mở.
+    (async () => {
+      const histEl = document.getElementById('mv-history');
+      try {
+        const res = await apiCall(`/api/v1/${isFa ? 'fa/assets' : 'tools'}/${item.id}/movements`);
+        const rows = (res.data || []).filter((r) => !allowedTypes || allowedTypes.includes(r.mv_type));
+        if (!rows.length) { histEl.innerHTML = '<p class="text-muted" style="font-size:12px;">Chưa có lịch sử nghiệp vụ nào.</p>'; return; }
+        histEl.innerHTML = `<div class="table-responsive"><table class="data-table" style="font-size:12px;"><thead><tr>
+            <th>Ngày</th><th>Loại</th><th>Lý do</th><th>Người tạo</th><th>Trạng thái</th>
+          </tr></thead><tbody>
+          ${rows.map((r) => `<tr>
+            <td>${new Date(r.mv_date).toLocaleDateString('vi-VN')}</td>
+            <td>${typeLabel(r.mv_type)}</td>
+            <td>${r.reason || ''}</td>
+            <td>${r.requested_by || ''}</td>
+            <td>${r.status === '1' ? '<span class="badge badge-success">Đã ghi nhận</span>' : r.status}</td>
+          </tr>`).join('')}
+          </tbody></table></div>`;
+      } catch (err) {
+        histEl.innerHTML = `<div class="alert alert-danger" style="font-size:12px;">Không tải được lịch sử: ${err.message}</div>`;
+      }
+    })();
     document.getElementById('mv-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('mv-error');
@@ -3464,14 +3527,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------- Modal nhập đầu kỳ (dán từ Excel, phân cách TAB) ----------
   function openImportModalGeneric({ title, columns, apiUrl, refresh }) {
     openModal(title, `
-      <p style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">
+      <p class="style-custom-287">
         Dán dữ liệu từ Excel (mỗi dòng một bản ghi, cột phân cách bằng TAB) theo đúng thứ tự cột:</p>
-      <p style="font-size:12px; font-family:monospace; background:rgba(128,128,128,.15); padding:8px; border-radius:6px; overflow-x:auto;">
+      <p class="style-custom-286">
         ${columns.map((c) => c.key + (c.required ? '*' : '')).join(' | ')}</p>
-      <textarea id="imp-data" rows="8" style="width:100%; font-family:monospace; font-size:12px;"
+      <textarea id="imp-data" rows="8" class="style-custom-283"
         placeholder="Dán dữ liệu tại đây..."></textarea>
-      <div id="imp-result" style="margin-top:10px; max-height:220px; overflow:auto;"></div>
-      <button class="btn btn-primary" id="imp-submit" style="width:100%; margin-top:10px;">
+      <div id="imp-result" class="style-custom-285"></div>
+      <button class="btn btn-primary style-custom-281" id="imp-submit">
         <i class="fa-solid fa-upload"></i> Kiểm tra & Nhập</button>
     `);
     document.getElementById('imp-submit').addEventListener('click', async () => {
@@ -3492,7 +3555,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = res.data;
         resultEl.innerHTML = `
           <div class="alert ${d.failed ? 'alert-danger' : 'alert-success'}">Thành công ${d.success}/${d.total}${d.failed ? `, lỗi ${d.failed}` : ''}.</div>
-          ${d.failed ? `<ul style="font-size:12px; color:var(--danger);">${d.results.filter((r) => !r.success)
+          ${d.failed ? `<ul class="style-custom-280">${d.results.filter((r) => !r.success)
             .map((r) => `<li><b>${r.asset_code || r.tool_code}</b>: ${r.error}</li>`).join('')}</ul>` : ''}`;
         if (!d.failed) setTimeout(() => { closeModal(); refresh(); }, 1200);
       } catch (err) {
@@ -3520,28 +3583,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // đề dùng chung cho cả 7/8 menu như trước.
   const FA_MODE_META = {
     'master':                { title: 'Danh mục & hồ sơ tài sản',        subtitle: 'Danh sách tài sản, nguyên giá, hao mòn lũy kế và giá trị còn lại' },
-    'opening-balances':      { title: 'Nhập số dư đầu kỳ (TSCĐ)',        subtitle: 'Nhập/ghi tăng tài sản từ Excel — nguyên giá và khấu hao lũy kế đầu kỳ',
-      note: 'Chưa có API lưu lịch sử các lần nhập đầu kỳ riêng — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'opening-balances':      { title: 'Nhập số dư đầu kỳ (TSCĐ)',        subtitle: 'Nhập/ghi tăng tài sản từ Excel — nguyên giá và khấu hao lũy kế đầu kỳ' },
     'depreciation-posting':  { title: 'Tính & ghi sổ khấu hao',          subtitle: 'Tính khấu hao kỳ, xem trước bút toán, ghi sổ hoặc hoàn tác — qua Posting Engine' },
     'depreciation-schedule': { title: 'Bảng tính khấu hao',              subtitle: 'Chi tiết khấu hao từng tài sản theo kỳ đã chọn' },
-    'transfer-suspension':   { title: 'Điều chuyển / Tạm dừng (TSCĐ)',   subtitle: 'Điều chuyển bộ phận, tạm dừng và tiếp tục khấu hao',
-      note: 'Chưa có API đọc lại lịch sử điều chuyển/tạm dừng theo tài sản — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
-    'disposal':              { title: 'Thanh lý, nhượng bán (TSCĐ)',      subtitle: 'Ghi nhận thanh lý/nhượng bán tài sản — bút toán qua Posting Engine',
-      note: 'Chưa có API đọc lại danh sách đề nghị/lịch sử thanh lý — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'transfer-suspension':   { title: 'Điều chuyển / Tạm dừng (TSCĐ)',   subtitle: 'Điều chuyển bộ phận, tạm dừng và tiếp tục khấu hao' },
+    'disposal':              { title: 'Thanh lý, nhượng bán (TSCĐ)',      subtitle: 'Ghi nhận thanh lý/nhượng bán tài sản — bút toán qua Posting Engine' },
     'reconciliation':        { title: 'Đối chiếu tài sản với sổ cái',     subtitle: 'So sánh nguyên giá/khấu hao giữa sổ phụ TSCĐ và sổ cái' },
   };
   const CCDC_MODE_META = {
     'master':                { title: 'Danh mục & hồ sơ CCDC',           subtitle: 'Danh sách CCDC, giá trị, phương pháp và số kỳ phân bổ' },
-    'opening-balances':      { title: 'Nhập số dư đầu kỳ (CCDC)',        subtitle: 'Nhập/ghi tăng CCDC từ Excel — giá trị và phân bổ lũy kế đầu kỳ',
-      note: 'Chưa có API lưu lịch sử các lần nhập đầu kỳ riêng — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'opening-balances':      { title: 'Nhập số dư đầu kỳ (CCDC)',        subtitle: 'Nhập/ghi tăng CCDC từ Excel — giá trị và phân bổ lũy kế đầu kỳ' },
     'allocation-posting':    { title: 'Tính & ghi sổ phân bổ',           subtitle: 'Tính phân bổ kỳ, xem trước bút toán, ghi sổ hoặc hoàn tác — qua Posting Engine' },
     'allocation-schedule':   { title: 'Bảng phân bổ CCDC',               subtitle: 'Chi tiết phân bổ từng CCDC theo kỳ đã chọn' },
-    'transfer-suspension':   { title: 'Điều chuyển / Tạm dừng (CCDC)',   subtitle: 'Điều chuyển bộ phận, tạm dừng và tiếp tục phân bổ',
-      note: 'Chưa có API đọc lại lịch sử điều chuyển/tạm dừng theo CCDC — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
-    'broken-lost':           { title: 'Báo hỏng, mất CCDC',              subtitle: 'Ghi nhận CCDC hỏng/mất — theo dõi công nợ phải thu cá nhân nếu có',
-      note: 'Chưa có API đọc lại lịch sử báo hỏng/mất — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
-    'disposal':              { title: 'Thanh lý công cụ',                subtitle: 'Ghi nhận thanh lý CCDC — bút toán qua Posting Engine',
-      note: 'Chưa có API đọc lại danh sách đề nghị/lịch sử thanh lý — đang đề xuất bổ sung, xem docs/decisions/DECISION-fa-ccdc-movement-history-api.md.' },
+    'transfer-suspension':   { title: 'Điều chuyển / Tạm dừng (CCDC)',   subtitle: 'Điều chuyển bộ phận, tạm dừng và tiếp tục phân bổ' },
+    'broken-lost':           { title: 'Báo hỏng, mất CCDC',              subtitle: 'Ghi nhận CCDC hỏng/mất — theo dõi công nợ phải thu cá nhân nếu có' },
+    'disposal':              { title: 'Thanh lý công cụ',                subtitle: 'Ghi nhận thanh lý CCDC — bút toán qua Posting Engine' },
     'reconciliation':        { title: 'Đối chiếu CCDC với sổ cái',        subtitle: 'So sánh giá trị/phân bổ giữa sổ phụ CCDC và sổ cái' },
   };
   // Loại nghiệp vụ được phép chọn trong modal theo từng mode — màn "Thanh lý"
@@ -3566,22 +3622,22 @@ document.addEventListener('DOMContentLoaded', () => {
         list: '/api/v1/fa/assets', schedule: '/api/v1/fa/depreciation/schedule',
         compute: '/api/v1/fa/depreciation/compute', preview: '/api/v1/fa/depreciation/preview',
         post: '/api/v1/fa/depreciation/post', unpost: '/api/v1/fa/depreciation/unpost',
-        reconcile: '/api/v1/fa/reconcile'
+        reconcile: '/api/v1/fa/reconcile', importHistory: '/api/v1/fa/assets/import-history'
       },
       renderList(data, manage, curMode) {
         if (!data.length) return '<div class="alert alert-info">Chưa có tài sản. Dùng nút "Nhập đầu kỳ" để đưa danh sách từ Excel của kế toán vào.</div>';
         const showActionCol = manage && !!FA_MOVEMENT_TYPES_BY_MODE[curMode];
         return `<div class="table-responsive"><table class="data-table"><thead><tr>
             <th>Mã TS</th><th>Tên tài sản</th><th>ĐV</th><th>BP</th><th>TK NG/KH/CP</th>
-            <th style="text-align:right;">Nguyên giá</th><th style="text-align:right;">KH lũy kế</th>
-            <th style="text-align:right;">GTCL</th><th>Trạng thái</th>${showActionCol ? '<th></th>' : ''}
+            <th class="style-custom-11">Nguyên giá</th><th class="style-custom-11">KH lũy kế</th>
+            <th class="style-custom-11">GTCL</th><th>Trạng thái</th>${showActionCol ? '<th></th>' : ''}
           </tr></thead><tbody>
           ${data.map((a) => `<tr>
             <td><b>${a.asset_code}</b></td><td>${a.asset_name}</td><td>${(a.ma_dvcs || '').trim()}</td>
-            <td>${a.dept_code || ''}</td><td style="font-size:11px;">${a.tk_ts.trim()}/${a.tk_kh.trim()}/${a.tk_cp.trim()}</td>
-            <td style="text-align:right;">${fmtNum(a.original_cost)}</td>
-            <td style="text-align:right;">${fmtNum(a.accum_dep)}</td>
-            <td style="text-align:right;">${fmtNum(a.carrying_amount)}</td>
+            <td>${a.dept_code || ''}</td><td class="style-custom-173">${a.tk_ts.trim()}/${a.tk_kh.trim()}/${a.tk_cp.trim()}</td>
+            <td class="style-custom-11">${fmtNum(a.original_cost)}</td>
+            <td class="style-custom-11">${fmtNum(a.accum_dep)}</td>
+            <td class="style-custom-11">${fmtNum(a.carrying_amount)}</td>
             <td>${assetStatusBadge(a.accounting_status)}</td>
             ${showActionCol ? `<td><button class="btn btn-secondary btn-sm fa-mv-btn" data-id="${a.id}"><i class="fa-solid fa-ellipsis"></i></button></td>` : ''}
           </tr>`).join('')}
@@ -3599,22 +3655,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rows.length) return `<div class="alert alert-info">Kỳ ${period} chưa có bảng khấu hao. Bấm "Tính khấu hao".</div>`;
         const total = rows.reduce((s, r) => s + parseFloat(r.actual_amount), 0);
         return `<div class="table-responsive"><table class="data-table"><thead><tr>
-            <th>Mã TS</th><th>Tên</th><th style="text-align:right;">Nguyên giá</th>
-            <th style="text-align:right;">KH lũy kế ĐK</th><th style="text-align:right;">KH trong kỳ</th>
-            <th style="text-align:right;">KH lũy kế CK</th><th style="text-align:right;">GTCL</th>
+            <th>Mã TS</th><th>Tên</th><th class="style-custom-11">Nguyên giá</th>
+            <th class="style-custom-11">KH lũy kế ĐK</th><th class="style-custom-11">KH trong kỳ</th>
+            <th class="style-custom-11">KH lũy kế CK</th><th class="style-custom-11">GTCL</th>
             <th>TK chi phí</th><th>Trạng thái</th>
           </tr></thead><tbody>
           ${rows.map((r) => `<tr>
             <td><b>${r.asset_code}</b></td><td>${r.asset_name}</td>
-            <td style="text-align:right;">${fmtNum(r.original_cost)}</td>
-            <td style="text-align:right;">${fmtNum(r.opening_accum)}</td>
-            <td style="text-align:right;"><b>${fmtNum(r.actual_amount)}</b></td>
-            <td style="text-align:right;">${fmtNum(r.closing_accum)}</td>
-            <td style="text-align:right;">${fmtNum(r.carrying_amount)}</td>
+            <td class="style-custom-11">${fmtNum(r.original_cost)}</td>
+            <td class="style-custom-11">${fmtNum(r.opening_accum)}</td>
+            <td class="style-custom-11"><b>${fmtNum(r.actual_amount)}</b></td>
+            <td class="style-custom-11">${fmtNum(r.closing_accum)}</td>
+            <td class="style-custom-11">${fmtNum(r.carrying_amount)}</td>
             <td>${r.tk_cp.trim()}</td>
             <td>${r.status === '2' ? '<span class="badge badge-success">Đã ghi sổ</span>' : '<span class="badge badge-warning">Nháp</span>'}</td>
           </tr>`).join('')}
-          <tr style="font-weight:bold;"><td colspan="4">TỔNG</td><td style="text-align:right;">${fmtNum(total)}</td><td colspan="4"></td></tr>
+          <tr class="style-custom-284"><td colspan="4">TỔNG</td><td class="style-custom-11">${fmtNum(total)}</td><td colspan="4"></td></tr>
           </tbody></table></div>`;
       },
       openImportModal(refresh) {
@@ -3636,24 +3692,24 @@ document.addEventListener('DOMContentLoaded', () => {
         list: '/api/v1/tools', schedule: '/api/v1/tools/allocation/schedule',
         compute: '/api/v1/tools/allocation/compute', preview: '/api/v1/tools/allocation/preview',
         post: '/api/v1/tools/allocation/post', unpost: '/api/v1/tools/allocation/unpost',
-        reconcile: '/api/v1/tools/reconcile'
+        reconcile: '/api/v1/tools/reconcile', importHistory: '/api/v1/tools/import-history'
       },
       renderList(data, manage, curMode) {
         if (!data.length) return '<div class="alert alert-info">Chưa có CCDC. Dùng nút "Nhập đầu kỳ" để đưa danh sách đang phân bổ (TK 242) vào.</div>';
         const showActionCol = manage && !!CCDC_MOVEMENT_TYPES_BY_MODE[curMode];
         return `<div class="table-responsive"><table class="data-table"><thead><tr>
             <th>Mã CCDC</th><th>Tên</th><th>ĐV</th><th>BP</th><th>PP/Số kỳ</th><th>TK 242/CP</th>
-            <th style="text-align:right;">Giá trị</th><th style="text-align:right;">Đã phân bổ</th>
-            <th style="text-align:right;">Còn lại</th><th>Trạng thái</th>${showActionCol ? '<th></th>' : ''}
+            <th class="style-custom-11">Giá trị</th><th class="style-custom-11">Đã phân bổ</th>
+            <th class="style-custom-11">Còn lại</th><th>Trạng thái</th>${showActionCol ? '<th></th>' : ''}
           </tr></thead><tbody>
           ${data.map((t) => `<tr>
             <td><b>${t.tool_code}</b></td><td>${t.tool_name}</td><td>${(t.ma_dvcs || '').trim()}</td>
             <td>${t.dept_code || ''}</td>
             <td>${t.alloc_method === 'once' ? '1 lần' : `${t.alloc_periods} kỳ`}</td>
-            <td style="font-size:11px;">${t.tk_tt.trim()}/${t.tk_cp.trim()}</td>
-            <td style="text-align:right;">${fmtNum(t.original_cost)}</td>
-            <td style="text-align:right;">${fmtNum(t.allocated_amount)}</td>
-            <td style="text-align:right;">${fmtNum(t.remaining_amount)}</td>
+            <td class="style-custom-173">${t.tk_tt.trim()}/${t.tk_cp.trim()}</td>
+            <td class="style-custom-11">${fmtNum(t.original_cost)}</td>
+            <td class="style-custom-11">${fmtNum(t.allocated_amount)}</td>
+            <td class="style-custom-11">${fmtNum(t.remaining_amount)}</td>
             <td>${assetStatusBadge(t.alloc_status)} ${['LOST', 'DISPOSED'].includes(t.physical_status) ? assetStatusBadge(t.physical_status) : ''}</td>
             ${showActionCol ? `<td><button class="btn btn-secondary btn-sm tool-mv-btn" data-id="${t.id}"><i class="fa-solid fa-ellipsis"></i></button></td>` : ''}
           </tr>`).join('')}
@@ -3671,22 +3727,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!rows.length) return `<div class="alert alert-info">Kỳ ${period} chưa có bảng phân bổ. Bấm "Tính phân bổ".</div>`;
         const total = rows.reduce((s, r) => s + parseFloat(r.actual_amount), 0);
         return `<div class="table-responsive"><table class="data-table"><thead><tr>
-            <th>Mã CCDC</th><th>Tên</th><th style="text-align:right;">Giá trị</th>
-            <th style="text-align:right;">PB lũy kế ĐK</th><th style="text-align:right;">PB trong kỳ</th>
-            <th style="text-align:right;">PB lũy kế CK</th><th style="text-align:right;">Còn lại</th>
+            <th>Mã CCDC</th><th>Tên</th><th class="style-custom-11">Giá trị</th>
+            <th class="style-custom-11">PB lũy kế ĐK</th><th class="style-custom-11">PB trong kỳ</th>
+            <th class="style-custom-11">PB lũy kế CK</th><th class="style-custom-11">Còn lại</th>
             <th>TK chi phí</th><th>Trạng thái</th>
           </tr></thead><tbody>
           ${rows.map((r) => `<tr>
             <td><b>${r.tool_code}</b></td><td>${r.tool_name}</td>
-            <td style="text-align:right;">${fmtNum(r.original_cost)}</td>
-            <td style="text-align:right;">${fmtNum(r.opening_allocated)}</td>
-            <td style="text-align:right;"><b>${fmtNum(r.actual_amount)}</b></td>
-            <td style="text-align:right;">${fmtNum(r.closing_allocated)}</td>
-            <td style="text-align:right;">${fmtNum(r.remaining_amount)}</td>
+            <td class="style-custom-11">${fmtNum(r.original_cost)}</td>
+            <td class="style-custom-11">${fmtNum(r.opening_allocated)}</td>
+            <td class="style-custom-11"><b>${fmtNum(r.actual_amount)}</b></td>
+            <td class="style-custom-11">${fmtNum(r.closing_allocated)}</td>
+            <td class="style-custom-11">${fmtNum(r.remaining_amount)}</td>
             <td>${r.tk_cp.trim()}</td>
             <td>${r.status === '2' ? '<span class="badge badge-success">Đã ghi sổ</span>' : '<span class="badge badge-warning">Nháp</span>'}</td>
           </tr>`).join('')}
-          <tr style="font-weight:bold;"><td colspan="4">TỔNG</td><td style="text-align:right;">${fmtNum(total)}</td><td colspan="4"></td></tr>
+          <tr class="style-custom-284"><td colspan="4">TỔNG</td><td class="style-custom-11">${fmtNum(total)}</td><td colspan="4"></td></tr>
           </tbody></table></div>`;
       },
       openImportModal(refresh) {
@@ -3726,11 +3782,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const defaultPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const manage = canManagePayroll();
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding:16px; margin-bottom:16px;">
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
-          <div class="form-group" style="margin:0;"><label>Đơn vị</label><select id="pr-branch">${branchOptions}</select></div>
-          <div class="form-group" style="margin:0;"><label>Kỳ (tháng)</label><input type="month" id="pr-period" value="${defaultPeriod}"></div>
-          <div class="form-group" style="margin:0;"><label>Ngày công chuẩn</label><input type="number" id="pr-std" value="26" min="1" max="31" style="width:90px;"></div>
+      <div class="glass-card style-custom-279">
+        <div class="style-custom-278">
+          <div class="form-group style-custom-248"><label>Đơn vị</label><select id="pr-branch">${branchOptions}</select></div>
+          <div class="form-group style-custom-248"><label>Kỳ (tháng)</label><input type="month" id="pr-period" value="${defaultPeriod}"></div>
+          <div class="form-group style-custom-248"><label>Ngày công chuẩn</label><input type="number" id="pr-std" value="26" min="1" max="31" class="style-custom-122"></div>
           <button class="btn btn-secondary" id="pr-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
           ${manage ? `
             <button class="btn btn-secondary" id="pr-import-emp"><i class="fa-solid fa-users"></i> Nhập nhân viên</button>
@@ -3738,10 +3794,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="btn btn-primary" id="pr-compute"><i class="fa-solid fa-calculator"></i> Tính lương kỳ</button>
           ` : ''}
         </div>
-        <div id="pr-msg" style="margin-top:10px;"></div>
+        <div id="pr-msg" class="style-custom-277"></div>
       </div>
-      <div class="glass-card" style="padding:16px;">
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <div class="glass-card style-custom-112">
+        <div class="style-custom-276">
           <button class="btn btn-secondary pr-subtab active" data-sub="emps">Nhân viên</button>
           <button class="btn btn-secondary pr-subtab" data-sub="att">Bảng công</button>
           <button class="btn btn-secondary pr-subtab" data-sub="runs">Kỳ lương</button>
@@ -3763,14 +3819,14 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!res.data.length) { body.innerHTML = '<div class="alert alert-info">Chưa có nhân viên. Dùng "Nhập nhân viên" để dán danh sách từ Excel.</div>'; return; }
           body.innerHTML = `<div class="table-responsive"><table class="data-table"><thead><tr>
               <th>Mã NV</th><th>Họ tên</th><th>ĐV</th><th>BP</th><th>Tính chất</th>
-              <th style="text-align:right;">Lương</th><th style="text-align:right;">Lương đóng BH</th>
+              <th class="style-custom-11">Lương</th><th class="style-custom-11">Lương đóng BH</th>
               <th>TK CP</th><th>ĐV công đoàn</th><th>Trạng thái</th>
             </tr></thead><tbody>
             ${res.data.map((e) => `<tr>
               <td><b>${e.emp_code}</b></td><td>${e.full_name}</td><td>${(e.ma_dvcs || '').trim()}</td>
               <td>${e.dept_code || ''}</td><td>${e.labor_type}</td>
-              <td style="text-align:right;">${fmtNum(e.salary)}</td>
-              <td style="text-align:right;">${fmtNum(e.insurance_salary)}</td>
+              <td class="style-custom-11">${fmtNum(e.salary)}</td>
+              <td class="style-custom-11">${fmtNum(e.insurance_salary)}</td>
               <td>${e.tk_cp.trim()}</td>
               <td>${e.union_member ? 'Đoàn viên' : ''}</td>
               <td>${e.status === '1' ? '<span class="badge badge-success">Đang làm</span>' : '<span class="badge badge-danger">Nghỉ việc</span>'}</td>
@@ -3787,27 +3843,27 @@ document.addEventListener('DOMContentLoaded', () => {
             byEmp.get(x.emp_code).cells[x.code.trim()] = parseFloat(x.qty);
           }
           body.innerHTML = `<div class="table-responsive"><table class="data-table"><thead><tr>
-              <th>Mã NV</th><th>Họ tên</th>${codes.map((c) => `<th style="text-align:right;">${c}</th>`).join('')}
+              <th>Mã NV</th><th>Họ tên</th>${codes.map((c) => `<th class="style-custom-11">${c}</th>`).join('')}
             </tr></thead><tbody>
             ${[...byEmp].map(([code, e]) => `<tr><td><b>${code}</b></td><td>${e.name}</td>
-              ${codes.map((c) => `<td style="text-align:right;">${e.cells[c] !== undefined ? e.cells[c] : ''}</td>`).join('')}</tr>`).join('')}
+              ${codes.map((c) => `<td class="style-custom-11">${e.cells[c] !== undefined ? e.cells[c] : ''}</td>`).join('')}</tr>`).join('')}
             </tbody></table></div>`;
         } else {
           const res = await apiCall(`/api/v1/payroll/runs?branch=${encodeURIComponent(getBranch())}`);
           if (!res.data.length) { body.innerHTML = '<div class="alert alert-info">Chưa có kỳ lương nào. Bấm "Tính lương kỳ".</div>'; return; }
           body.innerHTML = `<div class="table-responsive"><table class="data-table"><thead><tr>
-              <th>Kỳ</th><th>ĐV</th><th style="text-align:right;">Số NV</th>
-              <th style="text-align:right;">Tổng thu nhập</th><th style="text-align:right;">Khấu trừ</th>
-              <th style="text-align:right;">Thực lĩnh</th><th>Trạng thái</th><th></th>
+              <th>Kỳ</th><th>ĐV</th><th class="style-custom-11">Số NV</th>
+              <th class="style-custom-11">Tổng thu nhập</th><th class="style-custom-11">Khấu trừ</th>
+              <th class="style-custom-11">Thực lĩnh</th><th>Trạng thái</th><th></th>
             </tr></thead><tbody>
             ${res.data.map((run) => `<tr>
               <td><b>${run.period}</b></td><td>${(run.ma_dvcs || '').trim()}</td>
-              <td style="text-align:right;">${run.emp_count}</td>
-              <td style="text-align:right;">${fmtNum(run.total_earning)}</td>
-              <td style="text-align:right;">${fmtNum(run.total_deduction)}</td>
-              <td style="text-align:right;"><b>${fmtNum(run.total_net)}</b></td>
+              <td class="style-custom-11">${run.emp_count}</td>
+              <td class="style-custom-11">${fmtNum(run.total_earning)}</td>
+              <td class="style-custom-11">${fmtNum(run.total_deduction)}</td>
+              <td class="style-custom-11"><b>${fmtNum(run.total_net)}</b></td>
               <td>${runStatusBadge(run.status)}</td>
-              <td style="white-space:nowrap;">
+              <td class="style-custom-48">
                 <button class="btn btn-secondary btn-sm pr-run-detail" data-id="${run.id}">Chi tiết</button>
                 ${manage && run.status === '0' ? `<button class="btn btn-primary btn-sm pr-run-approve" data-id="${run.id}">Duyệt</button>` : ''}
                 ${manage && run.status === '1' ? `<button class="btn btn-primary btn-sm pr-run-post" data-id="${run.id}">Ghi sổ</button>` : ''}
@@ -3853,18 +3909,18 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal(`Bảng lương kỳ ${run.period} (${(run.ma_dvcs || '').trim()}) — ${runStatusBadge(run.status).replace(/<[^>]+>/g, '')}`, `
           <div class="table-responsive"><table class="data-table"><thead><tr>
             <th>Mã NV</th><th>Họ tên</th><th>Chi tiết khoản</th>
-            <th style="text-align:right;">Thu nhập</th><th style="text-align:right;">Khấu trừ</th>
-            <th style="text-align:right;">Thực lĩnh</th>
+            <th class="style-custom-11">Thu nhập</th><th class="style-custom-11">Khấu trừ</th>
+            <th class="style-custom-11">Thực lĩnh</th>
           </tr></thead><tbody>
           ${[...byEmp].map(([code, e]) => `<tr>
             <td><b>${code}</b></td><td>${e.name}</td>
-            <td style="font-size:11px;">${e.comps.join('<br>')}</td>
-            <td style="text-align:right;">${fmtNum(e.earning)}</td>
-            <td style="text-align:right;">${fmtNum(e.deduction)}</td>
-            <td style="text-align:right;"><b>${fmtNum(e.earning - e.deduction)}</b></td>
+            <td class="style-custom-173">${e.comps.join('<br>')}</td>
+            <td class="style-custom-11">${fmtNum(e.earning)}</td>
+            <td class="style-custom-11">${fmtNum(e.deduction)}</td>
+            <td class="style-custom-11"><b>${fmtNum(e.earning - e.deduction)}</b></td>
           </tr>`).join('')}
           </tbody></table></div>
-          <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+          <p class="style-custom-275">
             Khoản BHXH/BHYT/BHTN phần người lao động được khấu trừ qua phân hệ "BHXH & Công đoàn" (không tính trùng ở đây).</p>
         `);
       } catch (err) { msg(`<div class="alert alert-danger">${err.message}</div>`); }
@@ -3885,11 +3941,11 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('pr-import-att').addEventListener('click', () => {
         const period = getPeriod();
         openModal(`Nhập bảng công kỳ ${period} (dán từ Excel)`, `
-          <p style="font-size:13px; color:var(--text-muted);">Mỗi dòng: <b>emp_code [TAB] mã công [TAB] số lượng</b>.
+          <p class="style-custom-207">Mỗi dòng: <b>emp_code [TAB] mã công [TAB] số lượng</b>.
             Mã công: X, P, L, CT, KL, OM, TS (ngày); OT150, OT200, OT300 (giờ).</p>
-          <textarea id="att-data" rows="8" style="width:100%; font-family:monospace; font-size:12px;"></textarea>
-          <div id="att-result" style="margin-top:10px; max-height:200px; overflow:auto;"></div>
-          <button class="btn btn-primary" id="att-submit" style="width:100%; margin-top:10px;"><i class="fa-solid fa-upload"></i> Nhập bảng công</button>
+          <textarea id="att-data" rows="8" class="style-custom-283"></textarea>
+          <div id="att-result" class="style-custom-282"></div>
+          <button class="btn btn-primary style-custom-281" id="att-submit"><i class="fa-solid fa-upload"></i> Nhập bảng công</button>
         `);
         document.getElementById('att-submit').addEventListener('click', async () => {
           const raw = document.getElementById('att-data').value.trim();
@@ -3906,7 +3962,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const d = res.data;
             el.innerHTML = `<div class="alert ${d.failed ? 'alert-danger' : 'alert-success'}">Thành công ${d.success}/${d.total}.</div>
-              ${d.failed ? `<ul style="font-size:12px; color:var(--danger);">${d.results.filter((r) => !r.success)
+              ${d.failed ? `<ul class="style-custom-280">${d.results.filter((r) => !r.success)
                 .map((r) => `<li><b>${r.emp_code}/${r.code}</b>: ${r.error}</li>`).join('')}</ul>` : ''}`;
             if (!d.failed) setTimeout(() => { closeModal(); activeSub = 'att'; renderBody(); }, 1200);
           } catch (err) { el.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
@@ -3940,17 +3996,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const defaultPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const manage = canManageInsurance();
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding:16px; margin-bottom:16px;">
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
-          <div class="form-group" style="margin:0;"><label>Đơn vị</label><select id="ins-branch">${branchOptions}</select></div>
-          <div class="form-group" style="margin:0;"><label>Kỳ (tháng)</label><input type="month" id="ins-period" value="${defaultPeriod}"></div>
+      <div class="glass-card style-custom-279">
+        <div class="style-custom-278">
+          <div class="form-group style-custom-248"><label>Đơn vị</label><select id="ins-branch">${branchOptions}</select></div>
+          <div class="form-group style-custom-248"><label>Kỳ (tháng)</label><input type="month" id="ins-period" value="${defaultPeriod}"></div>
           <button class="btn btn-secondary" id="ins-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
           ${manage ? `<button class="btn btn-primary" id="ins-compute"><i class="fa-solid fa-calculator"></i> Tính phiên bảo hiểm</button>` : ''}
         </div>
-        <div id="ins-msg" style="margin-top:10px;"></div>
+        <div id="ins-msg" class="style-custom-277"></div>
       </div>
-      <div class="glass-card" style="padding:16px;">
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <div class="glass-card style-custom-112">
+        <div class="style-custom-276">
           <button class="btn btn-secondary ins-subtab active" data-sub="runs">Phiên bảo hiểm</button>
           <button class="btn btn-secondary ins-subtab" data-sub="rates">Tỷ lệ đóng</button>
           <button class="btn btn-secondary ins-subtab" data-sub="reconcile">Đối chiếu bảng lương</button>
@@ -3970,36 +4026,36 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeSub === 'rates') {
           const res = await apiCall(`/api/v1/insurance/rules?period=${getPeriod()}`);
           body.innerHTML = `<div class="table-responsive"><table class="data-table"><thead><tr>
-              <th>Khoản</th><th>Tên</th><th style="text-align:right;">NLĐ</th><th style="text-align:right;">DN</th>
+              <th>Khoản</th><th>Tên</th><th class="style-custom-11">NLĐ</th><th class="style-custom-11">DN</th>
               <th>Áp dụng</th><th>TK phải nộp</th><th>Hiệu lực từ</th><th>Căn cứ pháp lý</th>
             </tr></thead><tbody>
             ${res.data.map((r) => `<tr>
               <td><b>${r.ins_code}</b></td><td>${r.ins_name}</td>
-              <td style="text-align:right;">${(parseFloat(r.employee_rate) * 100).toFixed(1)}%</td>
-              <td style="text-align:right;">${(parseFloat(r.employer_rate) * 100).toFixed(1)}%</td>
+              <td class="style-custom-11">${(parseFloat(r.employee_rate) * 100).toFixed(1)}%</td>
+              <td class="style-custom-11">${(parseFloat(r.employer_rate) * 100).toFixed(1)}%</td>
               <td>${r.applies_to === 'UNION_MEMBER' ? 'Đoàn viên' : 'Tất cả'}</td>
               <td>${r.tk_payable.trim()}</td>
               <td>${new Date(r.effective_from).toLocaleDateString('vi-VN')}</td>
-              <td style="font-size:11px;">${r.legal_document || ''}</td>
+              <td class="style-custom-173">${r.legal_document || ''}</td>
             </tr>`).join('')}
             </tbody></table></div>
-            <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">
+            <p class="style-custom-275">
               Tỷ lệ là dữ liệu cấu hình theo phiên bản hiệu lực (bảng ins_rule_versions) — thay đổi pháp lý thì thêm phiên bản mới, không sửa code.</p>`;
         } else if (activeSub === 'runs') {
           const res = await apiCall(`/api/v1/insurance/runs?branch=${encodeURIComponent(getBranch())}`);
           if (!res.data.length) { body.innerHTML = '<div class="alert alert-info">Chưa có phiên bảo hiểm. Bấm "Tính phiên bảo hiểm".</div>'; return; }
           body.innerHTML = `<div class="table-responsive"><table class="data-table"><thead><tr>
-              <th>Kỳ</th><th>ĐV</th><th style="text-align:right;">Số NLĐ đóng</th><th style="text-align:right;">Không đóng</th>
-              <th style="text-align:right;">Phần NLĐ</th><th style="text-align:right;">Phần DN</th><th>Trạng thái</th><th></th>
+              <th>Kỳ</th><th>ĐV</th><th class="style-custom-11">Số NLĐ đóng</th><th class="style-custom-11">Không đóng</th>
+              <th class="style-custom-11">Phần NLĐ</th><th class="style-custom-11">Phần DN</th><th>Trạng thái</th><th></th>
             </tr></thead><tbody>
             ${res.data.map((run) => `<tr>
               <td><b>${run.period}</b></td><td>${(run.ma_dvcs || '').trim()}</td>
-              <td style="text-align:right;">${run.emp_count}</td>
-              <td style="text-align:right;">${run.skipped_count}</td>
-              <td style="text-align:right;">${fmtNum(run.total_employee)}</td>
-              <td style="text-align:right;">${fmtNum(run.total_employer)}</td>
+              <td class="style-custom-11">${run.emp_count}</td>
+              <td class="style-custom-11">${run.skipped_count}</td>
+              <td class="style-custom-11">${fmtNum(run.total_employee)}</td>
+              <td class="style-custom-11">${fmtNum(run.total_employer)}</td>
               <td>${runStatusBadge(run.status)}</td>
-              <td style="white-space:nowrap;">
+              <td class="style-custom-48">
                 <button class="btn btn-secondary btn-sm ins-run-detail" data-id="${run.id}">Chi tiết</button>
                 ${manage && run.status === '0' ? `<button class="btn btn-primary btn-sm ins-run-post" data-id="${run.id}">Ghi sổ</button>` : ''}
                 ${manage && run.status === '2' ? `<button class="btn btn-secondary btn-sm ins-run-unpost" data-id="${run.id}">Hoàn tác</button>` : ''}
@@ -4029,12 +4085,12 @@ document.addEventListener('DOMContentLoaded', () => {
               : '<div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> Danh sách đóng bảo hiểm khớp với bảng lương.</div>'}
             <div class="table-responsive"><table class="data-table"><thead><tr>
               <th>Mã NV</th><th>Họ tên</th><th>Có trong bảng lương</th><th>Có trong bảng BH</th>
-              <th style="text-align:right;">BH phần NLĐ</th>
+              <th class="style-custom-11">BH phần NLĐ</th>
             </tr></thead><tbody>
-            ${rows.map((r) => `<tr ${r.in_insurance !== r.in_payroll ? 'style="color:var(--danger);"' : ''}>
+            ${rows.map((r) => `<tr ${r.in_insurance !== r.in_payroll ? 'class="style-custom-214"' : ''}>
               <td><b>${r.emp_code}</b></td><td>${r.full_name}</td>
               <td>${r.in_payroll ? '✔' : '—'}</td><td>${r.in_insurance ? '✔' : '—'}</td>
-              <td style="text-align:right;">${fmtNum(r.insurance_employee_amount)}</td>
+              <td class="style-custom-11">${fmtNum(r.insurance_employee_amount)}</td>
             </tr>`).join('')}
             </tbody></table></div>`;
         }
@@ -4059,13 +4115,13 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal(`Bảng tính bảo hiểm kỳ ${run.period} (${(run.ma_dvcs || '').trim()})`, `
           <div class="table-responsive"><table class="data-table"><thead><tr>
             <th>Mã NV</th><th>Họ tên</th><th>Chi tiết</th>
-            <th style="text-align:right;">NLĐ đóng</th><th style="text-align:right;">DN đóng</th>
+            <th class="style-custom-11">NLĐ đóng</th><th class="style-custom-11">DN đóng</th>
           </tr></thead><tbody>
           ${[...byEmp].map(([code, e]) => `<tr>
             <td><b>${code}</b></td><td>${e.name}</td>
-            <td style="font-size:11px;">${e.notes.length ? `<span class="badge badge-warning">${e.notes.join('; ')}</span>` : e.comps.join('<br>')}</td>
-            <td style="text-align:right;">${fmtNum(e.emp)}</td>
-            <td style="text-align:right;">${fmtNum(e.er)}</td>
+            <td class="style-custom-173">${e.notes.length ? `<span class="badge badge-warning">${e.notes.join('; ')}</span>` : e.comps.join('<br>')}</td>
+            <td class="style-custom-11">${fmtNum(e.emp)}</td>
+            <td class="style-custom-11">${fmtNum(e.er)}</td>
           </tr>`).join('')}
           </tbody></table></div>
         `);
@@ -4097,8 +4153,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadUsersView() {
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 40px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--primary);"></i>
+      <div class="glass-card style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-274"></i>
         <p>Đang tải danh sách người dùng...</p>
       </div>
     `;
@@ -4110,15 +4166,15 @@ document.addEventListener('DOMContentLoaded', () => {
         <tr>
           <td><strong>${u.username}</strong></td>
           <td>${u.email || '-'}</td>
-          <td>${u.roles.map(r => `<span class="voucher-badge badge-pk1" style="margin-right:4px;">${r.name}</span>`).join('') || '-'}</td>
+          <td>${u.roles.map(r => `<span class="voucher-badge badge-pk1 style-custom-273">${r.name}</span>`).join('') || '-'}</td>
           <td>${u.status === '1'
-            ? '<span style="color:#34d399;"><i class="fa-solid fa-circle-check"></i> Hoạt động</span>'
-            : '<span style="color:#f87171;"><i class="fa-solid fa-ban"></i> Đã khóa</span>'}</td>
+            ? '<span class="style-custom-115"><i class="fa-solid fa-circle-check"></i> Hoạt động</span>'
+            : '<span class="style-custom-3"><i class="fa-solid fa-ban"></i> Đã khóa</span>'}</td>
           <td>${u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN') : '-'}</td>
-          <td style="white-space:nowrap;">
-            <button class="btn btn-action btn-user-roles" data-id="${u.id}" data-name="${u.username}" title="Đổi vai trò" style="padding:4px 8px;"><i class="fa-solid fa-user-tag"></i></button>
-            <button class="btn btn-action btn-user-pass" data-id="${u.id}" data-name="${u.username}" title="Đặt lại mật khẩu" style="padding:4px 8px;"><i class="fa-solid fa-key"></i></button>
-            <button class="btn btn-action btn-user-status" data-id="${u.id}" data-name="${u.username}" data-status="${u.status}" title="${u.status === '1' ? 'Khóa tài khoản' : 'Mở khóa'}" style="padding:4px 8px;">
+          <td class="style-custom-48">
+            <button class="btn btn-action btn-user-roles style-custom-272" data-id="${u.id}" data-name="${u.username}" title="Đổi vai trò"><i class="fa-solid fa-user-tag"></i></button>
+            <button class="btn btn-action btn-user-pass style-custom-272" data-id="${u.id}" data-name="${u.username}" title="Đặt lại mật khẩu"><i class="fa-solid fa-key"></i></button>
+            <button class="btn btn-action btn-user-status style-custom-272" data-id="${u.id}" data-name="${u.username}" data-status="${u.status}" title="${u.status === '1' ? 'Khóa tài khoản' : 'Mở khóa'}">
               <i class="fa-solid ${u.status === '1' ? 'fa-lock' : 'fa-lock-open'}"></i>
             </button>
           </td>
@@ -4126,27 +4182,27 @@ document.addEventListener('DOMContentLoaded', () => {
       `).join('');
 
       const roleLegend = roles.map(r =>
-        `<div style="margin-bottom:6px;"><span class="voucher-badge badge-pk1">${r.name}</span> <span class="text-muted" style="font-size:12px;">${r.description || ''} — ${r.permissions.length} quyền</span></div>`
+        `<div class="style-custom-271"><span class="voucher-badge badge-pk1">${r.name}</span> <span class="text-muted style-custom-156">${r.description || ''} — ${r.permissions.length} quyền</span></div>`
       ).join('');
 
       tabContent.innerHTML = `
         <div class="glass-card data-table-container">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-            <h3 style="font-family:var(--font-display); font-size:16px;">Danh sách người dùng (${users.length})</h3>
+          <div class="style-custom-270">
+            <h3 class="style-custom-269">Danh sách người dùng (${users.length})</h3>
             <button id="btn-add-user" class="btn btn-primary"><i class="fa-solid fa-user-plus"></i> Thêm người dùng</button>
           </div>
-          <table class="data-table" style="font-size:13px;">
+          <table class="data-table style-custom-24">
             <thead>
               <tr>
-                <th>Tên đăng nhập</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th style="width:130px;">Thao tác</th>
+                <th>Tên đăng nhập</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th class="style-custom-200">Thao tác</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
-          <div style="margin-top:20px; border-top:1px solid var(--border-color); padding-top:14px;">
-            <h4 style="font-size:13px; margin-bottom:8px;" class="text-muted">Vai trò hệ thống</h4>
+          <div class="style-custom-268">
+            <h4 class="text-muted style-custom-267">Vai trò hệ thống</h4>
             ${roleLegend}
-            <p class="text-muted" style="font-size:12px; margin-top:8px;"><i class="fa-solid fa-circle-info"></i> Người dùng cần đăng nhập lại để thay đổi vai trò/quyền có hiệu lực.</p>
+            <p class="text-muted style-custom-266"><i class="fa-solid fa-circle-info"></i> Người dùng cần đăng nhập lại để thay đổi vai trò/quyền có hiệu lực.</p>
           </div>
         </div>
       `;
@@ -4175,9 +4231,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function roleCheckboxes(roles, selectedCodes = []) {
     return roles.map(r => `
-      <label style="display:block; margin-bottom:6px; cursor:pointer;">
+      <label class="style-custom-265">
         <input type="checkbox" class="role-cb" value="${r.code}" ${selectedCodes.includes(r.code) ? 'checked' : ''}>
-        ${r.name} <span class="text-muted" style="font-size:11px;">(${r.code})</span>
+        ${r.name} <span class="text-muted style-custom-173">(${r.code})</span>
       </label>
     `).join('');
   }
@@ -4190,7 +4246,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="form-group"><label>Mật khẩu * (tối thiểu 6 ký tự)</label><input type="password" id="nu-password" required minlength="6"></div>
         <div class="form-group"><label>Vai trò *</label>${roleCheckboxes(roles)}</div>
         <div id="nu-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-user-plus"></i> Tạo người dùng</button>
+        <button type="submit" class="btn btn-primary style-custom-47"><i class="fa-solid fa-user-plus"></i> Tạo người dùng</button>
       </form>
     `);
     document.getElementById('user-create-form').addEventListener('submit', async (e) => {
@@ -4224,7 +4280,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <form id="user-roles-form">
         <div class="form-group">${roleCheckboxes(roles, current)}</div>
         <div id="ur-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-floppy-disk"></i> Lưu vai trò</button>
+        <button type="submit" class="btn btn-primary style-custom-47"><i class="fa-solid fa-floppy-disk"></i> Lưu vai trò</button>
       </form>
     `);
     document.getElementById('user-roles-form').addEventListener('submit', async (e) => {
@@ -4250,7 +4306,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <form id="user-pass-form">
         <div class="form-group"><label>Mật khẩu mới * (tối thiểu 6 ký tự)</label><input type="password" id="np-password" required minlength="6"></div>
         <div id="np-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fa-solid fa-key"></i> Đặt lại mật khẩu</button>
+        <button type="submit" class="btn btn-primary style-custom-47"><i class="fa-solid fa-key"></i> Đặt lại mật khẩu</button>
       </form>
     `);
     document.getElementById('user-pass-form').addEventListener('submit', async (e) => {
@@ -4276,8 +4332,8 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================== */
   async function loadAuditLogsView(searchQuery = '') {
     tabContent.innerHTML = `
-      <div class="glass-card" style="padding: 40px; text-align: center;">
-        <i class="fa-solid fa-spinner fa-spin" style="font-size: 32px; color: var(--primary); margin-bottom: 16px;"></i>
+      <div class="glass-card style-custom-264">
+        <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
         <p>Đang tải nhật ký kiểm toán hệ thống...</p>
       </div>
     `;
@@ -4306,11 +4362,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const timeStr = new Date(log.created_at).toLocaleString('vi-VN');
         
         let actionBadge = '';
-        if (log.action === 'CREATE') actionBadge = '<span class="badge" style="background:rgba(16,185,129,0.15); color:#34d399;"><i class="fa-solid fa-circle-plus"></i> CREATE</span>';
-        else if (log.action === 'UPDATE') actionBadge = '<span class="badge" style="background:rgba(99,102,241,0.15); color:#a5b4fc;"><i class="fa-solid fa-pen-to-square"></i> UPDATE</span>';
-        else if (log.action === 'DELETE') actionBadge = '<span class="badge" style="background:rgba(239,68,68,0.15); color:#fca5a5;"><i class="fa-solid fa-trash-can"></i> DELETE</span>';
-        else if (log.action === 'POST') actionBadge = '<span class="badge" style="background:rgba(6,182,212,0.15); color:#67e8f9;"><i class="fa-solid fa-check-double"></i> POST</span>';
-        else if (log.action === 'UNPOST') actionBadge = '<span class="badge" style="background:rgba(245,158,11,0.15); color:#fde047;"><i class="fa-solid fa-reply"></i> UNPOST</span>';
+        if (log.action === 'CREATE') actionBadge = '<span class="badge style-custom-262"><i class="fa-solid fa-circle-plus"></i> CREATE</span>';
+        else if (log.action === 'UPDATE') actionBadge = '<span class="badge style-custom-261"><i class="fa-solid fa-pen-to-square"></i> UPDATE</span>';
+        else if (log.action === 'DELETE') actionBadge = '<span class="badge style-custom-260"><i class="fa-solid fa-trash-can"></i> DELETE</span>';
+        else if (log.action === 'POST') actionBadge = '<span class="badge style-custom-259"><i class="fa-solid fa-check-double"></i> POST</span>';
+        else if (log.action === 'UNPOST') actionBadge = '<span class="badge style-custom-258"><i class="fa-solid fa-reply"></i> UNPOST</span>';
         else actionBadge = `<span class="badge">${log.action}</span>`;
 
         rows += `
@@ -4328,7 +4384,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       });
     } else {
-      rows = `<tr><td colspan="7" style="text-align: center;" class="text-muted">Không có bản ghi nhật ký nào</td></tr>`;
+      rows = `<tr><td colspan="7" class="text-muted style-custom-257">Không có bản ghi nhật ký nào</td></tr>`;
     }
 
     tabContent.innerHTML = `
@@ -4340,16 +4396,16 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <button id="btn-audit-search" class="btn btn-primary"><i class="fa-solid fa-search"></i> Lọc</button>
         </div>
-        <table class="data-table" style="font-size: 13px;">
+        <table class="data-table style-custom-256">
           <thead>
             <tr>
-              <th style="width: 18%;">Thời gian</th>
-              <th style="width: 12%;">Người dùng</th>
-              <th style="width: 12%;">Hành động</th>
-              <th style="width: 12%;">Bảng vật lý</th>
-              <th style="width: 15%;">Khóa bản ghi</th>
-              <th style="width: 15%;">IP Address</th>
-              <th style="width: 16%;">Thao tác</th>
+              <th class="style-custom-255">Thời gian</th>
+              <th class="style-custom-254">Người dùng</th>
+              <th class="style-custom-254">Hành động</th>
+              <th class="style-custom-254">Bảng vật lý</th>
+              <th class="style-custom-253">Khóa bản ghi</th>
+              <th class="style-custom-253">IP Address</th>
+              <th class="style-custom-252">Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -4361,7 +4417,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="pagination-footer">
           <div>Hiển thị ${items.length}/${total} bản ghi (Trang ${page}/${Math.ceil(total/limit) || 1})</div>
           <div class="pagination-controls">
-            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled style="opacity: 0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
+            <button id="btn-prev-page" class="btn-action" ${page <= 1 ? 'disabled class="style-custom-251"' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
             <button id="btn-next-page" class="btn-action" ${page >= Math.ceil(total/limit) ? 'disabled style="opacity: 0.5;"' : ''}>Sau <i class="fa-solid fa-chevron-right"></i></button>
           </div>
         </div>
@@ -4414,7 +4470,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
         <div class="search-container">
-          <div class="form-group" style="margin:0;"><label>Loại chứng từ</label>
+          <div class="form-group style-custom-248"><label>Loại chứng từ</label>
             <select id="bp-type">
               <option value="PK1" ${type === 'PK1' ? 'selected' : ''}>Phiếu kế toán (PK1)</option>
               <option value="PT1" ${type === 'PT1' ? 'selected' : ''}>Phiếu thu (PT1)</option>
@@ -4422,37 +4478,37 @@ document.addEventListener('DOMContentLoaded', () => {
               <option value="BC1" ${type === 'BC1' ? 'selected' : ''}>Báo Có (BC1)</option>
               <option value="BN1" ${type === 'BN1' ? 'selected' : ''}>Báo Nợ (BN1)</option>
             </select></div>
-          <button id="btn-bp-load" class="btn btn-primary" style="align-self:flex-end;"><i class="fa-solid fa-rotate"></i> Tải danh sách nháp</button>
-          <button id="btn-bp-post" class="btn btn-primary" style="align-self:flex-end;margin-left:auto;" disabled><i class="fa-solid fa-check-double"></i> Ghi sổ đã chọn (<span id="bp-count">0</span>)</button>
+          <button id="btn-bp-load" class="btn btn-primary style-custom-247"><i class="fa-solid fa-rotate"></i> Tải danh sách nháp</button>
+          <button id="btn-bp-post" class="btn btn-primary style-custom-250" disabled><i class="fa-solid fa-check-double"></i> Ghi sổ đã chọn (<span id="bp-count">0</span>)</button>
         </div>
-        <div id="bp-results"><div style="text-align:center;padding:24px;color:var(--text-muted);">Chọn loại chứng từ rồi bấm Tải danh sách nháp.</div></div>
+        <div id="bp-results"><div class="style-custom-246">Chọn loại chứng từ rồi bấm Tải danh sách nháp.</div></div>
       </div>`;
 
     async function loadDraftList() {
       const t = document.getElementById('bp-type').value;
       const results = document.getElementById('bp-results');
-      results.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+      results.innerHTML = '<div class="style-custom-22"><i class="fa-solid fa-spinner fa-spin"></i></div>';
       try {
         const res = await apiCall(`/api/v1/vouchers/${t}?page=1&limit=200`);
         const drafts = res.data.items.filter(v => v.status !== '2');
         if (!drafts.length) {
-          results.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Không có chứng từ nháp nào.</div>';
+          results.innerHTML = '<div class="style-custom-246">Không có chứng từ nháp nào.</div>';
           updateCount();
           return;
         }
         results.innerHTML = `
-          <table class="data-table" style="font-size:13px;">
+          <table class="data-table style-custom-24">
             <thead><tr>
-              <th style="width:32px;"><input type="checkbox" id="bp-check-all"></th>
-              <th>Số chứng từ</th><th>Ngày HT</th><th>Diễn giải</th><th style="text-align:right;">Số tiền</th>
+              <th class="style-custom-249"><input type="checkbox" id="bp-check-all"></th>
+              <th>Số chứng từ</th><th>Ngày HT</th><th>Diễn giải</th><th class="style-custom-11">Số tiền</th>
             </tr></thead>
             <tbody>${drafts.map(v => `
               <tr>
                 <td><input type="checkbox" class="bp-check" value="${v.stt_rec}"></td>
-                <td><strong style="color:var(--primary);">${v.so_ct}</strong></td>
+                <td><strong class="style-custom-111">${v.so_ct}</strong></td>
                 <td>${new Date(v.ngay_ct).toLocaleDateString('vi-VN')}</td>
                 <td>${v.dien_giai || ''}</td>
-                <td style="text-align:right;">${formatVND(v.t_tien)}</td>
+                <td class="style-custom-11">${formatVND(v.t_tien)}</td>
               </tr>`).join('')}
             </tbody>
           </table>`;
@@ -4508,16 +4564,16 @@ document.addEventListener('DOMContentLoaded', () => {
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
         <div class="search-container">
-          <div class="form-group" style="margin:0;"><label>Từ ngày hủy</label>
+          <div class="form-group style-custom-248"><label>Từ ngày hủy</label>
             <input type="date" id="rvh-from" value="${monthAgo}"></div>
-          <div class="form-group" style="margin:0;"><label>Đến ngày hủy</label>
+          <div class="form-group style-custom-248"><label>Đến ngày hủy</label>
             <input type="date" id="rvh-to" value="${today}"></div>
-          <div class="form-group" style="margin:0;"><label>Số chứng từ (stt_rec, tùy chọn)</label>
+          <div class="form-group style-custom-248"><label>Số chứng từ (stt_rec, tùy chọn)</label>
             <input type="text" id="rvh-sttrec" placeholder="VD: APK10079281"></div>
-          <button id="btn-rvh-search" class="btn btn-primary" style="align-self:flex-end;"><i class="fa-solid fa-search"></i> Tra cứu</button>
+          <button id="btn-rvh-search" class="btn btn-primary style-custom-247"><i class="fa-solid fa-search"></i> Tra cứu</button>
         </div>
         <div id="rvh-results">
-          <div style="text-align:center;padding:24px;color:var(--text-muted);">Chọn khoảng ngày hoặc nhập số chứng từ rồi bấm Tra cứu.</div>
+          <div class="style-custom-246">Chọn khoảng ngày hoặc nhập số chứng từ rồi bấm Tra cứu.</div>
         </div>
       </div>`;
 
@@ -4526,14 +4582,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const to = document.getElementById('rvh-to').value;
       const sttRec = document.getElementById('rvh-sttrec').value.trim();
       const results = document.getElementById('rvh-results');
-      results.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+      results.innerHTML = '<div class="style-custom-22"><i class="fa-solid fa-spinner fa-spin"></i></div>';
 
       try {
         const qs = sttRec ? `sttRec=${encodeURIComponent(sttRec)}` : `fromDate=${from}&toDate=${to}`;
         const res = await apiCall(`/api/v1/reports/reversal-history?${qs}&limit=500`);
         const { items, total } = res.data;
         if (!items.length) {
-          results.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">Không có bút toán nào bị hủy ghi sổ trong phạm vi tra cứu.</div>';
+          results.innerHTML = '<div class="style-custom-246">Không có bút toán nào bị hủy ghi sổ trong phạm vi tra cứu.</div>';
           return;
         }
         const rows = items.map(r => `
@@ -4545,15 +4601,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <td>${r.so_ct || ''}</td>
             <td><code>${r.tk.trim()}</code></td>
             <td><code>${(r.tk_du || '').trim()}</code></td>
-            <td style="text-align:right;">${parseFloat(r.ps_no) > 0 ? formatVND(r.ps_no) : ''}</td>
-            <td style="text-align:right;">${parseFloat(r.ps_co) > 0 ? formatVND(r.ps_co) : ''}</td>
+            <td class="style-custom-11">${parseFloat(r.ps_no) > 0 ? formatVND(r.ps_no) : ''}</td>
+            <td class="style-custom-11">${parseFloat(r.ps_co) > 0 ? formatVND(r.ps_co) : ''}</td>
             <td>${r.dien_giai || ''}</td>
           </tr>`).join('');
         results.innerHTML = `
-          <table class="data-table" style="font-size:12px;">
+          <table class="data-table style-custom-156">
             <thead><tr>
               <th>Thời điểm hủy</th><th>Số CT (stt_rec)</th><th>Loại</th><th>Ngày HT gốc</th><th>Số CT</th>
-              <th>TK</th><th>TK đối ứng</th><th style="text-align:right;">Nợ</th><th style="text-align:right;">Có</th><th>Diễn giải</th>
+              <th>TK</th><th>TK đối ứng</th><th class="style-custom-11">Nợ</th><th class="style-custom-11">Có</th><th>Diễn giải</th>
             </tr></thead>
             <tbody>${rows}</tbody>
           </table>
@@ -4576,7 +4632,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (log.old_values) {
       try {
         const parsed = JSON.parse(log.old_values);
-        oldValHtml = `<pre style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:var(--radius-sm); color:#f87171; overflow-x:auto; font-size:12px;">${JSON.stringify(parsed, null, 2)}</pre>`;
+        oldValHtml = `<pre class="style-custom-245">${JSON.stringify(parsed, null, 2)}</pre>`;
       } catch (err) {
         oldValHtml = `<pre>${log.old_values}</pre>`;
       }
@@ -4585,35 +4641,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (log.new_values) {
       try {
         const parsed = JSON.parse(log.new_values);
-        newValHtml = `<pre style="background:rgba(0,0,0,0.3); border:1px solid var(--border-color); padding:12px; border-radius:var(--radius-sm); color:#34d399; overflow-x:auto; font-size:12px;">${JSON.stringify(parsed, null, 2)}</pre>`;
+        newValHtml = `<pre class="style-custom-244">${JSON.stringify(parsed, null, 2)}</pre>`;
       } catch (err) {
         newValHtml = `<pre>${log.new_values}</pre>`;
       }
     }
 
     const content = `
-      <div style="font-size:14px;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; font-weight:500;">
-          <div>Người thực hiện: <span style="color:var(--primary);">${log.user_id}</span></div>
+      <div class="style-custom-243">
+        <div class="style-custom-242">
+          <div>Người thực hiện: <span class="style-custom-111">${log.user_id}</span></div>
           <div>Thời gian: <span>${timeStr}</span></div>
-          <div>Hành động: <span style="text-transform:uppercase;">${log.action}</span></div>
+          <div>Hành động: <span class="style-custom-217">${log.action}</span></div>
           <div>Khóa khóa (Record ID): <code>${log.record_id}</code></div>
           <div>Bảng tác động: <code>${log.table_name}</code></div>
           <div>Địa chỉ IP: <code>${log.ip_address || '-'}</code></div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:20px;">
+        <div class="style-custom-241">
           <div>
-            <h5 style="font-weight:600; margin-bottom:8px; color:#fca5a5;"><i class="fa-solid fa-eraser"></i> Giá trị gốc trước sửa (Old Values)</h5>
+            <h5 class="style-custom-240"><i class="fa-solid fa-eraser"></i> Giá trị gốc trước sửa (Old Values)</h5>
             ${oldValHtml}
           </div>
           <div>
-            <h5 style="font-weight:600; margin-bottom:8px; color:#6ee7b7;"><i class="fa-solid fa-circle-check"></i> Giá trị mới được lưu (New Values)</h5>
+            <h5 class="style-custom-239"><i class="fa-solid fa-circle-check"></i> Giá trị mới được lưu (New Values)</h5>
             ${newValHtml}
           </div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
+        <div class="style-custom-238">
           <button class="btn btn-action" onclick="document.getElementById('modal-container').classList.add('hidden')">Đóng cửa sổ</button>
         </div>
       </div>
@@ -4664,10 +4720,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const curYear = new Date().getFullYear();
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
-        <div class="panel-toolbar" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-          <div style="display:flex; gap:10px; align-items:center;">
-            <label style="font-size:13px; color:var(--text-muted);">Năm tài chính:</label>
-            <select id="period-year-sel" class="form-control" style="width:110px;">
+        <div class="panel-toolbar style-custom-237">
+          <div class="style-custom-236">
+            <label class="style-custom-207">Năm tài chính:</label>
+            <select id="period-year-sel" class="form-control style-custom-235">
               ${[curYear+1, curYear, curYear-1, curYear-2, curYear-3].map(y =>
                 `<option value="${y}" ${y===curYear?'selected':''}>${y}</option>`).join('')}
             </select>
@@ -4675,13 +4731,13 @@ document.addEventListener('DOMContentLoaded', () => {
               <i class="fa-solid fa-arrows-rotate"></i> Tải lại
             </button>
           </div>
-          <div style="display:flex; gap:8px; font-size:12px; color:var(--text-muted); align-items:center;">
-            <span style="display:flex; gap:4px; align-items:center;"><span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;"></span> Mở</span>
-            <span style="display:flex; gap:4px; align-items:center;"><span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span> Đã khóa</span>
+          <div class="style-custom-234">
+            <span class="style-custom-232"><span class="style-custom-233"></span> Mở</span>
+            <span class="style-custom-232"><span class="style-custom-231"></span> Đã khóa</span>
           </div>
         </div>
-        <div id="period-grid-wrap" style="padding:0 0 16px;">
-          <div style="text-align:center; padding:40px;" class="text-muted">
+        <div id="period-grid-wrap" class="style-custom-230">
+          <div class="text-muted style-custom-154">
             <i class="fa-solid fa-spinner fa-spin"></i> Đang tải...
           </div>
         </div>
@@ -4691,13 +4747,13 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadPeriods() {
       const year = document.getElementById('period-year-sel').value;
       const wrap = document.getElementById('period-grid-wrap');
-      wrap.innerHTML = `<div style="text-align:center;padding:32px;" class="text-muted"><i class="fa-solid fa-spinner fa-spin"></i></div>`;
+      wrap.innerHTML = `<div class="text-muted style-custom-197"><i class="fa-solid fa-spinner fa-spin"></i></div>`;
       try {
         const res = await apiCall(`/api/v1/periods?year=${year}&type=monthly`);
         const periods = res.data;
 
         if (!periods.length) {
-          wrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:24px;">Không có dữ liệu kỳ cho năm ${year}.</p>`;
+          wrap.innerHTML = `<p class="text-muted style-custom-22">Không có dữ liệu kỳ cho năm ${year}.</p>`;
           return;
         }
 
@@ -4708,38 +4764,36 @@ document.addEventListener('DOMContentLoaded', () => {
           const toD      = new Date(p.to_date).toLocaleDateString('vi-VN');
           const lockedBy = p.locked_by ? `Bởi ${p.locked_by}${p.locked_at ? ` lúc ${new Date(p.locked_at).toLocaleDateString('vi-VN')}` : ''}` : '—';
           const badge    = isLocked
-            ? `<span style="background:#fee2e2;color:#dc2626;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;">🔒 Đã khóa</span>`
-            : `<span style="background:#dcfce7;color:#16a34a;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;">✓ Mở</span>`;
+            ? `<span class="style-custom-229">🔒 Đã khóa</span>`
+            : `<span class="style-custom-228">✓ Mở</span>`;
           const actionBtn = isLocked
-            ? `<button class="btn btn-sm" style="background:rgba(250,204,21,0.15);color:#fbbf24;border:1px solid rgba(250,204,21,0.3);font-size:12px;"
-                data-period-id="${p.id}" data-action="unlock">
+            ? `<button class="btn btn-sm style-custom-227" data-period-id="${p.id}" data-action="unlock">
                  <i class="fa-solid fa-lock-open"></i> Mở lại
                </button>`
-            : `<button class="btn btn-sm" style="background:rgba(239,68,68,0.12);color:#ef4444;border:1px solid rgba(239,68,68,0.25);font-size:12px;"
-                data-period-id="${p.id}" data-action="lock">
+            : `<button class="btn btn-sm style-custom-226" data-period-id="${p.id}" data-action="lock">
                  <i class="fa-solid fa-lock"></i> Khóa sổ
                </button>`;
           return `
             <tr>
-              <td style="text-align:center; font-weight:700;">${MONTHS[p.period_month-1]} ${p.period_year}</td>
-              <td style="color:var(--text-muted); font-size:12px;">${fromD} — ${toD}</td>
-              <td style="text-align:center;">${badge}</td>
-              <td style="font-size:12px; color:var(--text-muted);">${lockedBy}</td>
-              <td style="font-size:12px; color:var(--text-muted); max-width:160px; overflow:hidden; text-overflow:ellipsis;" title="${p.lock_note||''}">${p.lock_note||'—'}</td>
-              <td style="text-align:center;">${actionBtn}</td>
+              <td class="style-custom-225">${MONTHS[p.period_month-1]} ${p.period_year}</td>
+              <td class="style-custom-37">${fromD} — ${toD}</td>
+              <td class="style-custom-126">${badge}</td>
+              <td class="style-custom-37">${lockedBy}</td>
+              <td class="style-custom-224" title="${p.lock_note||''}">${p.lock_note||'—'}</td>
+              <td class="style-custom-126">${actionBtn}</td>
             </tr>`;
         }).join('');
 
         wrap.innerHTML = `
-          <table class="data-table" style="font-size:13px;">
+          <table class="data-table style-custom-24">
             <thead>
               <tr>
-                <th style="width:90px; text-align:center;">Kỳ</th>
+                <th class="style-custom-223">Kỳ</th>
                 <th>Khoảng thời gian</th>
-                <th style="width:110px; text-align:center;">Trạng thái</th>
-                <th style="width:170px;">Khóa bởi</th>
-                <th style="width:160px;">Ghi chú</th>
-                <th style="width:100px; text-align:center;">Thao tác</th>
+                <th class="style-custom-222">Trạng thái</th>
+                <th class="style-custom-221">Khóa bởi</th>
+                <th class="style-custom-203">Ghi chú</th>
+                <th class="style-custom-213">Thao tác</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -4830,12 +4884,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <!-- ──── Panel: Bảng tỷ giá ──── -->
         <div class="cur-panel hidden" id="panel-rates">
           <div class="panel-toolbar">
-            <div class="panel-toolbar-left" style="gap:8px;display:flex;align-items:center;flex-wrap:wrap;">
-              <select id="rate-filter-currency" class="form-select form-select-sm" style="width:130px;">
+            <div class="panel-toolbar-left style-custom-220">
+              <select id="rate-filter-currency" class="form-select form-select-sm style-custom-200">
                 <option value="">Tất cả loại tiền</option>
               </select>
-              <input type="date" id="rate-filter-from" class="form-control form-control-sm" style="width:140px;" title="Từ ngày">
-              <input type="date" id="rate-filter-to"   class="form-control form-control-sm" style="width:140px;" title="Đến ngày">
+              <input type="date" id="rate-filter-from" class="form-control form-control-sm style-custom-219" title="Từ ngày">
+              <input type="date" id="rate-filter-to" class="form-control form-control-sm style-custom-219" title="Đến ngày">
               <button class="btn btn-secondary btn-sm" id="btn-rate-search">
                 <i class="fa-solid fa-magnifying-glass"></i> Lọc
               </button>
@@ -4855,18 +4909,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
       <!-- ── Modal: Thêm/Sửa loại tiền ── -->
       <div class="modal-overlay hidden" id="modal-currency">
-        <div class="modal-box" style="max-width:480px;">
+        <div class="modal-box style-custom-218">
           <div class="modal-header">
             <h3 id="modal-currency-title"><i class="fa-solid fa-coins"></i> Thêm loại tiền</h3>
             <button class="btn-close-modal" id="btn-close-currency-modal"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <form id="form-currency" class="modal-body" autocomplete="off">
             <div class="form-row">
-              <div class="form-group" style="flex:1;">
+              <div class="form-group style-custom-215">
                 <label class="form-label">Mã loại tiền <span class="required">*</span></label>
-                <input type="text" id="cur-ma" class="form-control" placeholder="USD" maxlength="10" style="text-transform:uppercase;">
+                <input type="text" id="cur-ma" class="form-control style-custom-217" placeholder="USD" maxlength="10">
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group style-custom-215">
                 <label class="form-label">Ký hiệu</label>
                 <input type="text" id="cur-ky" class="form-control" placeholder="$" maxlength="10">
               </div>
@@ -4876,7 +4930,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <input type="text" id="cur-ten" class="form-control" placeholder="Đô la Mỹ">
             </div>
             <div class="form-row">
-              <div class="form-group" style="flex:1;">
+              <div class="form-group style-custom-215">
                 <label class="form-label">Số chữ số thập phân</label>
                 <select id="cur-cs" class="form-select">
                   <option value="0">0</option>
@@ -4885,7 +4939,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <option value="4">4</option>
                 </select>
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group style-custom-215">
                 <label class="form-label">Trạng thái</label>
                 <select id="cur-status" class="form-select">
                   <option value="1">Đang dùng</option>
@@ -4906,37 +4960,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
       <!-- ── Modal: Nhập/Sửa tỷ giá ── -->
       <div class="modal-overlay hidden" id="modal-rate">
-        <div class="modal-box" style="max-width:520px;">
+        <div class="modal-box style-custom-216">
           <div class="modal-header">
             <h3 id="modal-rate-title"><i class="fa-solid fa-chart-line"></i> Nhập tỷ giá</h3>
             <button class="btn-close-modal" id="btn-close-rate-modal"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <form id="form-rate" class="modal-body" autocomplete="off">
             <div class="form-row">
-              <div class="form-group" style="flex:1;">
+              <div class="form-group style-custom-215">
                 <label class="form-label">Loại tiền <span class="required">*</span></label>
                 <select id="rate-ma" class="form-select">
                   <option value="">-- Chọn --</option>
                 </select>
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group style-custom-215">
                 <label class="form-label">Ngày hiệu lực <span class="required">*</span></label>
                 <input type="date" id="rate-ngay" class="form-control">
               </div>
             </div>
             <div class="rate-grid">
               <div class="form-group">
-                <label class="form-label"><i class="fa-solid fa-arrow-down" style="color:var(--success);"></i> Tỷ giá mua vào</label>
+                <label class="form-label"><i class="fa-solid fa-arrow-down style-custom-131"></i> Tỷ giá mua vào</label>
                 <input type="number" id="rate-mua" class="form-control" min="0" step="any" placeholder="0">
                 <small class="form-hint">Số VNĐ mua 1 đơn vị ngoại tệ</small>
               </div>
               <div class="form-group">
-                <label class="form-label"><i class="fa-solid fa-arrow-up" style="color:var(--danger);"></i> Tỷ giá bán ra</label>
+                <label class="form-label"><i class="fa-solid fa-arrow-up style-custom-214"></i> Tỷ giá bán ra</label>
                 <input type="number" id="rate-ban" class="form-control" min="0" step="any" placeholder="0">
                 <small class="form-hint">Số VNĐ bán 1 đơn vị ngoại tệ</small>
               </div>
               <div class="form-group">
-                <label class="form-label"><i class="fa-solid fa-right-left" style="color:var(--primary);"></i> Tỷ giá chuyển khoản <span class="required">*</span></label>
+                <label class="form-label"><i class="fa-solid fa-right-left style-custom-111"></i> Tỷ giá chuyển khoản <span class="required">*</span></label>
                 <input type="number" id="rate-ck" class="form-control" min="0" step="any" placeholder="0">
                 <small class="form-hint">Tỷ giá dùng để hạch toán kế toán</small>
               </div>
@@ -5004,11 +5058,11 @@ document.addEventListener('DOMContentLoaded', () => {
               <tr>
                 <th>Mã</th>
                 <th>Tên loại tiền</th>
-                <th style="text-align:center;">Ký hiệu</th>
-                <th style="text-align:center;">Chữ số TP</th>
-                <th style="text-align:center;">Loại</th>
-                <th style="text-align:center;">Trạng thái</th>
-                <th style="text-align:center; width:100px;">Thao tác</th>
+                <th class="style-custom-126">Ký hiệu</th>
+                <th class="style-custom-126">Chữ số TP</th>
+                <th class="style-custom-126">Loại</th>
+                <th class="style-custom-126">Trạng thái</th>
+                <th class="style-custom-213">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -5016,19 +5070,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 <tr>
                   <td><strong>${c.ma_nt}</strong></td>
                   <td>${c.ten_nt}</td>
-                  <td style="text-align:center;font-size:1.1em;">${c.ky_hieu || '—'}</td>
-                  <td style="text-align:center;">${c.so_chu_so}</td>
-                  <td style="text-align:center;">
+                  <td class="style-custom-212">${c.ky_hieu || '—'}</td>
+                  <td class="style-custom-126">${c.so_chu_so}</td>
+                  <td class="style-custom-126">
                     ${c.is_base
                       ? '<span class="badge badge-info"><i class="fa-solid fa-star"></i> Tiền gốc</span>'
                       : '<span class="badge badge-secondary">Ngoại tệ</span>'}
                   </td>
-                  <td style="text-align:center;">
+                  <td class="style-custom-126">
                     ${c.status === '1'
                       ? '<span class="badge badge-success">Đang dùng</span>'
                       : '<span class="badge badge-warning">Tạm ngưng</span>'}
                   </td>
-                  <td style="text-align:center;">
+                  <td class="style-custom-126">
                     <div class="action-btns">
                       <button class="btn-icon btn-edit" title="Sửa" data-ma="${c.ma_nt}">
                         <i class="fa-solid fa-pen-to-square"></i>
@@ -5204,12 +5258,12 @@ document.addEventListener('DOMContentLoaded', () => {
               <tr>
                 <th>Ngày hiệu lực</th>
                 <th>Loại tiền</th>
-                <th style="text-align:right;">Tỷ giá mua</th>
-                <th style="text-align:right;">Tỷ giá bán</th>
-                <th style="text-align:right;">Tỷ giá CK</th>
+                <th class="style-custom-11">Tỷ giá mua</th>
+                <th class="style-custom-11">Tỷ giá bán</th>
+                <th class="style-custom-11">Tỷ giá CK</th>
                 <th>Ghi chú</th>
                 <th>Người nhập</th>
-                <th style="text-align:center;width:80px;">Thao tác</th>
+                <th class="style-custom-41">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -5218,12 +5272,12 @@ document.addEventListener('DOMContentLoaded', () => {
                   <td><strong>${fmtDate(r.ngay_hl)}</strong></td>
                   <td>
                     <span class="currency-badge">${r.ky_hieu || ''} ${r.ma_nt}</span>
-                    <small style="color:var(--text-muted);margin-left:4px;">${r.ten_nt}</small>
+                    <small class="style-custom-211">${r.ten_nt}</small>
                   </td>
-                  <td style="text-align:right;color:var(--success);">${fmtRate(r.ty_gia_mua)}</td>
-                  <td style="text-align:right;color:var(--danger);">${fmtRate(r.ty_gia_ban)}</td>
-                  <td style="text-align:right;font-weight:600;color:var(--primary);">${fmtRate(r.ty_gia_ck)}</td>
-                  <td style="text-align:center;">
+                  <td class="style-custom-210">${fmtRate(r.ty_gia_mua)}</td>
+                  <td class="style-custom-209">${fmtRate(r.ty_gia_ban)}</td>
+                  <td class="style-custom-208">${fmtRate(r.ty_gia_ck)}</td>
+                  <td class="style-custom-126">
                     <div class="action-btns">
                       <button class="btn-icon btn-edit" title="Sửa" data-id="${r.id}" data-ma="${r.ma_nt}" data-ngay="${r.ngay_hl?.slice(0,10)}" data-mua="${r.ty_gia_mua}" data-ban="${r.ty_gia_ban}" data-ck="${r.ty_gia_ck}" data-note="${r.ghi_chu || ''}">
                         <i class="fa-solid fa-pen-to-square"></i>
@@ -5246,7 +5300,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button class="btn btn-secondary btn-sm" ${ratePage <= 1 ? 'disabled' : ''} id="rate-prev">
             <i class="fa-solid fa-chevron-left"></i>
           </button>
-          <span style="font-size:13px;color:var(--text-muted);">Trang ${ratePage} / ${totalPages} (${total} bản ghi)</span>
+          <span class="style-custom-207">Trang ${ratePage} / ${totalPages} (${total} bản ghi)</span>
           <button class="btn btn-secondary btn-sm" ${ratePage >= totalPages ? 'disabled' : ''} id="rate-next">
             <i class="fa-solid fa-chevron-right"></i>
           </button>
@@ -5404,7 +5458,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="fx-lookup-label">
             <i class="fa-solid fa-calendar-day"></i> Tra tỷ giá hiệu lực tại ngày:
           </div>
-          <input type="date" id="fx-date-picker" class="form-control" value="${today}" style="width:180px;">
+          <input type="date" id="fx-date-picker" class="form-control style-custom-206" value="${today}">
           <button class="btn btn-primary" id="btn-fx-lookup">
             <i class="fa-solid fa-magnifying-glass"></i> Tra cứu
           </button>
@@ -5414,12 +5468,12 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="fx-summary-grid" id="fx-card-grid">
-          <div class="loading-spinner" style="grid-column:1/-1;">
+          <div class="loading-spinner style-custom-204">
             <i class="fa-solid fa-spinner fa-spin"></i> Đang tải…
           </div>
         </div>
 
-        <div id="fx-note" style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:8px;"></div>
+        <div id="fx-note" class="style-custom-205"></div>
       </div>
     `;
 
@@ -5430,7 +5484,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadFxCards(date) {
       const grid = document.getElementById('fx-card-grid');
       const noteEl = document.getElementById('fx-note');
-      grid.innerHTML = '<div class="loading-spinner" style="grid-column:1/-1;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải…</div>';
+      grid.innerHTML = '<div class="loading-spinner style-custom-204"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải…</div>';
 
       try {
         const res = await apiCall(`/api/v1/exchange-rates/current?date=${date}`);
@@ -5438,10 +5492,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const rates = res.data;
 
         if (rates.length === 0) {
-          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+          grid.innerHTML = `<div class="empty-state style-custom-204">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <p>Không tìm thấy tỷ giá hiệu lực tại ngày <strong>${date}</strong>.</p>
-            <p style="font-size:12px;">Hãy vào <em>Thiết lập → Loại tiền & Tỷ giá</em> để nhập tỷ giá.</p>
+            <p class="style-custom-156">Hãy vào <em>Thiết lập → Loại tiền & Tỷ giá</em> để nhập tỷ giá.</p>
           </div>`;
           noteEl.textContent = '';
           return;
@@ -5479,7 +5533,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         noteEl.textContent = `Tỷ giá hiệu lực gần nhất tại ngày ${date} — ${rates.length} loại tiền`;
       } catch (e) {
-        grid.innerHTML = `<div class="error-state" style="grid-column:1/-1;"><i class="fa-solid fa-circle-exclamation"></i><p>${e.message}</p></div>`;
+        grid.innerHTML = `<div class="error-state style-custom-204"><i class="fa-solid fa-circle-exclamation"></i><p>${e.message}</p></div>`;
       }
     }
 
@@ -5521,18 +5575,18 @@ document.addEventListener('DOMContentLoaded', () => {
       panel2.style.display = 'none';
       panel2.innerHTML = `
         <div class="glass-card data-table-container">
-          <div class="search-container" style="flex-wrap:wrap;gap:12px;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label style="font-size:12px;margin-bottom:4px;">Từ ngày</label>
-              <input type="date" id="fxrv-from" class="form-control" value="${curYear2}-01-01" style="width:160px;">
+          <div class="search-container style-custom-140">
+            <div class="form-group style-custom-202">
+              <label class="style-custom-201">Từ ngày</label>
+              <input type="date" id="fxrv-from" class="form-control style-custom-203" value="${curYear2}-01-01">
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label style="font-size:12px;margin-bottom:4px;">Ngày đánh giá lại</label>
-              <input type="date" id="fxrv-to" class="form-control" value="${today}" style="width:160px;">
+            <div class="form-group style-custom-202">
+              <label class="style-custom-201">Ngày đánh giá lại</label>
+              <input type="date" id="fxrv-to" class="form-control style-custom-203" value="${today}">
             </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label style="font-size:12px;margin-bottom:4px;">Loại tiền</label>
-              <select id="fxrv-currency" class="form-control" style="width:130px;">
+            <div class="form-group style-custom-202">
+              <label class="style-custom-201">Loại tiền</label>
+              <select id="fxrv-currency" class="form-control style-custom-200">
                 <option value="">Tất cả</option>
                 <option value="USD">USD</option><option value="EUR">EUR</option>
                 <option value="JPY">JPY</option><option value="CNY">CNY</option>
@@ -5540,12 +5594,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <option value="SGD">SGD</option><option value="AUD">AUD</option><option value="KRW">KRW</option>
               </select>
             </div>
-            <button id="btn-fxrv-compute" class="btn btn-primary" style="margin-top:18px;">
+            <button id="btn-fxrv-compute" class="btn btn-primary style-custom-199">
               <i class="fa-solid fa-calculator"></i> Tính chênh lệch
             </button>
           </div>
-          <div id="fxrv-result" style="margin-top:16px;">
-            <p style="text-align:center;padding:32px;" class="text-muted">
+          <div id="fxrv-result" class="style-custom-198">
+            <p class="text-muted style-custom-197">
               <i class="fa-solid fa-circle-info"></i>
               Chọn kỳ và nhấn <strong>Tính chênh lệch</strong> để xem kết quả đánh giá lại tỷ giá
             </p>
@@ -5572,8 +5626,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const resultEl = document.getElementById('fxrv-result');
         if (!toDate2) { showToast('Vui lòng chọn ngày đánh giá.', 'error'); return; }
 
-        resultEl.innerHTML = `<div style="text-align:center;padding:32px;" class="text-muted">
-          <i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);margin-bottom:10px;"></i><p>Đang tính toán...</p>
+        resultEl.innerHTML = `<div class="text-muted style-custom-197">
+          <i class="fa-solid fa-spinner fa-spin style-custom-196"></i><p>Đang tính toán...</p>
         </div>`;
 
         try {
@@ -5582,8 +5636,8 @@ document.addEventListener('DOMContentLoaded', () => {
           const { lines, summary } = res.data;
 
           if (!lines || !lines.length) {
-            resultEl.innerHTML = `<div class="alert" style="border:1px solid #6366f1;border-radius:8px;padding:16px;text-align:center;">
-              <i class="fa-solid fa-circle-info" style="color:#6366f1;"></i>
+            resultEl.innerHTML = `<div class="alert style-custom-195">
+              <i class="fa-solid fa-circle-info style-custom-194"></i>
               Không có số dư ngoại tệ nào cần đánh giá lại${maNt2 ? ' cho ' + maNt2 : ''}.
             </div>`;
             return;
@@ -5600,23 +5654,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
           let rows = '';
           for (const [nt, grp] of Object.entries(byNt)) {
-            rows += `<tr style="background:rgba(99,102,241,0.08);font-weight:700;">
-              <td colspan="3"><i class="fa-solid fa-coins" style="color:#818cf8;margin-right:6px;"></i>${nt} — ${grp.ten}</td>
-              <td class="text-right" style="color:#22c55e;">${grp.lai > 0 ? '+'+fmt(grp.lai) : '—'}</td>
-              <td class="text-right" style="color:#ef4444;">${grp.lo < 0 ? '('+fmt(Math.abs(grp.lo))+')' : '—'}</td>
+            rows += `<tr class="style-custom-193">
+              <td colspan="3"><i class="fa-solid fa-coins style-custom-192"></i>${nt} — ${grp.ten}</td>
+              <td class="text-right style-custom-180">${grp.lai > 0 ? '+'+fmt(grp.lai) : '—'}</td>
+              <td class="text-right style-custom-179">${grp.lo < 0 ? '('+fmt(Math.abs(grp.lo))+')' : '—'}</td>
               <td colspan="3"></td>
             </tr>`;
             grp.items.forEach(l => {
               const isLai = l.chenh_lech > 0;
               rows += `<tr>
-                <td style="padding-left:24px;"><code>${l.tk}</code></td>
+                <td class="style-custom-191"><code>${l.tk}</code></td>
                 <td class="text-right">${l.sodu_nt.toLocaleString('vi-VN',{maximumFractionDigits:2})}</td>
                 <td class="text-right">${fmt(l.sodu_vnd_so_sach)}</td>
                 <td class="text-right" style="color:${isLai?'#22c55e':''};">${isLai?'+'+fmt(l.chenh_lech):'—'}</td>
                 <td class="text-right" style="color:${!isLai?'#ef4444':''};">${!isLai?'('+fmt(Math.abs(l.chenh_lech))+')':'—'}</td>
-                <td class="text-right" style="font-size:11px;">${l.ty_gia_danh_gia.toLocaleString('vi-VN')}</td>
-                <td style="font-size:11px;text-align:center;"><code>${l.dk_no}</code>/<code>${l.dk_co}</code></td>
-                <td class="text-right" style="font-size:11px;">${fmt(l.so_tien_dk)}</td>
+                <td class="text-right style-custom-173">${l.ty_gia_danh_gia.toLocaleString('vi-VN')}</td>
+                <td class="style-custom-190"><code>${l.dk_no}</code>/<code>${l.dk_co}</code></td>
+                <td class="text-right style-custom-173">${fmt(l.so_tien_dk)}</td>
               </tr>`;
             });
           }
@@ -5626,54 +5680,54 @@ document.addEventListener('DOMContentLoaded', () => {
           const netL = net >= 0 ? `+${fmt(net)} VND (Lãi thuần)` : `(${fmt(Math.abs(net))}) VND (Lỗ thuần)`;
 
           resultEl.innerHTML = `<div>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
-              <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
-                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Số TK đánh giá</div>
-                <div style="font-size:24px;font-weight:700;color:#818cf8;">${summary.so_dong}</div>
+            <div class="style-custom-189">
+              <div class="glass-card style-custom-184">
+                <div class="style-custom-183">Số TK đánh giá</div>
+                <div class="style-custom-188">${summary.so_dong}</div>
               </div>
-              <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
-                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Lãi tỷ giá</div>
-                <div style="font-size:16px;font-weight:700;color:#22c55e;">+${fmt(summary.tong_lai)}</div>
-                <div style="font-size:10px;color:var(--text-muted);">Nợ TK / Có 5157</div>
+              <div class="glass-card style-custom-184">
+                <div class="style-custom-183">Lãi tỷ giá</div>
+                <div class="style-custom-187">+${fmt(summary.tong_lai)}</div>
+                <div class="style-custom-185">Nợ TK / Có 5157</div>
               </div>
-              <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
-                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Lỗ tỷ giá</div>
-                <div style="font-size:16px;font-weight:700;color:#ef4444;">(${fmt(summary.tong_lo)})</div>
-                <div style="font-size:10px;color:var(--text-muted);">Nợ 6357 / Có TK</div>
+              <div class="glass-card style-custom-184">
+                <div class="style-custom-183">Lỗ tỷ giá</div>
+                <div class="style-custom-186">(${fmt(summary.tong_lo)})</div>
+                <div class="style-custom-185">Nợ 6357 / Có TK</div>
               </div>
-              <div class="glass-card" style="flex:1;min-width:130px;padding:16px;text-align:center;">
-                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">Chênh lệch thuần</div>
+              <div class="glass-card style-custom-184">
+                <div class="style-custom-183">Chênh lệch thuần</div>
                 <div style="font-size:13px;font-weight:700;color:${netC};">${netL}</div>
               </div>
             </div>
-            <p class="text-muted" style="font-size:12px;text-align:center;margin-bottom:12px;">
+            <p class="text-muted style-custom-182">
               Đánh giá tại <strong>${new Date(toDate2+'T00:00:00').toLocaleDateString('vi-VN')}</strong>
               &nbsp;|&nbsp; Kỳ từ ${new Date(fromDate+'T00:00:00').toLocaleDateString('vi-VN')}
               &nbsp;|&nbsp; Lãi → Nợ TK/Có <strong>5157</strong> &nbsp;·&nbsp; Lỗ → Nợ <strong>6357</strong>/Có TK
             </p>
-            <table class="data-table" style="font-size:12px;">
+            <table class="data-table style-custom-156">
               <thead><tr>
                 <th>Tài khoản</th><th class="text-right">Số dư NT</th><th class="text-right">Số dư VND (sổ)</th>
-                <th class="text-right" style="color:#22c55e;">Lãi TG</th>
-                <th class="text-right" style="color:#ef4444;">Lỗ TG</th>
+                <th class="text-right style-custom-180">Lãi TG</th>
+                <th class="text-right style-custom-179">Lỗ TG</th>
                 <th class="text-right">Tỷ giá ĐG</th>
-                <th style="text-align:center;">Định khoản</th>
+                <th class="style-custom-126">Định khoản</th>
                 <th class="text-right">Số tiền</th>
               </tr></thead>
               <tbody>${rows}</tbody>
-              <tfoot><tr style="font-weight:700;background:rgba(99,102,241,0.1);">
+              <tfoot><tr class="style-custom-181">
                 <td colspan="3">Tổng cộng (${summary.so_dong} dòng)</td>
-                <td class="text-right" style="color:#22c55e;">${summary.tong_lai > 0 ? '+'+fmt(summary.tong_lai) : '—'}</td>
-                <td class="text-right" style="color:#ef4444;">${summary.tong_lo  > 0 ? '('+fmt(summary.tong_lo)+')' : '—'}</td>
+                <td class="text-right style-custom-180">${summary.tong_lai > 0 ? '+'+fmt(summary.tong_lai) : '—'}</td>
+                <td class="text-right style-custom-179">${summary.tong_lo  > 0 ? '('+fmt(summary.tong_lo)+')' : '—'}</td>
                 <td colspan="3" class="text-right" style="color:${netC};">${netL}</td>
               </tr></tfoot>
             </table>
-            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+            <div class="style-custom-178">
               <button id="btn-fxrv-unpost" class="btn btn-unpost"><i class="fa-solid fa-reply"></i> Hủy ghi sổ</button>
               <button id="btn-fxrv-post" class="btn btn-primary"><i class="fa-solid fa-book"></i> Ghi sổ đánh giá lại</button>
             </div>
-            <div class="alert" style="margin-top:12px;border:1px solid rgba(250,204,21,0.3);border-radius:8px;padding:12px;font-size:12px;">
-              <i class="fa-solid fa-circle-info" style="color:#fbbf24;"></i>
+            <div class="alert style-custom-177">
+              <i class="fa-solid fa-circle-info style-custom-176"></i>
               Bấm <strong>Ghi sổ đánh giá lại</strong> để tự động sinh bút toán qua Posting Engine theo đúng
               định khoản đề xuất ở trên (không cần lập PK1 thủ công). Có thể <strong>Hủy ghi sổ</strong> nếu
               cần điều chỉnh lại số liệu trước khi khóa kỳ.
@@ -5712,7 +5766,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async function loadBankAccountsView() {
-    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tải danh mục...</p></div>';
+    tabContent.innerHTML = '<div class="style-custom-154"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tải danh mục...</p></div>';
 
     try {
       const res = await apiCall('/api/v1/bank-accounts');
@@ -5730,12 +5784,12 @@ document.addEventListener('DOMContentLoaded', () => {
           : '<span class="status-badge status-draft"><i class="fa-solid fa-lock"></i> Đã khóa</span>';
         return `
           <tr>
-            <td><strong>${b.bank_name}</strong>${b.bank_branch ? `<br><span class="text-muted" style="font-size:11px;">${b.bank_branch}</span>` : ''}</td>
+            <td><strong>${b.bank_name}</strong>${b.bank_branch ? `<br><span class="text-muted style-custom-173">${b.bank_branch}</span>` : ''}</td>
             <td><code>${b.account_no}</code></td>
             <td>${(b.ma_nt || '').trim()}</td>
             <td><code>${(b.tk || '').trim()}</code></td>
             <td>${(b.ma_dvcs || '').trim()}</td>
-            <td style="text-align:right;">${limitCell}</td>
+            <td class="style-custom-11">${limitCell}</td>
             <td style="text-align:right;font-weight:600;color:${balColor};">${formatVND(bal)}${overLimit ? ' <i class="fa-solid fa-triangle-exclamation" title="Vượt hạn mức!"></i>' : ''}</td>
             <td>${statusBadge}</td>
             <td>
@@ -5747,18 +5801,18 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </td>
           </tr>`;
-      }).join('') : '<tr><td colspan="9" style="text-align:center;" class="text-muted">Chưa có tài khoản ngân hàng nào — bấm "Thêm tài khoản" để tạo</td></tr>';
+      }).join('') : '<tr><td colspan="9" class="text-muted style-custom-126">Chưa có tài khoản ngân hàng nào — bấm "Thêm tài khoản" để tạo</td></tr>';
 
       tabContent.innerHTML = `
         <div class="glass-card data-table-container">
-          <div class="search-container" style="justify-content:flex-end;">
+          <div class="search-container style-custom-175">
             <button id="btn-ba-create" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Thêm tài khoản</button>
           </div>
           <table class="data-table">
             <thead>
               <tr>
                 <th>Ngân hàng</th><th>Số tài khoản</th><th>Loại tiền</th><th>TK kế toán</th>
-                <th>Đơn vị</th><th style="text-align:right;">Hạn mức</th><th style="text-align:right;">Số dư sổ cái</th>
+                <th>Đơn vị</th><th class="style-custom-11">Hạn mức</th><th class="style-custom-11">Số dư sổ cái</th>
                 <th>Trạng thái</th><th>Thao tác</th>
               </tr>
             </thead>
@@ -5793,7 +5847,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function openBankAccountModal(item = null) {
     const isEdit = item !== null;
-    openModal('Đang khởi tạo...', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i></div>');
+    openModal('Đang khởi tạo...', '<div class="style-custom-170"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i></div>');
 
     try {
       const [acctsRes, curRes, branchRes] = await Promise.all([
@@ -5861,8 +5915,8 @@ document.addEventListener('DOMContentLoaded', () => {
               <input type="text" id="ba-note" style="${inputStyle}" value="${isEdit ? (item.note || '') : ''}">
             </div>
           </div>
-          <div id="ba-form-error" class="alert alert-danger hidden" style="margin-top:12px;"></div>
-          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;border-top:1px solid var(--border-color);padding-top:16px;">
+          <div id="ba-form-error" class="alert alert-danger hidden style-custom-38"></div>
+          <div class="style-custom-162">
             <button type="button" class="btn btn-action" id="ba-cancel">Hủy</button>
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật' : 'Tạo tài khoản'}</button>
           </div>
@@ -5927,7 +5981,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let uncFilterStatus = '';
 
   async function loadUncView(page = 1) {
-    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tải danh sách UNC...</p></div>';
+    tabContent.innerHTML = '<div class="style-custom-154"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tải danh sách UNC...</p></div>';
     try {
       const q = uncFilterStatus ? `&status=${uncFilterStatus}` : '';
       const res = await apiCall(`/api/v1/unc?page=${page}&limit=15${q}`);
@@ -5935,7 +5989,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const totalPages = Math.ceil(total / limit) || 1;
 
       const filterTabs = ['', 'draft', 'pending', 'approved', 'sent', 'paid', 'posted', 'cancelled'].map(s => `
-        <button class="btn ${uncFilterStatus === s ? 'btn-primary' : 'btn-action'} unc-filter" data-st="${s}" style="padding:5px 12px;font-size:12px;">
+        <button class="btn ${uncFilterStatus === s ? 'btn-primary' : 'btn-action'} unc-filter style-custom-174" data-st="${s}">
           ${s === '' ? 'Tất cả' : UNC_STATUS[s].label}
         </button>`).join('');
 
@@ -5965,28 +6019,28 @@ document.addEventListener('DOMContentLoaded', () => {
         actions.push(`<button class="btn-action unc-copy" data-id="${u.id}" title="Sao chép"><i class="fa-solid fa-copy"></i></button>`);
         return `
           <tr>
-            <td><strong style="color:var(--primary);">${u.so_unc}</strong></td>
+            <td><strong class="style-custom-111">${u.so_unc}</strong></td>
             <td>${new Date(u.ngay_ct).toLocaleDateString('vi-VN')}</td>
             <td>${u.beneficiary_name}</td>
-            <td style="font-size:11px;">${u.bank_name}<br><code>${u.bank_account_no}</code></td>
-            <td style="text-align:right;font-weight:600;">${formatVND(u.so_tien_qd)}</td>
+            <td class="style-custom-173">${u.bank_name}<br><code>${u.bank_account_no}</code></td>
+            <td class="style-custom-43">${formatVND(u.so_tien_qd)}</td>
             <td><code>${(u.tk_no || '').trim()}</code> / <code>${u.bank_tk}</code></td>
             <td><span class="status-badge ${st.cls}">${st.label}</span></td>
             <td><div class="action-buttons">${actions.join('')}</div></td>
           </tr>`;
-      }).join('') : '<tr><td colspan="8" style="text-align:center;" class="text-muted">Không có UNC nào ở trạng thái này</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="text-muted style-custom-126">Không có UNC nào ở trạng thái này</td></tr>';
 
       tabContent.innerHTML = `
         <div class="glass-card data-table-container">
-          <div class="search-container" style="flex-wrap:wrap;gap:8px;">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">${filterTabs}</div>
-            <button id="btn-unc-create" class="btn btn-primary" style="margin-left:auto;"><i class="fa-solid fa-plus"></i> Lập UNC mới</button>
+          <div class="search-container style-custom-172">
+            <div class="style-custom-56">${filterTabs}</div>
+            <button id="btn-unc-create" class="btn btn-primary style-custom-45"><i class="fa-solid fa-plus"></i> Lập UNC mới</button>
           </div>
           <table class="data-table">
             <thead>
               <tr>
                 <th>Số UNC</th><th>Ngày HT</th><th>Người thụ hưởng</th><th>NH trả tiền</th>
-                <th style="text-align:right;">Số tiền (VND)</th><th>Nợ / Có</th><th>Trạng thái</th><th>Thao tác</th>
+                <th class="style-custom-11">Số tiền (VND)</th><th>Nợ / Có</th><th>Trạng thái</th><th>Thao tác</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -5994,7 +6048,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="pagination-footer">
             <div>Hiển thị ${items.length}/${total} UNC (Trang ${page}/${totalPages})</div>
             <div class="pagination-controls">
-              <button id="unc-prev" class="btn-action" ${page <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="unc-prev" class="btn-action" ${page <= 1 ? 'disabled class="style-custom-171"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
               <button id="unc-next" class="btn-action" ${page >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
             </div>
           </div>
@@ -6033,7 +6087,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function openUncModal(id = null) {
     const isEdit = id !== null;
-    openModal('Đang khởi tạo...', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i></div>');
+    openModal('Đang khởi tạo...', '<div class="style-custom-170"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i></div>');
     try {
       const [baRes, acctsRes, partnersRes, branchRes] = await Promise.all([
         apiCall('/api/v1/bank-accounts?status=1'),
@@ -6072,7 +6126,7 @@ document.addEventListener('DOMContentLoaded', () => {
               </select></div>
           </div>
           <div class="form-row">
-            <div class="form-group" style="flex:2;"><label>Tài khoản ngân hàng trả tiền *</label>
+            <div class="form-group style-custom-169"><label>Tài khoản ngân hàng trả tiền *</label>
               <select id="unc-ba" style="${inputStyle}">
                 ${bankAccounts.map(b => `<option value="${b.id}" ${isEdit && val('bank_account_id') === b.id ? 'selected' : ''}>${b.bank_name} — ${b.account_no} (${(b.tk || '').trim()}, dư ${formatVND(b.ledger_balance)})</option>`).join('')}
               </select></div>
@@ -6088,7 +6142,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <option value="">-- Không chọn --</option>
                 ${partners.map(p => `<option value="${p.ma_kh}" ${isEdit && (val('beneficiary_ma_kh') || '').trim() === p.ma_kh.trim() ? 'selected' : ''}>${p.ma_kh} — ${p.ten_kh}</option>`).join('')}
               </select></div>
-            <div class="form-group" style="flex:2;"><label>Người thụ hưởng *</label>
+            <div class="form-group style-custom-169"><label>Người thụ hưởng *</label>
               <input type="text" id="unc-bname" style="${inputStyle}" value="${val('beneficiary_name')}" required></div>
           </div>
           <div class="form-row">
@@ -6112,17 +6166,17 @@ document.addEventListener('DOMContentLoaded', () => {
               <input type="text" id="unc-qd" style="${inputStyle}" disabled></div>
           </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px;">
-            <h4 style="font-family:var(--font-display);font-size:14px;font-weight:600;">Chứng từ nguồn (hóa đơn, đề nghị TT, hợp đồng...)</h4>
-            <button type="button" id="unc-add-ref" class="btn btn-action" style="padding:4px 8px;font-size:12px;"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
+          <div class="style-custom-168">
+            <h4 class="style-custom-167">Chứng từ nguồn (hóa đơn, đề nghị TT, hợp đồng...)</h4>
+            <button type="button" id="unc-add-ref" class="btn btn-action style-custom-166"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
           </div>
           <table class="detail-table-edit">
-            <thead><tr><th style="width:22%;">Loại</th><th style="width:28%;">Số chứng từ</th><th style="width:22%;">Số tiền</th><th>Ghi chú</th><th style="width:36px;"></th></tr></thead>
+            <thead><tr><th class="style-custom-164">Loại</th><th class="style-custom-165">Số chứng từ</th><th class="style-custom-164">Số tiền</th><th>Ghi chú</th><th class="style-custom-163"></th></tr></thead>
             <tbody id="unc-refs-tbody"></tbody>
           </table>
 
-          <div id="unc-form-error" class="alert alert-danger hidden" style="margin-top:12px;"></div>
-          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px;border-top:1px solid var(--border-color);padding-top:16px;">
+          <div id="unc-form-error" class="alert alert-danger hidden style-custom-38"></div>
+          <div class="style-custom-162">
             <button type="button" class="btn btn-action" id="unc-cancel-btn">Hủy</button>
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật UNC' : 'Lưu UNC (Nháp)'}</button>
           </div>
@@ -6223,10 +6277,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const h = d.data.header, refs = d.data.refs;
       const st = UNC_STATUS[h.status] || { label: h.status, cls: 'status-draft' };
       const typeLabel = Object.fromEntries(UNC_REF_TYPES);
-      const row = (l, v) => `<div style="display:flex;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);"><span style="width:190px;color:var(--text-muted);font-size:13px;">${l}</span><span style="font-size:13px;">${v ?? '—'}</span></div>`;
+      const row = (l, v) => `<div class="style-custom-161"><span class="style-custom-160">${l}</span><span class="style-custom-24">${v ?? '—'}</span></div>`;
       const html = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-family:var(--font-display);">${h.so_unc}</h3>
+        <div class="style-custom-159">
+          <h3 class="style-custom-158">${h.so_unc}</h3>
           <span class="status-badge ${st.cls}">${st.label}</span>
         </div>
         ${row('Ngày lập / hạch toán', `${new Date(h.ngay_lap).toLocaleDateString('vi-VN')} / ${new Date(h.ngay_ct).toLocaleDateString('vi-VN')}`)}
@@ -6239,12 +6293,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ${row('Người lập / kiểm soát / duyệt', `${h.nguoi_lap || '—'} / ${h.nguoi_kiem_soat || '—'} / ${h.nguoi_duyet || '—'}`)}
         ${h.acc_event_id ? row('Sự kiện kế toán', '#' + h.acc_event_id) : ''}
         ${refs.length ? `
-          <h4 style="margin:14px 0 6px;font-size:13px;font-family:var(--font-display);">Chứng từ nguồn</h4>
-          <table class="data-table" style="font-size:12px;">
-            <thead><tr><th>Loại</th><th>Số CT</th><th style="text-align:right;">Số tiền</th><th>Ghi chú</th></tr></thead>
-            <tbody>${refs.map(r => `<tr><td>${typeLabel[r.ref_type] || r.ref_type}</td><td>${r.ref_no}</td><td style="text-align:right;">${formatVND(r.ref_amount)}</td><td>${r.note || ''}</td></tr>`).join('')}</tbody>
+          <h4 class="style-custom-157">Chứng từ nguồn</h4>
+          <table class="data-table style-custom-156">
+            <thead><tr><th>Loại</th><th>Số CT</th><th class="style-custom-11">Số tiền</th><th>Ghi chú</th></tr></thead>
+            <tbody>${refs.map(r => `<tr><td>${typeLabel[r.ref_type] || r.ref_type}</td><td>${r.ref_no}</td><td class="style-custom-11">${formatVND(r.ref_amount)}</td><td>${r.note || ''}</td></tr>`).join('')}</tbody>
           </table>` : ''}
-        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+        <div class="style-custom-155">
           <button class="btn btn-secondary" onclick="window.MiniERPPrintUnc(${h.id})"><i class="fa-solid fa-print"></i> In UNC</button>
           <button class="btn btn-action" onclick="document.getElementById('modal-container').classList.add('hidden')">Đóng</button>
         </div>`;
@@ -6261,7 +6315,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async function loadCompanySettingsView() {
-    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tải thiết lập...</p></div>';
+    tabContent.innerHTML = '<div class="style-custom-154"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tải thiết lập...</p></div>';
 
     try {
       const res = await apiCall('/api/v1/company/settings');
@@ -6281,29 +6335,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const fieldsHtml = items.map(item => {
           const inputId = `cs-${item.key}`;
           return `
-            <div style="display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
-              <label for="${inputId}" style="font-size:13px;color:var(--text-secondary);font-weight:500;">${item.label}</label>
-              <input id="${inputId}" type="text" class="cs-input" data-key="${item.key}"
-                     value="${(item.value || '').replace(/"/g, '&quot;')}"
-                     style="width:100%;padding:9px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);
-                            color:var(--text-main);border-radius:var(--radius-sm);font-size:13px;outline:none;
-                            transition:border-color 0.2s,box-shadow 0.2s;"
-                     onfocus="this.style.borderColor='var(--primary)';this.style.boxShadow='0 0 0 2px rgba(99,102,241,0.15)'"
-                     onblur="this.style.borderColor='var(--border-color)';this.style.boxShadow='none'"
-              />
+            <div class="style-custom-153">
+              <label for="${inputId}" class="style-custom-152">${item.label}</label>
+              <input id="${inputId}" type="text" class="cs-input style-custom-151" data-key="${item.key}" value="${(item.value || '').replace(/"/g, '&quot;')}" onfocus="this.style.borderColor='var(--primary)';this.style.boxShadow='0 0 0 2px rgba(99,102,241,0.15)'" onblur="this.style.borderColor='var(--border-color)';this.style.boxShadow='none'" />
             </div>`;
         }).join('');
 
         formHtml += `
-          <div class="glass-card" style="padding:24px;margin-bottom:20px;">
-            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-              <div style="width:40px;height:40px;border-radius:var(--radius-sm);background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.15));
-                          display:flex;align-items:center;justify-content:center;">
-                <i class="fa-solid ${meta.icon}" style="color:var(--primary);font-size:16px;"></i>
+          <div class="glass-card style-custom-150">
+            <div class="style-custom-60">
+              <div class="style-custom-149">
+                <i class="fa-solid ${meta.icon} style-custom-148"></i>
               </div>
               <div>
-                <h4 style="margin:0;font-family:var(--font-display);font-size:15px;font-weight:600;">${meta.title}</h4>
-                <p style="margin:0;font-size:11px;color:var(--text-muted);">${meta.desc}</p>
+                <h4 class="style-custom-147">${meta.title}</h4>
+                <p class="style-custom-146">${meta.desc}</p>
               </div>
             </div>
             ${fieldsHtml}
@@ -6313,18 +6359,18 @@ document.addEventListener('DOMContentLoaded', () => {
       tabContent.innerHTML = `
         <form id="company-settings-form" autocomplete="off">
           ${formHtml}
-          <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:8px;">
-            <button type="button" id="cs-reset-btn" class="btn" style="background:rgba(255,255,255,0.06);border:1px solid var(--border-color);color:var(--text-secondary);">
+          <div class="style-custom-145">
+            <button type="button" id="cs-reset-btn" class="btn style-custom-144">
               <i class="fa-solid fa-rotate-left"></i> Đặt lại
             </button>
-            <button type="submit" id="cs-save-btn" class="btn btn-primary" style="padding:10px 32px;font-size:14px;font-weight:600;">
+            <button type="submit" id="cs-save-btn" class="btn btn-primary style-custom-143">
               <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi
             </button>
           </div>
         </form>
-        <div style="margin-top:16px;padding:12px 16px;background:rgba(99,102,241,0.06);border-radius:var(--radius-sm);border:1px solid rgba(99,102,241,0.15);">
-          <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i>
-          <span style="font-size:12px;color:var(--text-muted);">
+        <div class="style-custom-142">
+          <i class="fa-solid fa-circle-info style-custom-111"></i>
+          <span class="style-custom-37">
             Thông tin này sẽ tự động hiển thị trên <strong>đầu trang</strong> (Đơn vị, Địa chỉ, MST) và
             <strong>chữ ký cuối</strong> (Người lập biểu, Kế toán trưởng, Giám đốc) của tất cả
             báo cáo tài chính xuất Excel theo TT99.
@@ -6418,12 +6464,12 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('');
 
     tabContent.innerHTML = `
-      <div style="margin-bottom:20px;">
-        <div class="panel-toolbar" style="flex-wrap:wrap;gap:12px;">
-          <div class="panel-toolbar-left" style="gap:10px;">
-            <label style="font-weight:600;font-size:13px;white-space:nowrap;">Chọn kỳ:</label>
-            <select id="ce-period-select" class="form-select" style="min-width:200px;">${periodOptions}</select>
-            <button id="ce-preview-btn" class="btn btn-primary" style="white-space:nowrap;">
+      <div class="style-custom-141">
+        <div class="panel-toolbar style-custom-140">
+          <div class="panel-toolbar-left style-custom-139">
+            <label class="style-custom-138">Chọn kỳ:</label>
+            <select id="ce-period-select" class="form-select style-custom-137">${periodOptions}</select>
+            <button id="ce-preview-btn" class="btn btn-primary style-custom-48">
               <i class="fa-solid fa-magnifying-glass"></i> Xem trước
             </button>
           </div>
@@ -6442,7 +6488,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultEl = document.getElementById('ce-result');
     if (!periodId || !resultEl) return;
 
-    resultEl.innerHTML = '<div style="text-align:center;padding:30px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:24px;color:var(--primary);"></i><p style="margin-top:8px;color:var(--text-muted);">Đang tính toán...</p></div>';
+    resultEl.innerHTML = '<div class="style-custom-136"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tính toán...</p></div>';
 
     try {
       const res = await apiCall(`/api/v1/closing/${periodId}/preview`);
@@ -6457,15 +6503,15 @@ document.addEventListener('DOMContentLoaded', () => {
       let existingBadge = '';
       if (d.existingClosing) {
         existingBadge = `
-          <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">
-            <i class="fa-solid fa-check-circle" style="color:var(--success);font-size:18px;"></i>
+          <div class="style-custom-133">
+            <i class="fa-solid fa-check-circle style-custom-132"></i>
             <div>
-              <strong style="color:var(--success);">Kỳ này đã có bút toán kết chuyển</strong>
-              <span style="color:var(--text-muted);font-size:12px;margin-left:8px;">
+              <strong class="style-custom-131">Kỳ này đã có bút toán kết chuyển</strong>
+              <span class="style-custom-130">
                 ${d.existingClosing.sttRec} — bởi ${d.existingClosing.createdBy} lúc ${new Date(d.existingClosing.createdAt).toLocaleString('vi-VN')}
               </span>
             </div>
-            <button id="ce-reverse-btn" class="btn btn-danger" style="margin-left:auto;white-space:nowrap;">
+            <button id="ce-reverse-btn" class="btn btn-danger style-custom-129">
               <i class="fa-solid fa-rotate-left"></i> Hoàn tác
             </button>
           </div>`;
@@ -6474,9 +6520,9 @@ document.addEventListener('DOMContentLoaded', () => {
       let lockedWarning = '';
       if (d.period.status === 'locked') {
         lockedWarning = `
-          <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius-sm);padding:10px 16px;margin-bottom:16px;">
-            <i class="fa-solid fa-lock" style="color:#f59e0b;"></i>
-            <strong style="color:#f59e0b;">Kỳ đã khóa</strong> — mở lại kỳ trước khi thực hiện kết chuyển hoặc hoàn tác.
+          <div class="style-custom-128">
+            <i class="fa-solid fa-lock style-custom-127"></i>
+            <strong class="style-custom-127">Kỳ đã khóa</strong> — mở lại kỳ trước khi thực hiện kết chuyển hoặc hoàn tác.
           </div>`;
       }
 
@@ -6485,68 +6531,68 @@ document.addEventListener('DOMContentLoaded', () => {
       if (d.lines.length > 0) {
         const rows = d.lines.map((l, i) => `
           <tr>
-            <td style="text-align:center;">${i+1}</td>
+            <td class="style-custom-126">${i+1}</td>
             <td><code>${l.tk_no}</code></td>
             <td><code>${l.tk_co}</code></td>
-            <td style="text-align:right;font-weight:500;">${formatVND(l.amount)}</td>
-            <td style="color:var(--text-secondary);font-size:12px;">${l.dien_giai}</td>
+            <td class="style-custom-51">${formatVND(l.amount)}</td>
+            <td class="style-custom-125">${l.dien_giai}</td>
           </tr>`).join('');
 
         const totalAmount = d.lines.reduce((s, l) => s + l.amount, 0);
 
         linesHtml = `
-          <table class="data-table" style="font-size:13px;margin-top:16px;">
+          <table class="data-table style-custom-124">
             <thead>
               <tr>
-                <th style="width:40px;">STT</th>
-                <th style="width:90px;">TK Nợ</th>
-                <th style="width:90px;">TK Có</th>
-                <th style="width:130px;text-align:right;">Số tiền</th>
+                <th class="style-custom-123">STT</th>
+                <th class="style-custom-122">TK Nợ</th>
+                <th class="style-custom-122">TK Có</th>
+                <th class="style-custom-121">Số tiền</th>
                 <th>Diễn giải</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
             <tfoot>
-              <tr style="border-top:2px solid var(--border-color);font-weight:700;">
+              <tr class="style-custom-120">
                 <td colspan="3">Tổng cộng (${d.lines.length} bút toán)</td>
-                <td style="text-align:right;color:var(--primary);">${formatVND(totalAmount)}</td>
+                <td class="style-custom-119">${formatVND(totalAmount)}</td>
                 <td></td>
               </tr>
             </tfoot>
           </table>`;
       } else {
-        linesHtml = '<div style="text-align:center;padding:30px;color:var(--text-muted);"><i class="fa-solid fa-check-circle" style="font-size:24px;color:var(--success);"></i><p style="margin-top:8px;">Không có số dư cần kết chuyển trong kỳ này.</p></div>';
+        linesHtml = '<div class="style-custom-118"><i class="fa-solid fa-check-circle style-custom-117"></i><p class="style-custom-28">Không có số dư cần kết chuyển trong kỳ này.</p></div>';
       }
 
       resultEl.innerHTML = `
         ${existingBadge}
         ${lockedWarning}
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px;">
-          <div class="glass-card stat-card" style="padding:16px;">
-            <div class="stat-label"><i class="fa-solid fa-arrow-up" style="color:#34d399;"></i> Tổng doanh thu</div>
-            <div class="stat-value" style="color:#34d399;font-size:18px;">${formatVND(d.summary.totalRevenue)}</div>
+        <div class="style-custom-116">
+          <div class="glass-card stat-card style-custom-112">
+            <div class="stat-label"><i class="fa-solid fa-arrow-up style-custom-115"></i> Tổng doanh thu</div>
+            <div class="stat-value style-custom-114">${formatVND(d.summary.totalRevenue)}</div>
           </div>
-          <div class="glass-card stat-card" style="padding:16px;">
-            <div class="stat-label"><i class="fa-solid fa-arrow-down" style="color:#f87171;"></i> Tổng chi phí</div>
-            <div class="stat-value" style="color:#f87171;font-size:18px;">${formatVND(d.summary.totalExpense)}</div>
+          <div class="glass-card stat-card style-custom-112">
+            <div class="stat-label"><i class="fa-solid fa-arrow-down style-custom-3"></i> Tổng chi phí</div>
+            <div class="stat-value style-custom-113">${formatVND(d.summary.totalExpense)}</div>
           </div>
-          <div class="glass-card stat-card" style="padding:16px;">
+          <div class="glass-card stat-card style-custom-112">
             <div class="stat-label"><i class="fa-solid ${pnlIcon}" style="color:${pnlColor};"></i> ${pnlLabel} trong kỳ</div>
             <div class="stat-value" style="color:${pnlColor};font-size:18px;">${formatVND(Math.abs(d.summary.profitLoss))}</div>
           </div>
-          <div class="glass-card stat-card" style="padding:16px;">
-            <div class="stat-label"><i class="fa-solid fa-list" style="color:var(--primary);"></i> Số bút toán</div>
-            <div class="stat-value" style="color:var(--primary);font-size:18px;">${d.summary.lineCount}</div>
+          <div class="glass-card stat-card style-custom-112">
+            <div class="stat-label"><i class="fa-solid fa-list style-custom-111"></i> Số bút toán</div>
+            <div class="stat-value style-custom-110">${d.summary.lineCount}</div>
           </div>
         </div>
-        <h4 style="font-size:14px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px;">
+        <h4 class="style-custom-109">
           <i class="fa-solid fa-book"></i> Chi tiết bút toán kết chuyển — Tháng ${String(d.period.month).padStart(2,'0')}/${d.period.year}
         </h4>
         ${linesHtml}
 
         ${!d.existingClosing && d.lines.length > 0 ? `
-        <div style="display:flex;justify-content:flex-end;margin-top:20px;">
-          <button id="ce-execute-btn" class="btn btn-primary" style="padding:10px 28px;font-size:14px;font-weight:600;" ${d.period.status === 'locked' ? 'disabled' : ''}>
+        <div class="style-custom-108">
+          <button id="ce-execute-btn" class="btn btn-primary style-custom-107" ${d.period.status === 'locked' ? 'disabled' : ''}>
             <i class="fa-solid fa-play"></i> Thực hiện kết chuyển
           </button>
         </div>` : ''}
@@ -6630,25 +6676,25 @@ async function loadBctcB02View() {
   const defPeriod = String(defYear) + String(defMonth).padStart(2, '0');
 
   tabContent.innerHTML = `
-    <div class="report-toolbar" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-color);">
+    <div class="report-toolbar style-custom-87">
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Kỳ báo cáo</label>
-        <select id="b02-period" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+        <label class="style-custom-84">Kỳ báo cáo</label>
+        <select id="b02-period" class="style-custom-86">
           ${buildPeriodOptions('b02-period', defPeriod)}
         </select>
       </div>
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Chi nhánh</label>
-        <select id="b02-branch" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:160px;">
+        <label class="style-custom-84">Chi nhánh</label>
+        <select id="b02-branch" class="style-custom-83">
           <option value="">-- Toàn công ty --</option>
         </select>
       </div>
-      <button id="b02-run" class="btn btn-primary" style="padding:8px 20px;"><i class="fa-solid fa-play"></i> Xem báo cáo</button>
-      <button id="b02-export" class="btn btn-outline-secondary" style="padding:8px 16px;" title="Xuất Excel">
+      <button id="b02-run" class="btn btn-primary style-custom-82"><i class="fa-solid fa-play"></i> Xem báo cáo</button>
+      <button id="b02-export" class="btn btn-outline-secondary style-custom-98" title="Xuất Excel">
         <i class="fa-solid fa-file-excel"></i> Excel
       </button>
     </div>
-    <div id="b02-result" style="min-height:200px;"></div>
+    <div id="b02-result" class="style-custom-81"></div>
   `;
 
   // Load branches
@@ -6679,7 +6725,7 @@ async function loadBctcB02View() {
 
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...';
-    resultEl.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:60px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;"></i></div>';
+    resultEl.innerHTML = '<div class="loading-spinner style-custom-80"><i class="fa-solid fa-spinner fa-spin style-custom-79"></i></div>';
 
     try {
       const params = new URLSearchParams({ date: dateStr });
@@ -6703,48 +6749,48 @@ async function loadBctcB02View() {
         const isHeader = !r.ten_khoan || r.ma_so === r.ten_khoan;
         const bold = r.ten_khoan && (r.ma_so === '100' || r.ma_so === '200' || r.ma_so === '270' || r.ma_so === '300' || r.ma_so === '400' || r.ma_so === '440') ? 'font-weight:700;' : '';
         return `<tr style="${bold}">
-          <td style="padding:5px 10px;font-size:0.82rem;color:var(--text-muted);">${r.ma_so}</td>
-          <td style="padding:5px 10px;font-size:0.85rem;">${r.ten_khoan || ''}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;">${fmt(r.cuoi_ky)}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;color:var(--text-muted);">${fmt(r.dau_ky)}</td>
+          <td class="style-custom-76">${r.ma_so}</td>
+          <td class="style-custom-96">${r.ten_khoan || ''}</td>
+          <td class="style-custom-95">${fmt(r.cuoi_ky)}</td>
+          <td class="style-custom-94">${fmt(r.dau_ky)}</td>
         </tr>`;
       }).join('');
 
       resultEl.innerHTML = `
-        <div style="margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
-          <span style="font-weight:700;font-size:1.05rem;color:var(--primary);">BẢNG CÂN ĐỐI KẾ TOÁN — Kỳ: ${periodLabel}</span>
+        <div class="style-custom-73">
+          <span class="style-custom-92">BẢNG CÂN ĐỐI KẾ TOÁN — Kỳ: ${periodLabel}</span>
           <span style="font-size:0.85rem;padding:4px 12px;border-radius:20px;background:${Math.abs(balance_check?.chenh_lech||0)<1?'var(--success-bg,#d1fae5)':'var(--warning-bg,#fef3c7)'};color:${Math.abs(balance_check?.chenh_lech||0)<1?'#065f46':'#92400e'};">${sign}</span>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;overflow-x:auto;">
+        <div class="style-custom-106">
           <div>
-            <div style="background:var(--primary);color:#fff;padding:8px 14px;border-radius:8px 8px 0 0;font-weight:700;font-size:0.9rem;">TÀI SẢN</div>
-            <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-top:none;">
-              <thead><tr style="background:var(--bg-hover,rgba(0,0,0,0.04));font-size:0.78rem;color:var(--text-muted);">
-                <th style="padding:6px 10px;text-align:left;">Mã số</th>
-                <th style="padding:6px 10px;text-align:left;">Chỉ tiêu</th>
-                <th style="padding:6px 14px;text-align:right;">Cuối kỳ</th>
-                <th style="padding:6px 14px;text-align:right;">Đầu kỳ</th>
+            <div class="style-custom-105">TÀI SẢN</div>
+            <table class="style-custom-103">
+              <thead><tr class="style-custom-102">
+                <th class="style-custom-101">Mã số</th>
+                <th class="style-custom-101">Chỉ tiêu</th>
+                <th class="style-custom-100">Cuối kỳ</th>
+                <th class="style-custom-100">Đầu kỳ</th>
               </tr></thead>
               <tbody>${buildRows(assets)}</tbody>
-              <tfoot><tr style="font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));border-top:2px solid var(--border-color);">
-                <td colspan="2" style="padding:8px 10px;">TỔNG TÀI SẢN (270)</td>
-                <td style="padding:8px 14px;text-align:right;">${fmt(balance_check?.tong_tai_san)}</td><td></td>
+              <tfoot><tr class="style-custom-64">
+                <td colspan="2" class="style-custom-99">TỔNG TÀI SẢN (270)</td>
+                <td class="style-custom-61">${fmt(balance_check?.tong_tai_san)}</td><td></td>
               </tr></tfoot>
             </table>
           </div>
           <div>
-            <div style="background:var(--accent,#7c3aed);color:#fff;padding:8px 14px;border-radius:8px 8px 0 0;font-weight:700;font-size:0.9rem;">NGUỒN VỐN</div>
-            <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-top:none;">
-              <thead><tr style="background:var(--bg-hover,rgba(0,0,0,0.04));font-size:0.78rem;color:var(--text-muted);">
-                <th style="padding:6px 10px;text-align:left;">Mã số</th>
-                <th style="padding:6px 10px;text-align:left;">Chỉ tiêu</th>
-                <th style="padding:6px 14px;text-align:right;">Cuối kỳ</th>
-                <th style="padding:6px 14px;text-align:right;">Đầu kỳ</th>
+            <div class="style-custom-104">NGUỒN VỐN</div>
+            <table class="style-custom-103">
+              <thead><tr class="style-custom-102">
+                <th class="style-custom-101">Mã số</th>
+                <th class="style-custom-101">Chỉ tiêu</th>
+                <th class="style-custom-100">Cuối kỳ</th>
+                <th class="style-custom-100">Đầu kỳ</th>
               </tr></thead>
               <tbody>${buildRows(equity)}</tbody>
-              <tfoot><tr style="font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));border-top:2px solid var(--border-color);">
-                <td colspan="2" style="padding:8px 10px;">TỔNG NGUỒN VỐN (440)</td>
-                <td style="padding:8px 14px;text-align:right;">${fmt(balance_check?.tong_nguon_von)}</td><td></td>
+              <tfoot><tr class="style-custom-64">
+                <td colspan="2" class="style-custom-99">TỔNG NGUỒN VỐN (440)</td>
+                <td class="style-custom-61">${fmt(balance_check?.tong_nguon_von)}</td><td></td>
               </tr></tfoot>
             </table>
           </div>
@@ -6782,31 +6828,31 @@ async function loadBctcB03View() {
   const defPeriod = String(defYear) + String(defMonth).padStart(2, '0');
 
   tabContent.innerHTML = `
-    <div class="report-toolbar" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-color);">
+    <div class="report-toolbar style-custom-87">
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Từ kỳ</label>
-        <select id="b03-from" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+        <label class="style-custom-84">Từ kỳ</label>
+        <select id="b03-from" class="style-custom-86">
           ${buildPeriodOptions('b03-from', defPeriod)}
         </select>
       </div>
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Đến kỳ</label>
-        <select id="b03-to" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+        <label class="style-custom-84">Đến kỳ</label>
+        <select id="b03-to" class="style-custom-86">
           ${buildPeriodOptions('b03-to', defPeriod)}
         </select>
       </div>
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Chi nhánh</label>
-        <select id="b03-branch" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:160px;">
+        <label class="style-custom-84">Chi nhánh</label>
+        <select id="b03-branch" class="style-custom-83">
           <option value="">-- Toàn công ty --</option>
         </select>
       </div>
-      <button id="b03-run" class="btn btn-primary" style="padding:8px 20px;"><i class="fa-solid fa-play"></i> Xem báo cáo</button>
-      <button id="b03-export" class="btn btn-outline-secondary" style="padding:8px 16px;" title="Xuất Excel">
+      <button id="b03-run" class="btn btn-primary style-custom-82"><i class="fa-solid fa-play"></i> Xem báo cáo</button>
+      <button id="b03-export" class="btn btn-outline-secondary style-custom-98" title="Xuất Excel">
         <i class="fa-solid fa-file-excel"></i> Excel
       </button>
     </div>
-    <div id="b03-result" style="min-height:200px;"></div>
+    <div id="b03-result" class="style-custom-81"></div>
   `;
 
   // Load branches
@@ -6841,7 +6887,7 @@ async function loadBctcB03View() {
 
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...';
-    resultEl.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:60px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;"></i></div>';
+    resultEl.innerHTML = '<div class="loading-spinner style-custom-80"><i class="fa-solid fa-spinner fa-spin style-custom-79"></i></div>';
 
     try {
       const params = new URLSearchParams({ fromDate, toDate });
@@ -6875,28 +6921,28 @@ async function loadBctcB03View() {
         const isTotal = r.ma_so === '10' || r.ma_so === '20' || r.ma_so === '30' || r.ma_so === '40' || r.ma_so === '50' || r.ma_so === '60' || r.ma_so === '70';
         const bold = isTotal ? 'font-weight:700;' : '';
         return `<tr style="${bold}">
-          <td style="padding:5px 10px;font-size:0.82rem;color:var(--text-muted);width:60px;">${r.ma_so}</td>
-          <td style="padding:5px 10px;font-size:0.85rem;">${r.ten_chi_tieu || ''}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;">${fmt(r.ky_nay)}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.85rem;color:var(--text-muted);">${fmt(r.ky_truoc)}</td>
+          <td class="style-custom-97">${r.ma_so}</td>
+          <td class="style-custom-96">${r.ten_chi_tieu || ''}</td>
+          <td class="style-custom-95">${fmt(r.ky_nay)}</td>
+          <td class="style-custom-94">${fmt(r.ky_truoc)}</td>
         </tr>`;
       }).join('');
 
       resultEl.innerHTML = `
-        <div style="margin-bottom:12px;">
-          <span style="font-weight:700;font-size:1.05rem;color:var(--primary);">KẾT QUẢ HOẠT ĐỘNG KINH DOANH — Kỳ: ${periodLabel}</span>
+        <div class="style-custom-93">
+          <span class="style-custom-92">KẾT QUẢ HOẠT ĐỘNG KINH DOANH — Kỳ: ${periodLabel}</span>
         </div>
-        <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;overflow:hidden;">
+        <div class="style-custom-71">
+          <table class="style-custom-70">
             <thead>
-              <tr style="background:var(--primary);color:#fff;">
-                <th style="padding:9px 10px;text-align:left;font-size:0.82rem;width:60px;">Mã số</th>
-                <th style="padding:9px 10px;text-align:left;font-size:0.82rem;">Chỉ tiêu</th>
-                <th style="padding:9px 14px;text-align:right;font-size:0.82rem;">Kỳ này</th>
-                <th style="padding:9px 14px;text-align:right;font-size:0.82rem;">Kỳ trước</th>
+              <tr class="style-custom-91">
+                <th class="style-custom-90">Mã số</th>
+                <th class="style-custom-89">Chỉ tiêu</th>
+                <th class="style-custom-88">Kỳ này</th>
+                <th class="style-custom-88">Kỳ trước</th>
               </tr>
             </thead>
-            <tbody>${tableRows || '<tr><td colspan="4" style="text-align:center;padding:40px;color:var(--text-muted);">Không có dữ liệu cho kỳ này</td></tr>'}</tbody>
+            <tbody>${tableRows || '<tr><td colspan="4" class="style-custom-30">Không có dữ liệu cho kỳ này</td></tr>'}</tbody>
           </table>
         </div>
       `;
@@ -6939,32 +6985,32 @@ async function loadArApLedgerView(tk, defaultTitle) {
   const defPeriod = String(defYear) + String(defMonth).padStart(2, '0');
 
   tabContent.innerHTML = `
-    <div class="report-toolbar" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--bg-card);border-radius:12px;border:1px solid var(--border-color);">
+    <div class="report-toolbar style-custom-87">
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Từ kỳ</label>
-        <select id="cn-from" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+        <label class="style-custom-84">Từ kỳ</label>
+        <select id="cn-from" class="style-custom-86">
           ${buildPeriodOptions('cn-from', defPeriod)}
         </select>
       </div>
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Đến kỳ</label>
-        <select id="cn-to" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:120px;">
+        <label class="style-custom-84">Đến kỳ</label>
+        <select id="cn-to" class="style-custom-86">
           ${buildPeriodOptions('cn-to', defPeriod)}
         </select>
       </div>
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Mã đối tác (để trống = tất cả)</label>
-        <input id="cn-kh" type="text" placeholder="VD: KH001" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;width:160px;">
+        <label class="style-custom-84">Mã đối tác (để trống = tất cả)</label>
+        <input id="cn-kh" type="text" placeholder="VD: KH001" class="style-custom-85">
       </div>
       <div>
-        <label style="display:block;font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Chi nhánh</label>
-        <select id="cn-branch" style="padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input,var(--bg-card));color:var(--text-primary);font-size:0.9rem;min-width:160px;">
+        <label class="style-custom-84">Chi nhánh</label>
+        <select id="cn-branch" class="style-custom-83">
           <option value="">-- Toàn công ty --</option>
         </select>
       </div>
-      <button id="cn-run" class="btn btn-primary" style="padding:8px 20px;"><i class="fa-solid fa-play"></i> Xem sổ</button>
+      <button id="cn-run" class="btn btn-primary style-custom-82"><i class="fa-solid fa-play"></i> Xem sổ</button>
     </div>
-    <div id="cn-result" style="min-height:200px;"></div>
+    <div id="cn-result" class="style-custom-81"></div>
   `;
 
   // Load branches
@@ -6991,7 +7037,7 @@ async function loadArApLedgerView(tk, defaultTitle) {
 
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...';
-    resultEl.innerHTML = '<div class="loading-spinner" style="text-align:center;padding:60px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;"></i></div>';
+    resultEl.innerHTML = '<div class="loading-spinner style-custom-80"><i class="fa-solid fa-spinner fa-spin style-custom-79"></i></div>';
 
     try {
       const params = new URLSearchParams({ tk, from_period: fromPeriod, to_period: toPeriod });
@@ -7017,57 +7063,57 @@ async function loadArApLedgerView(tk, defaultTitle) {
       const dataRows = items.map(r => {
         const dt = r.ngay_ct ? new Date(r.ngay_ct).toLocaleDateString('vi-VN') : '';
         return `<tr>
-          <td style="padding:5px 10px;font-size:0.82rem;">${dt}</td>
-          <td style="padding:5px 10px;font-size:0.82rem;"><code>${r.so_ct}</code></td>
-          <td style="padding:5px 10px;font-size:0.82rem;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.dien_giai||''}">${r.dien_giai||''}</td>
-          <td style="padding:5px 10px;font-size:0.82rem;color:var(--text-muted);">${r.ma_kh||''}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;">${fmt(r.ps_no)}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;">${fmt(r.ps_co)}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;font-weight:600;">${fmt(r.bal_debit)}</td>
-          <td style="padding:5px 14px;text-align:right;font-size:0.82rem;font-weight:600;">${fmt(r.bal_credit)}</td>
+          <td class="style-custom-78">${dt}</td>
+          <td class="style-custom-78"><code>${r.so_ct}</code></td>
+          <td class="style-custom-77" title="${r.dien_giai||''}">${r.dien_giai||''}</td>
+          <td class="style-custom-76">${r.ma_kh||''}</td>
+          <td class="style-custom-75">${fmt(r.ps_no)}</td>
+          <td class="style-custom-75">${fmt(r.ps_co)}</td>
+          <td class="style-custom-74">${fmt(r.bal_debit)}</td>
+          <td class="style-custom-74">${fmt(r.bal_credit)}</td>
         </tr>`;
-      }).join('') || `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Không có phát sinh trong kỳ</td></tr>`;
+      }).join('') || `<tr><td colspan="8" class="style-custom-30">Không có phát sinh trong kỳ</td></tr>`;
 
       resultEl.innerHTML = `
-        <div style="margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+        <div class="style-custom-73">
           <span style="font-weight:700;font-size:1.05rem;color:${color};">SỔ CHI TIẾT CÔNG NỢ TK ${tk} — Kỳ: ${label}</span>
-          ${header.ma_kh ? `<span style="font-size:0.85rem;padding:3px 10px;border-radius:12px;background:var(--bg-hover,#f0f4ff);border:1px solid var(--border-color);">Đối tác: <strong>${header.ma_kh}</strong></span>` : ''}
+          ${header.ma_kh ? `<span class="style-custom-72">Đối tác: <strong>${header.ma_kh}</strong></span>` : ''}
         </div>
-        <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;overflow:hidden;">
+        <div class="style-custom-71">
+          <table class="style-custom-70">
             <thead>
               <tr style="background:${color};color:#fff;font-size:0.82rem;">
-                <th style="padding:9px 10px;text-align:left;">Ngày CT</th>
-                <th style="padding:9px 10px;text-align:left;">Số CT</th>
-                <th style="padding:9px 10px;text-align:left;">Diễn giải</th>
-                <th style="padding:9px 10px;text-align:left;">Mã KH</th>
-                <th style="padding:9px 14px;text-align:right;">Nợ phát sinh</th>
-                <th style="padding:9px 14px;text-align:right;">Có phát sinh</th>
-                <th style="padding:9px 14px;text-align:right;">Dư Nợ</th>
-                <th style="padding:9px 14px;text-align:right;">Dư Có</th>
+                <th class="style-custom-69">Ngày CT</th>
+                <th class="style-custom-69">Số CT</th>
+                <th class="style-custom-69">Diễn giải</th>
+                <th class="style-custom-69">Mã KH</th>
+                <th class="style-custom-68">Nợ phát sinh</th>
+                <th class="style-custom-68">Có phát sinh</th>
+                <th class="style-custom-68">Dư Nợ</th>
+                <th class="style-custom-68">Dư Có</th>
               </tr>
             </thead>
             <tbody>
               <!-- Số dư đầu kỳ -->
-              <tr style="background:var(--bg-hover,rgba(0,0,0,0.04));font-weight:700;font-style:italic;">
-                <td colspan="4" style="padding:7px 10px;font-size:0.83rem;">Số dư đầu kỳ</td>
+              <tr class="style-custom-67">
+                <td colspan="4" class="style-custom-66">Số dư đầu kỳ</td>
                 <td></td><td></td>
-                <td style="padding:7px 14px;text-align:right;font-size:0.83rem;">${fmtZ(opening_balance.debit)}</td>
-                <td style="padding:7px 14px;text-align:right;font-size:0.83rem;">${fmtZ(opening_balance.credit)}</td>
+                <td class="style-custom-65">${fmtZ(opening_balance.debit)}</td>
+                <td class="style-custom-65">${fmtZ(opening_balance.credit)}</td>
               </tr>
               ${dataRows}
               <!-- Tổng cộng + Số dư cuối kỳ -->
-              <tr style="border-top:2px solid var(--border-color);font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));">
-                <td colspan="4" style="padding:8px 10px;font-size:0.85rem;">Tổng phát sinh trong kỳ</td>
-                <td style="padding:8px 14px;text-align:right;">${fmtZ(totalNo)}</td>
-                <td style="padding:8px 14px;text-align:right;">${fmtZ(totalCo)}</td>
+              <tr class="style-custom-64">
+                <td colspan="4" class="style-custom-62">Tổng phát sinh trong kỳ</td>
+                <td class="style-custom-61">${fmtZ(totalNo)}</td>
+                <td class="style-custom-61">${fmtZ(totalCo)}</td>
                 <td colspan="2"></td>
               </tr>
-              <tr style="font-weight:700;background:var(--bg-hover,rgba(0,0,0,0.06));font-style:italic;">
-                <td colspan="4" style="padding:8px 10px;font-size:0.85rem;">Số dư cuối kỳ</td>
+              <tr class="style-custom-63">
+                <td colspan="4" class="style-custom-62">Số dư cuối kỳ</td>
                 <td colspan="2"></td>
-                <td style="padding:8px 14px;text-align:right;">${fmtZ(closing_balance.debit)}</td>
-                <td style="padding:8px 14px;text-align:right;">${fmtZ(closing_balance.credit)}</td>
+                <td class="style-custom-61">${fmtZ(closing_balance.debit)}</td>
+                <td class="style-custom-61">${fmtZ(closing_balance.credit)}</td>
               </tr>
             </tbody>
           </table>
@@ -7096,10 +7142,10 @@ async function loadApLedgerView() {
 
   // --- Di chuyển vào trong closure (NAV-T04) — trước đây khai báo ngoài closure,
   //     tham chiếu tabContent/apiCall/showToast/menuNav không tồn tại ở scope đó ---
-async function loadApprovalPendingView(){var UNC_ST={pending:{label:'Chờ duyệt',cls:'badge bg-warning text-dark'},approved:{label:'Đã duyệt',cls:'badge bg-info text-dark'}};tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:12px;align-items:center;margin-bottom:16px;"><input id="ap-search" type="text" placeholder="Tìm số UNC..." class="form-control" style="max-width:340px;"><button id="ap-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i> Làm mới</button><span id="ap-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="ap-result"></div>';var se=document.getElementById('ap-search'),re=document.getElementById('ap-result'),ce=document.getElementById('ap-count');async function fetchAndRender(){var q=se.value.trim();re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall('/api/v1/vouchers/approval-pending'+(q?'?search='+encodeURIComponent(q):''));if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' UNC đang chờ xử lý';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có UNC nào đang chờ duyệt</h3><p>Tất cả ủy nhiệm chi đã được xử lý.</p></div>';return;}var rows=items.map(function(v){var st=UNC_ST[v.status]||{label:v.status,cls:'badge bg-secondary'};var ngay=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tien=v.so_tien!=null?Number(v.so_tien).toLocaleString('vi-VN')+' '+(v.ma_nt||'VND'):'';var wD=Math.floor((Date.now()-new Date(v.created_at).getTime())/86400000);var wS=wD>0?wD+' ngày':'Hôm nay';var na=v.status==='pending'?(v.nguoi_kiem_soat?'Chờ: '+v.nguoi_kiem_soat:'Chờ người duyệt'):'Chờ gửi NH';return'<tr><td><span class="'+st.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+st.label+'</span></td><td>'+ngay+'</td><td><code>'+(v.so_unc||'')+'</code></td><td>'+(v.beneficiary_name||'')+'</td><td style="text-align:right;font-weight:500;">'+tien+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+na+'</td><td>'+wS+'</td><td><button class="btn btn-sm btn-outline-primary ap-goto" data-id="'+v.id+'" title="Mở UNC"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>'+(v.status==='pending'?'<button class="btn btn-sm btn-outline-success ap-approve" data-id="'+v.id+'" data-so="'+(v.so_unc||'')+'" title="Duyệt"><i class="fa-solid fa-check"></i></button>':'')+'</td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Trạng thái</th><th>Ngày CT</th><th>Số UNC</th><th>Người thụ hưởng</th><th>Số tiền</th><th>Người xử lý</th><th>Chờ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.ap-goto').forEach(function(b){b.addEventListener('click',function(){MenuManager.setActive('bank-transfer-order',null,null);});});re.querySelectorAll('.ap-approve').forEach(function(b){b.addEventListener('click',async function(){var id=b.dataset.id,so=b.dataset.so;if(!confirm('Duyệt UNC "'+so+'"?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/unc/'+id+'/approve',{method:'POST'});showToast('OK '+(r.data&&r.data.message||'Đã duyệt'),'success');fetchAndRender();}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}
+async function loadApprovalPendingView(){var UNC_ST={pending:{label:'Chờ duyệt',cls:'badge bg-warning text-dark'},approved:{label:'Đã duyệt',cls:'badge bg-info text-dark'}};tabContent.innerHTML='<div class="view-toolbar style-custom-60"><input id="ap-search" type="text" placeholder="Tìm số UNC..." class="form-control style-custom-59"><button id="ap-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i> Làm mới</button><span id="ap-count" class="style-custom-55"></span></div><div id="ap-result"></div>';var se=document.getElementById('ap-search'),re=document.getElementById('ap-result'),ce=document.getElementById('ap-count');async function fetchAndRender(){var q=se.value.trim();re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall('/api/v1/vouchers/approval-pending'+(q?'?search='+encodeURIComponent(q):''));if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' UNC đang chờ xử lý';if(!items.length){re.innerHTML='<div class="empty-state style-custom-54"><i class="fa-solid fa-circle-check style-custom-53"></i><h3>Không có UNC nào đang chờ duyệt</h3><p>Tất cả ủy nhiệm chi đã được xử lý.</p></div>';return;}var rows=items.map(function(v){var st=UNC_ST[v.status]||{label:v.status,cls:'badge bg-secondary'};var ngay=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tien=v.so_tien!=null?Number(v.so_tien).toLocaleString('vi-VN')+' '+(v.ma_nt||'VND'):'';var wD=Math.floor((Date.now()-new Date(v.created_at).getTime())/86400000);var wS=wD>0?wD+' ngày':'Hôm nay';var na=v.status==='pending'?(v.nguoi_kiem_soat?'Chờ: '+v.nguoi_kiem_soat:'Chờ người duyệt'):'Chờ gửi NH';return'<tr><td><span class="'+st.cls+' style-custom-52">'+st.label+'</span></td><td>'+ngay+'</td><td><code>'+(v.so_unc||'')+'</code></td><td>'+(v.beneficiary_name||'')+'</td><td class="style-custom-51">'+tien+'</td><td class="style-custom-49">'+na+'</td><td>'+wS+'</td><td><button class="btn btn-sm btn-outline-primary ap-goto" data-id="'+v.id+'" title="Mở UNC"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>'+(v.status==='pending'?'<button class="btn btn-sm btn-outline-success ap-approve" data-id="'+v.id+'" data-so="'+(v.so_unc||'')+'" title="Duyệt"><i class="fa-solid fa-check"></i></button>':'')+'</td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table style-custom-47"><thead><tr><th>Trạng thái</th><th>Ngày CT</th><th>Số UNC</th><th>Người thụ hưởng</th><th>Số tiền</th><th>Người xử lý</th><th>Chờ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.ap-goto').forEach(function(b){b.addEventListener('click',function(){MenuManager.setActive('bank-transfer-order',null,null);});});re.querySelectorAll('.ap-approve').forEach(function(b){b.addEventListener('click',async function(){var id=b.dataset.id,so=b.dataset.so;if(!confirm('Duyệt UNC "'+so+'"?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/unc/'+id+'/approve',{method:'POST'});showToast('OK '+(r.data&&r.data.message||'Đã duyệt'),'success');fetchAndRender();}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}
 catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}var apT;se.addEventListener('input',function(){clearTimeout(apT);apT=setTimeout(fetchAndRender,350);});document.getElementById('ap-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
 
-async function loadUnpostedVouchersView(){var TM={PK1:{label:'Phiếu kế toán',cls:'badge bg-secondary',tab:'jv',vt:'PK1'},PT1:{label:'Phiếu thu',cls:'badge bg-success',tab:'cash-payment',vt:'PT1'},PC1:{label:'Phiếu chi',cls:'badge bg-danger',tab:'cash-payment',vt:'PC1'},BC1:{label:'Báo Có (NH)',cls:'badge bg-primary',tab:'bank-credit',vt:'BC1'},BN1:{label:'Báo Nợ (NH)',cls:'badge bg-warning text-dark',tab:'bank-credit',vt:'BN1'}};var AK=Object.keys(TM),af=[];if(!document.getElementById('uv-chip-style')){var cs=document.createElement('style');cs.id='uv-chip-style';cs.textContent='.uv-chip{border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-muted);}.uv-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}';document.head.appendChild(cs);}tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;"><input id="uv-search" type="text" placeholder="Tìm số CT, diễn giải..." class="form-control" style="max-width:300px;"><div id="uv-type-filters" style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm uv-chip active" data-type="">Tất cả</button>'+AK.map(function(t){return'<button class="btn btn-sm uv-chip" data-type="'+t+'">'+TM[t].label+'</button>';}).join('')+'</div><button id="uv-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i></button><span id="uv-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="uv-result"></div>';var se=document.getElementById('uv-search'),re=document.getElementById('uv-result'),ce=document.getElementById('uv-count');async function fetchAndRender(){var q=se.value.trim(),pp=new URLSearchParams();if(q)pp.set('search',q);if(af.length)pp.set('type_filter',af.join(','));var url='/api/v1/vouchers/unposted'+(pp.toString()?'?'+pp.toString():'');re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall(url);if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' chứng từ chưa ghi sổ';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có chứng từ chưa ghi sổ</h3></div>';return;}var rows=items.map(function(v){var mc=String(v._typeMaCt||v.ma_ct||'').trim().toUpperCase(),m=TM[mc]||{label:mc,cls:'badge bg-secondary',tab:'jv',vt:mc};var ng=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tt=v.t_tien!=null?Number(v.t_tien).toLocaleString('vi-VN')+' đ':'';var sr=String(v.stt_rec||'').trim(),sc=String(v.so_ct||'').trim(),dg=String(v.dien_giai||'').trim(),lp=v.nguoi_lap?String(v.nguoi_lap).trim():'';return'<tr><td><span class="'+m.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+m.label+'</span></td><td>'+ng+'</td><td><code>'+sc+'</code></td><td style="text-align:right;font-weight:500;">'+tt+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+dg+'">'+dg+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+lp+'</td><td style="white-space:nowrap;"><button class="btn btn-sm btn-outline-primary uv-open" data-tab="'+m.tab+'" data-vt="'+m.vt+'" title="Mở"><i class="fa-solid fa-arrow-up-right-from-square"></i></button> <button class="btn btn-sm btn-outline-success uv-post" data-type="'+mc+'" data-id="'+sr+'" data-so="'+sc+'" title="Ghi sổ"><i class="fa-solid fa-check"></i></button></td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Loại CT</th><th>Ngày CT</th><th>Số CT</th><th>Số tiền</th><th>Diễn giải</th><th>Người lập</th><th style="width:80px;"></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.uv-open').forEach(function(b){b.addEventListener('click',function(){MenuManager.setActive(b.dataset.tab,null,b.dataset.vt);});});re.querySelectorAll('.uv-post').forEach(function(b){b.addEventListener('click',async function(){var t=b.dataset.type,i=b.dataset.id,s=b.dataset.so;if(!confirm('Ghi sổ "'+s+'" ('+t+')?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/vouchers/'+t+'/'+i+'/post',{method:'POST'});if(r.success){showToast('OK Đã ghi sổ '+s,'success');fetchAndRender();}else{showToast('ERR '+(r.error&&r.error.message||'Lỗi'),'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}document.querySelectorAll('.uv-chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('.uv-chip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');af=c.dataset.type?[c.dataset.type]:[];fetchAndRender();});});var uvT;se.addEventListener('input',function(){clearTimeout(uvT);uvT=setTimeout(fetchAndRender,350);});document.getElementById('uv-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
+async function loadUnpostedVouchersView(){var TM={PK1:{label:'Phiếu kế toán',cls:'badge bg-secondary',tab:'jv',vt:'PK1'},PT1:{label:'Phiếu thu',cls:'badge bg-success',tab:'cash-payment',vt:'PT1'},PC1:{label:'Phiếu chi',cls:'badge bg-danger',tab:'cash-payment',vt:'PC1'},BC1:{label:'Báo Có (NH)',cls:'badge bg-primary',tab:'bank-credit',vt:'BC1'},BN1:{label:'Báo Nợ (NH)',cls:'badge bg-warning text-dark',tab:'bank-credit',vt:'BN1'}};var AK=Object.keys(TM),af=[];if(!document.getElementById('uv-chip-style')){var cs=document.createElement('style');cs.id='uv-chip-style';cs.textContent='.uv-chip{border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-muted);}.uv-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}';document.head.appendChild(cs);}tabContent.innerHTML='<div class="view-toolbar style-custom-58"><input id="uv-search" type="text" placeholder="Tìm số CT, diễn giải..." class="form-control style-custom-57"><div id="uv-type-filters" class="style-custom-56"><button class="btn btn-sm uv-chip active" data-type="">Tất cả</button>'+AK.map(function(t){return'<button class="btn btn-sm uv-chip" data-type="'+t+'">'+TM[t].label+'</button>';}).join('')+'</div><button id="uv-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i></button><span id="uv-count" class="style-custom-55"></span></div><div id="uv-result"></div>';var se=document.getElementById('uv-search'),re=document.getElementById('uv-result'),ce=document.getElementById('uv-count');async function fetchAndRender(){var q=se.value.trim(),pp=new URLSearchParams();if(q)pp.set('search',q);if(af.length)pp.set('type_filter',af.join(','));var url='/api/v1/vouchers/unposted'+(pp.toString()?'?'+pp.toString():'');re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall(url);if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' chứng từ chưa ghi sổ';if(!items.length){re.innerHTML='<div class="empty-state style-custom-54"><i class="fa-solid fa-circle-check style-custom-53"></i><h3>Không có chứng từ chưa ghi sổ</h3></div>';return;}var rows=items.map(function(v){var mc=String(v._typeMaCt||v.ma_ct||'').trim().toUpperCase(),m=TM[mc]||{label:mc,cls:'badge bg-secondary',tab:'jv',vt:mc};var ng=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tt=v.t_tien!=null?Number(v.t_tien).toLocaleString('vi-VN')+' đ':'';var sr=String(v.stt_rec||'').trim(),sc=String(v.so_ct||'').trim(),dg=String(v.dien_giai||'').trim(),lp=v.nguoi_lap?String(v.nguoi_lap).trim():'';return'<tr><td><span class="'+m.cls+' style-custom-52">'+m.label+'</span></td><td>'+ng+'</td><td><code>'+sc+'</code></td><td class="style-custom-51">'+tt+'</td><td class="style-custom-50" title="'+dg+'">'+dg+'</td><td class="style-custom-49">'+lp+'</td><td class="style-custom-48"><button class="btn btn-sm btn-outline-primary uv-open" data-tab="'+m.tab+'" data-vt="'+m.vt+'" title="Mở"><i class="fa-solid fa-arrow-up-right-from-square"></i></button> <button class="btn btn-sm btn-outline-success uv-post" data-type="'+mc+'" data-id="'+sr+'" data-so="'+sc+'" title="Ghi sổ"><i class="fa-solid fa-check"></i></button></td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table style-custom-47"><thead><tr><th>Loại CT</th><th>Ngày CT</th><th>Số CT</th><th>Số tiền</th><th>Diễn giải</th><th>Người lập</th><th class="style-custom-46"></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.uv-open').forEach(function(b){b.addEventListener('click',function(){MenuManager.setActive(b.dataset.tab,null,b.dataset.vt);});});re.querySelectorAll('.uv-post').forEach(function(b){b.addEventListener('click',async function(){var t=b.dataset.type,i=b.dataset.id,s=b.dataset.so;if(!confirm('Ghi sổ "'+s+'" ('+t+')?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/vouchers/'+t+'/'+i+'/post',{method:'POST'});if(r.success){showToast('OK Đã ghi sổ '+s,'success');fetchAndRender();}else{showToast('ERR '+(r.error&&r.error.message||'Lỗi'),'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}document.querySelectorAll('.uv-chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('.uv-chip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');af=c.dataset.type?[c.dataset.type]:[];fetchAndRender();});});var uvT;se.addEventListener('input',function(){clearTimeout(uvT);uvT=setTimeout(fetchAndRender,350);});document.getElementById('uv-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  PAY-ADJ-T01 — Điều chỉnh công (hr_attendance_adjustments)
@@ -7118,22 +7164,22 @@ async function loadPayAdjView() {
 
   tabContent.innerHTML = `
     <div class="glass-card data-table-container">
-      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;">
-        <div style="display:flex;flex-direction:column;">
-          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Kỳ (tháng/năm)</label>
+      <div class="style-custom-34">
+        <div class="style-custom-33">
+          <label class="style-custom-32">Kỳ (tháng/năm)</label>
           <input type="month" id="adj-period" value="${thisMonth}" style="${IS}">
         </div>
-        <div style="display:flex;flex-direction:column;">
-          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Mã nhân viên</label>
+        <div class="style-custom-33">
+          <label class="style-custom-32">Mã nhân viên</label>
           <input type="text" id="adj-emp" placeholder="Để trống = tất cả" style="${IS}min-width:160px;">
         </div>
         <button id="btn-adj-search" class="btn btn-secondary"><i class="fa-solid fa-search"></i> Tìm</button>
-        <button id="btn-adj-add" class="btn btn-primary" style="margin-left:auto;">
+        <button id="btn-adj-add" class="btn btn-primary style-custom-45">
           <i class="fa-solid fa-plus"></i> Thêm điều chỉnh
         </button>
       </div>
       <div id="adj-table-wrap">
-        <div style="text-align:center;padding:32px;color:var(--text-muted);">
+        <div class="style-custom-31">
           <i class="fa-solid fa-spinner fa-spin"></i> Đang tải...
         </div>
       </div>
@@ -7142,7 +7188,7 @@ async function loadPayAdjView() {
   async function loadAdjTable() {
     const wrap = document.getElementById('adj-table-wrap');
     if (!wrap) return;
-    wrap.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+    wrap.innerHTML = '<div class="style-custom-22"><i class="fa-solid fa-spinner fa-spin"></i></div>';
     const periodRaw = document.getElementById('adj-period').value;
     const period = periodRaw ? periodRaw.replace('-', '') : '';
     const emp = document.getElementById('adj-emp').value.trim();
@@ -7153,18 +7199,18 @@ async function loadPayAdjView() {
       const res = await apiCall(`/api/v1/payroll/adjustments${qs ? '?' + qs : ''}`);
       const items = res.data || [];
       if (!items.length) {
-        wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted);">
-          <i class="fa-solid fa-sliders" style="font-size:2rem;opacity:0.3;"></i>
-          <p style="margin-top:8px;">Chưa có bản ghi điều chỉnh nào.</p></div>`;
+        wrap.innerHTML = `<div class="style-custom-30">
+          <i class="fa-solid fa-sliders style-custom-29"></i>
+          <p class="style-custom-28">Chưa có bản ghi điều chỉnh nào.</p></div>`;
         return;
       }
       const rows = items.map(r => `<tr>
-        <td><code>${r.emp_code}</code><br><small style="color:var(--text-muted);">${r.full_name}</small></td>
+        <td><code>${r.emp_code}</code><br><small class="style-custom-44">${r.full_name}</small></td>
         <td><strong>${r.period ? r.period.slice(4,6) + '/' + r.period.slice(0,4) : ''}</strong></td>
         <td>${adjTypeLabel(r.adj_type)}</td>
-        <td style="text-align:right;font-weight:600;">${Number(r.adj_days).toLocaleString('vi-VN')}</td>
-        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.note||''}">${r.note || '—'}</td>
-        <td style="font-size:12px;color:var(--text-muted);">${r.created_by || '—'}</td>
+        <td class="style-custom-43">${Number(r.adj_days).toLocaleString('vi-VN')}</td>
+        <td class="style-custom-42" title="${r.note||''}">${r.note || '—'}</td>
+        <td class="style-custom-37">${r.created_by || '—'}</td>
         <td>
           <div class="action-btns">
             <button class="btn-icon btn-edit adj-edit-btn" title="Sửa"
@@ -7179,16 +7225,16 @@ async function loadPayAdjView() {
         </td>
       </tr>`).join('');
       wrap.innerHTML = `
-        <table class="data-table" style="font-size:13px;">
+        <table class="data-table style-custom-24">
           <thead><tr>
             <th>Nhân viên</th><th>Kỳ</th><th>Loại điều chỉnh</th>
-            <th style="text-align:right;">Số ngày/giờ</th>
+            <th class="style-custom-11">Số ngày/giờ</th>
             <th>Ghi chú</th><th>Người lập</th>
-            <th style="width:80px;text-align:center;">Thao tác</th>
+            <th class="style-custom-41">Thao tác</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
-        <div style="padding:8px 4px;font-size:12px;color:var(--text-muted);">${items.length} bản ghi</div>`;
+        <div class="style-custom-23">${items.length} bản ghi</div>`;
       wrap.querySelectorAll('.adj-edit-btn').forEach(btn => {
         btn.addEventListener('click', () => openAdjModal({
           id: btn.dataset.id, adj_type: btn.dataset.type,
@@ -7213,22 +7259,22 @@ async function loadPayAdjView() {
     const typeOpts = ADJ_TYPES.map(t =>
       `<option value="${t.value}" ${data.adj_type === t.value ? 'selected' : ''}>${t.label}</option>`).join('');
     const html = `<form id="adj-form" autocomplete="off">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div><label style="font-size:12px;color:var(--text-muted);">Mã nhân viên *</label>
+      <div class="style-custom-40">
+        <div><label class="style-custom-37">Mã nhân viên *</label>
           <input id="adj-f-emp" type="text" style="${IS2}" value="${data.emp_code||''}" ${isEdit?'readonly':''} required></div>
-        <div><label style="font-size:12px;color:var(--text-muted);">Kỳ *</label>
+        <div><label class="style-custom-37">Kỳ *</label>
           <input id="adj-f-period" type="month" style="${IS2}" value="${periodVal}" ${isEdit?'readonly':''} required></div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
-        <div><label style="font-size:12px;color:var(--text-muted);">Loại điều chỉnh *</label>
+      <div class="style-custom-39">
+        <div><label class="style-custom-37">Loại điều chỉnh *</label>
           <select id="adj-f-type" style="${IS2}" required>${typeOpts}</select></div>
-        <div><label style="font-size:12px;color:var(--text-muted);">Số ngày / giờ *</label>
+        <div><label class="style-custom-37">Số ngày / giờ *</label>
           <input id="adj-f-days" type="number" step="0.001" style="${IS2}" value="${data.adj_days||''}" required></div>
       </div>
-      <div style="margin-top:12px;"><label style="font-size:12px;color:var(--text-muted);">Ghi chú</label>
+      <div class="style-custom-38"><label class="style-custom-37">Ghi chú</label>
         <input id="adj-f-note" type="text" style="${IS2}" value="${data.note||''}" maxlength="300"></div>
-      <div id="adj-form-err" class="alert alert-danger hidden" style="margin-top:10px;font-size:13px;"></div>
-      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;border-top:1px solid var(--border-color);padding-top:14px;">
+      <div id="adj-form-err" class="alert alert-danger hidden style-custom-36"></div>
+      <div class="style-custom-35">
         <button type="button" class="btn btn-action" id="adj-cancel-btn">Hủy</button>
         <button type="submit" class="btn btn-primary" id="adj-save-btn">
           <i class="fa-solid fa-floppy-disk"></i> ${isEdit ? 'Cập nhật' : 'Lưu'}
@@ -7309,13 +7355,13 @@ async function loadPaySlipView() {
 
   tabContent.innerHTML = `
     <div class="glass-card data-table-container">
-      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;">
-        <div style="display:flex;flex-direction:column;">
-          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Kỳ *</label>
+      <div class="style-custom-34">
+        <div class="style-custom-33">
+          <label class="style-custom-32">Kỳ *</label>
           <input type="month" id="slip-period" value="${thisMonth}" style="${IS}">
         </div>
-        <div style="display:flex;flex-direction:column;">
-          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">Mã nhân viên</label>
+        <div class="style-custom-33">
+          <label class="style-custom-32">Mã nhân viên</label>
           <input type="text" id="slip-emp" placeholder="Để trống = tất cả" style="${IS}min-width:160px;">
         </div>
         <button id="btn-slip-search" class="btn btn-primary">
@@ -7323,7 +7369,7 @@ async function loadPaySlipView() {
         </button>
       </div>
       <div id="slip-table-wrap">
-        <div style="text-align:center;padding:32px;color:var(--text-muted);">
+        <div class="style-custom-31">
           <i class="fa-solid fa-spinner fa-spin"></i> Đang tải...
         </div>
       </div>
@@ -7332,7 +7378,7 @@ async function loadPaySlipView() {
   async function loadSlipTable() {
     const wrap = document.getElementById('slip-table-wrap');
     if (!wrap) return;
-    wrap.innerHTML = '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i></div>';
+    wrap.innerHTML = '<div class="style-custom-22"><i class="fa-solid fa-spinner fa-spin"></i></div>';
     const periodRaw = document.getElementById('slip-period').value;
     const period = periodRaw ? periodRaw.replace('-', '') : '';
     const emp = document.getElementById('slip-emp').value.trim();
@@ -7343,41 +7389,39 @@ async function loadPaySlipView() {
       const res = await apiCall(`/api/v1/payroll/slips${qs ? '?' + qs : ''}`);
       const items = res.data || [];
       if (!items.length) {
-        wrap.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted);">
-          <i class="fa-solid fa-file-lines" style="font-size:2rem;opacity:0.3;"></i>
-          <p style="margin-top:8px;">Không tìm thấy phiếu lương. Hãy tính lương trước ở tab Kỳ lương.</p>
+        wrap.innerHTML = `<div class="style-custom-30">
+          <i class="fa-solid fa-file-lines style-custom-29"></i>
+          <p class="style-custom-28">Không tìm thấy phiếu lương. Hãy tính lương trước ở tab Kỳ lương.</p>
         </div>`;
         return;
       }
       const rows = items.map(r => {
         const statusLbl = RUN_STATUS[String(r.run_status)] || String(r.run_status);
         const statusColor = r.run_status == 2 ? '#4ade80' : r.run_status == 1 ? '#a5b4fc' : '#fbbf24';
-        return `<tr style="cursor:pointer;" class="slip-row"
-            data-run="${r.run_id}" data-emp="${r.emp_id}"
-            data-name="${r.full_name}" data-code="${r.emp_code}">
+        return `<tr class="slip-row style-custom-27" data-run="${r.run_id}" data-emp="${r.emp_id}" data-name="${r.full_name}" data-code="${r.emp_code}">
           <td><code>${r.emp_code}</code></td>
           <td>${r.full_name}</td>
           <td>${r.dept_code || ''}</td>
-          <td style="text-align:right;">${fmtVND(r.base_salary)}</td>
-          <td style="text-align:right;">${fmtVND(r.allowance)}</td>
-          <td style="text-align:right;color:#f87171;">${fmtVND(r.total_deduction)}</td>
-          <td style="text-align:right;font-weight:700;color:#4ade80;">${fmtVND(r.net_pay)}</td>
+          <td class="style-custom-11">${fmtVND(r.base_salary)}</td>
+          <td class="style-custom-11">${fmtVND(r.allowance)}</td>
+          <td class="style-custom-26">${fmtVND(r.total_deduction)}</td>
+          <td class="style-custom-25">${fmtVND(r.net_pay)}</td>
           <td><span style="background:rgba(0,0,0,0.2);color:${statusColor};padding:3px 8px;border-radius:99px;font-size:11px;">${statusLbl}</span></td>
         </tr>`;
       }).join('');
       wrap.innerHTML = `
-        <table class="data-table" style="font-size:13px;">
+        <table class="data-table style-custom-24">
           <thead><tr>
             <th>Mã NV</th><th>Họ tên</th><th>Phòng ban</th>
-            <th style="text-align:right;">Lương CB</th>
-            <th style="text-align:right;">Phụ cấp</th>
-            <th style="text-align:right;">Khấu trừ</th>
-            <th style="text-align:right;">Thực lĩnh</th>
+            <th class="style-custom-11">Lương CB</th>
+            <th class="style-custom-11">Phụ cấp</th>
+            <th class="style-custom-11">Khấu trừ</th>
+            <th class="style-custom-11">Thực lĩnh</th>
             <th>Trạng thái</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
-        <div style="padding:8px 4px;font-size:12px;color:var(--text-muted);">${items.length} nhân viên — Click vào hàng để xem chi tiết & in phiếu</div>`;
+        <div class="style-custom-23">${items.length} nhân viên — Click vào hàng để xem chi tiết & in phiếu</div>`;
       wrap.querySelectorAll('.slip-row').forEach(row => {
         row.addEventListener('click', () => openSlipModal(
           row.dataset.run, row.dataset.emp, row.dataset.name, row.dataset.code));
@@ -7389,7 +7433,7 @@ async function loadPaySlipView() {
 
   async function openSlipModal(runId, empId, fullName, empCode) {
     openModal(`Phiếu lương — ${empCode}: ${fullName}`,
-      '<div style="text-align:center;padding:24px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>');
+      '<div class="style-custom-22"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>');
     try {
       const res = await apiCall(`/api/v1/payroll/slips/${runId}/${empId}`);
       const d = res.data;
@@ -7399,59 +7443,59 @@ async function loadPaySlipView() {
       const earningRows = (d.earnings || []).map(l => `
         <tr>
           <td>${l.comp_code}</td>
-          <td style="color:var(--success);text-align:right;font-weight:600;">
+          <td class="style-custom-21">
             ${fmtVND(parseFloat(l.amount||0) + parseFloat(l.adjustment||0))}
           </td>
-          <td style="font-size:11px;color:var(--text-muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${l.trace||''}">${l.trace||''}</td>
+          <td class="style-custom-20" title="${l.trace||''}">${l.trace||''}</td>
         </tr>`).join('');
       const deductRows = (d.deductions || []).map(l => `
         <tr>
           <td>${l.comp_code}</td>
-          <td style="color:#f87171;text-align:right;font-weight:600;">
+          <td class="style-custom-19">
             (${fmtVND(parseFloat(l.amount||0) + parseFloat(l.adjustment||0))})
           </td>
-          <td style="font-size:11px;color:var(--text-muted);">${l.trace||''}</td>
+          <td class="style-custom-18">${l.trace||''}</td>
         </tr>`).join('');
       const bodyHtml = `
         <div id="slip-print-content">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;border-bottom:2px solid var(--border-color);padding-bottom:12px;">
+          <div class="style-custom-17">
             <div>
-              <h4 style="margin:0;font-size:16px;">PHIẾU LƯƠNG THÁNG ${periodStr}</h4>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+              <h4 class="style-custom-16">PHIẾU LƯƠNG THÁNG ${periodStr}</h4>
+              <div class="style-custom-15">
                 <strong>${em.emp_code}</strong> — ${em.full_name}
                 ${em.dept_code ? ' | Phòng ban: ' + em.dept_code : ''}
                 ${em.position ? ' | ' + em.position : ''}
               </div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+              <div class="style-custom-14">
                 Ngày công tiêu chuẩn: <strong>${em.std_workdays}</strong> ngày
               </div>
             </div>
-            <button id="btn-print-slip" class="btn btn-secondary" style="font-size:12px;padding:6px 14px;white-space:nowrap;">
+            <button id="btn-print-slip" class="btn btn-secondary style-custom-13">
               <i class="fa-solid fa-print"></i> In phiếu
             </button>
           </div>
-          <table class="data-table" style="font-size:13px;margin-bottom:16px;">
-            <thead><tr><th>Khoản mục</th><th style="text-align:right;">Số tiền</th><th>Diễn giải</th></tr></thead>
+          <table class="data-table style-custom-12">
+            <thead><tr><th>Khoản mục</th><th class="style-custom-11">Số tiền</th><th>Diễn giải</th></tr></thead>
             <tbody>
               ${(d.earnings||[]).length ? `
-              <tr><td colspan="3" style="background:rgba(99,102,241,0.08);font-weight:600;padding:5px 10px;font-size:12px;">THU NHẬP</td></tr>
+              <tr><td colspan="3" class="style-custom-10">THU NHẬP</td></tr>
               ${earningRows}` : ''}
               ${(d.deductions||[]).length ? `
-              <tr><td colspan="3" style="background:rgba(239,68,68,0.08);font-weight:600;padding:5px 10px;font-size:12px;">KHẤU TRỪ</td></tr>
+              <tr><td colspan="3" class="style-custom-9">KHẤU TRỪ</td></tr>
               ${deductRows}` : ''}
             </tbody>
             <tfoot>
-              <tr style="background:rgba(34,197,94,0.1);">
-                <td colspan="2" style="text-align:right;font-weight:800;font-size:15px;padding:14px 10px;">
-                  THỰC LĨNH: <span style="color:#4ade80;font-size:17px;">${fmtVND(d.netPay)}</span>
+              <tr class="style-custom-8">
+                <td colspan="2" class="style-custom-7">
+                  THỰC LĨNH: <span class="style-custom-6">${fmtVND(d.netPay)}</span>
                 </td>
                 <td></td>
               </tr>
             </tfoot>
           </table>
-          <div style="display:flex;gap:24px;font-size:12px;color:var(--text-muted);padding-top:4px;">
-            <span>Tổng thu nhập: <strong style="color:#4ade80;">${fmtVND(d.totalEarning)}</strong></span>
-            <span>Tổng khấu trừ: <strong style="color:#f87171;">${fmtVND(d.totalDeduction)}</strong></span>
+          <div class="style-custom-5">
+            <span>Tổng thu nhập: <strong class="style-custom-4">${fmtVND(d.totalEarning)}</strong></span>
+            <span>Tổng khấu trừ: <strong class="style-custom-3">${fmtVND(d.totalDeduction)}</strong></span>
           </div>
         </div>`;
       const modalBody = document.getElementById('modal-body');

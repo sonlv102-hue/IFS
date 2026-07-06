@@ -12,6 +12,12 @@ Phạm vi: rà soát kiến trúc menu/route/view/tab toàn bộ MiniERP (247 me
 > (nay thật sự đúng). `payroll-adjustment`/`payroll-slip` hạ xuống `partial` (bảng đã cập nhật) vì
 > chưa xác nhận được luồng ghi dữ liệu thật đầu-cuối, không phải vì còn lỗi kỹ thuật.
 
+> **Cập nhật API lịch sử TSCĐ/CCDC (2026-07-06):** đã triển khai
+> `docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md` (4 API đọc mới, không migration). Nâng
+> `fa-opening`/`fa-transfer`/`tool-opening`/`tool-transfer`/`tool-broken` từ `partial` → `done` (bảng
+> đã cập nhật). `fa-disposal`/`tool-disposal` **vẫn `partial`** — phát hiện phụ: modal Thanh lý thiếu
+> ô nhập giá bán/chi phí thanh lý dù schema đã hỗ trợ — xem ticket `NAV-T06` trong `ACTIVE-BACKLOG.md`.
+
 ---
 
 ## 1. Nguyên nhân gốc (đã xác nhận bằng bằng chứng)
@@ -116,19 +122,19 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | BHXH và Công đoàn | ins-change..ins-tracking | *(4 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Thuế | tax-invoice-in..tax-report | *(14 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Tài sản cố định | fa-list | Danh mục & hồ sơ tài sản | | /fixed-assets/master | fa | master | Có | done | VALID |
-| Tài sản cố định | fa-opening | Nhập số dư đầu kỳ | | /fixed-assets/opening-balances | fa | opening-balances | Có | partial | VALID |
+| Tài sản cố định | fa-opening | Nhập số dư đầu kỳ | | /fixed-assets/opening-balances | fa | opening-balances | Có | done | VALID |
 | Tài sản cố định | fa-depreciation | Tính & ghi sổ khấu hao | | /fixed-assets/depreciation-posting | fa | depreciation-posting | Có | done | VALID |
 | Tài sản cố định | fa-schedule | Bảng tính khấu hao | | /fixed-assets/depreciation-schedule | fa | depreciation-schedule | Có | done | VALID |
-| Tài sản cố định | fa-transfer | Điều chuyển / Tạm dừng | | /fixed-assets/transfer-suspension | fa | transfer-suspension | Có | partial | VALID |
+| Tài sản cố định | fa-transfer | Điều chuyển / Tạm dừng | | /fixed-assets/transfer-suspension | fa | transfer-suspension | Có | done | VALID |
 | Tài sản cố định | fa-disposal | Thanh lý, nhượng bán | | /fixed-assets/disposal | fa | disposal | Có | partial | VALID |
 | Tài sản cố định | fa-reconcile | Đối chiếu tài sản với sổ cái | | /fixed-assets/reconciliation | fa | reconciliation | Có | done | VALID |
 | Tài sản cố định | fa-increase..fa-report | *(8 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Công cụ dụng cụ | tool-list | Danh mục & hồ sơ CCDC | | /tools/master | ccdc | master | Có | done | VALID |
-| Công cụ dụng cụ | tool-opening | Nhập số dư đầu kỳ | | /tools/opening-balances | ccdc | opening-balances | Có | partial | VALID |
+| Công cụ dụng cụ | tool-opening | Nhập số dư đầu kỳ | | /tools/opening-balances | ccdc | opening-balances | Có | done | VALID |
 | Công cụ dụng cụ | tool-allocate | Tính & ghi sổ phân bổ | | /tools/allocation-posting | ccdc | allocation-posting | Có | done | VALID |
 | Công cụ dụng cụ | tool-alloc-table | Bảng phân bổ CCDC | | /tools/allocation-schedule | ccdc | allocation-schedule | Có | done | VALID |
-| Công cụ dụng cụ | tool-transfer | Điều chuyển / Tạm dừng | | /tools/transfer-suspension | ccdc | transfer-suspension | Có | partial | VALID |
-| Công cụ dụng cụ | tool-broken | Báo hỏng, mất | | /tools/broken-lost | ccdc | broken-lost | Có | partial | VALID |
+| Công cụ dụng cụ | tool-transfer | Điều chuyển / Tạm dừng | | /tools/transfer-suspension | ccdc | transfer-suspension | Có | done | VALID |
+| Công cụ dụng cụ | tool-broken | Báo hỏng, mất | | /tools/broken-lost | ccdc | broken-lost | Có | done | VALID |
 | Công cụ dụng cụ | tool-disposal | Thanh lý công cụ | | /tools/disposal | ccdc | disposal | Có | partial | VALID |
 | Công cụ dụng cụ | tool-reconcile | Đối chiếu CCDC với sổ cái | | /tools/reconciliation | ccdc | reconciliation | Có | done | VALID |
 | Công cụ dụng cụ | tool-increase..tool-count | *(5 chức năng chưa triển khai)* | | | | | Không | todo | TODO |

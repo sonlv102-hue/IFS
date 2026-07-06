@@ -277,6 +277,24 @@
 
 ---
 
+### NAV-T06 — Modal Thanh lý TSCĐ/CCDC thiếu ô nhập giá bán/chi phí thanh lý
+
+| Thuộc tính | Giá trị |
+|---|---|
+| **Mã** | NAV-T06 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | `openMovementModal()` (`public/app.js`) — khi `mv-type = DISPOSAL`, form chỉ có Ngày/Bộ phận đích/Lý do, không có ô nhập giá bán và chi phí thanh lý. Backend (`FixedAssetService.dispose()`, `ToolService.writeOff()`) đã đọc `mv.disposal_proceeds`/`mv.disposal_cost` từ payload và cột tương ứng đã có sẵn trong `fa_movements`/`tool_movements` (xác nhận qua khảo sát schema 2026-07-06) — chỉ thiếu UI. Phát hiện khi triển khai API lịch sử điều chuyển/thanh lý (`docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md`) |
+| **Phụ thuộc** | Không |
+| **Migration** | Không (cột đã tồn tại) |
+| **API** | Không đổi — `POST /api/v1/fa/assets/:id/movements` và `/api/v1/tools/:id/movements` đã nhận 2 field này |
+| **UI** | Thêm 2 input số (giá bán, chi phí thanh lý) trong `openMovementModal()`, chỉ hiện khi `mv-type = DISPOSAL` |
+| **Test** | Thanh lý 1 tài sản có nhập giá bán/chi phí → `SELECT disposal_proceeds, disposal_cost FROM fa_movements WHERE id=X` có giá trị đúng (hiện luôn `NULL`) |
+| **Độ phức tạp** | S |
+| **Bằng chứng** | `grep -n "disposal_proceeds\|disposal_cost" public/app.js` → không có kết quả trong `openMovementModal()`; `src/services/fixedAssetService.js:484-485` đọc `mv.disposal_proceeds`/`mv.disposal_cost` |
+
+---
+
 ## 🟡 P2 — Cần trước PRODUCTION READY
 
 ### PAY-PAYMENT-T01 — Thanh toán lương (Nợ 334 / Có 111/112)
@@ -403,4 +421,4 @@
 
 ---
 
-*Cập nhật: 2026-07-05 | Antigravity Agent*
+*Cập nhật: 2026-07-05 | Antigravity Agent.*

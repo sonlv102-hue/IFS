@@ -1,6 +1,6 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 13 — sửa NAV-T04, 4 view loader sai scope)
+Ngày cập nhật: 2026-07-06 (Checkpoint 14 — API lịch sử điều chuyển/nhập đầu kỳ TSCĐ & CCDC)
 Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 17 · Migration cao nhất: 012**
 
 **Tài liệu chính:**
@@ -223,3 +223,28 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Test:** `testNavT04ViewLoaders.js` (31/31 PASS, phủ đủ 12 yêu cầu kiểm thử của ticket) + `npm test`
   toàn bộ (16 bộ) PASS, exit code 0. Playwright thật: 10/10 checks (bao gồm F5, Back, Forward) PASS,
   0 console error — kể cả khi cố tình test race condition NAV-T05 để xác nhận nó không liên quan.
+
+## 14. Triển khai API lịch sử điều chuyển/nhập đầu kỳ TSCĐ & CCDC — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [decisions/2026-07-06_fa-ccdc-movement-history-api.md](file:///f:/MiniERP/docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md)
+  (nay đã duyệt + triển khai),
+  [acceptance/FA-CCDC-MOVEMENT-HISTORY-API.md](file:///f:/MiniERP/docs/project-audit/acceptance/FA-CCDC-MOVEMENT-HISTORY-API.md)
+- **Bối cảnh:** người phụ trách dự án cấp quyền sửa/bổ sung database có điều kiện (migration bắt buộc,
+  bảo vệ dữ liệu hiện hữu, không phá hủy ngoài phê duyệt riêng) cho đúng 1 ticket: đề xuất API lịch sử
+  đã lập trước đó. Đã khảo sát lại schema thật trên `MinERP_DEV` trước khi code — xác nhận **không cần
+  migration** (bảng `fa_movements`/`tool_movements`/`audit_logs` đã đủ cột từ trước).
+- **Đã thêm 4 API đọc** (permission `assets.view`, không ghi dữ liệu):
+  `GET /api/v1/fa/assets/:id/movements`, `GET /api/v1/fa/assets/import-history`,
+  `GET /api/v1/tools/:id/movements`, `GET /api/v1/tools/import-history`.
+- **Frontend:** màn "Nhập số dư đầu kỳ" hiện bảng lịch sử import; modal nghiệp vụ (Điều chuyển/Tạm
+  dừng, Thanh lý, Báo hỏng-mất) hiện lịch sử lọc đúng theo loại nghiệp vụ của màn hình đang mở.
+- **Feature status nâng lên `done`:** `fa-opening`, `fa-transfer`, `tool-opening`, `tool-transfer`,
+  `tool-broken` (5/8 màn hình từng `partial`).
+- **Phát hiện phụ, ghi ticket `NAV-T06` (không sửa — ngoài phạm vi):** modal Thanh lý (`fa-disposal`/
+  `tool-disposal`) thiếu ô nhập giá bán/chi phí thanh lý dù cột `disposal_proceeds`/`disposal_cost`
+  đã có sẵn và được backend đọc — 2 màn này giữ `partial`.
+- **Test:** `testMovementHistoryApi.js` (32/32 PASS, đối chiếu đúng số dòng thật: 6 `fa_movements`,
+  2 `tool_movements`) + `npm test` toàn bộ 17 bộ PASS, exit code 0. Playwright thật: 9/9 checks PASS,
+  0 console error (lịch sử hiển thị đúng trong cả màn nhập đầu kỳ lẫn modal nghiệp vụ); hồi quy
+  FA/CCDC (26/26) và NAV-T04 (10/10) vẫn PASS.
