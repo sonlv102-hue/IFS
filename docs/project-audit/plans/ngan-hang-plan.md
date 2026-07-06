@@ -2,6 +2,7 @@
 
 Ngày lập: 2026-07-05
 Nguồn dữ liệu:
+
 - [CHECKPOINT.md](file:///f:/MiniERP/docs/project-audit/CHECKPOINT.md)
 - [modules/ngan-hang.md](file:///f:/MiniERP/docs/project-audit/modules/ngan-hang.md)
 - [03-accounting-core-audit.md](file:///f:/MiniERP/docs/project-audit/03-accounting-core-audit.md)
@@ -12,7 +13,7 @@ Nguồn dữ liệu:
 ## Tổng quan hiện trạng
 
 | Trạng thái | Số lượng | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | DONE (Feature Matrix) | 5 | BC1, BN1, bank-accounts, bank-unc, bank-balance-report |
 | PARTIAL (Module Audit) | 4 | BK-003, BK-004, BK-005, BK-007 — thiếu migration thực tế & test |
 | TODO (Feature Matrix) | 9 | Giấy nộp tiền, chuyển tiền nội bộ, vay, phí NH, lãi, sao kê, đối chiếu, giao dịch chưa khớp, hạn mức tín dụng |
@@ -58,7 +59,7 @@ graph TD
 > File tạo: `scripts/run_migration.js`, `src/config/testBankMigration.js`, `src/config/testBankMigrationAcceptance.js`
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T01 |
 | **Ưu tiên** | **P0** |
 | **Phạm vi** | Chạy migration tạo bảng `dm_bank_accounts`, `bank_payment_orders`, `bank_payment_order_refs` trên DB `MinERP_DEV`. Xác nhận schema khớp với file migration. |
@@ -78,7 +79,7 @@ graph TD
 ### BK-T02: Commit toàn bộ file phân hệ Ngân hàng vào Git
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T02 |
 | **Ưu tiên** | **P0** |
 | **Phạm vi** | Thêm toàn bộ file controller, service, migration của phân hệ Ngân hàng vào quản lý Git. Tạo commit có message rõ ràng. |
@@ -98,7 +99,7 @@ graph TD
 ### BK-T03: Viết test tích hợp cho BANK-MASTER (Danh mục TK ngân hàng)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T03 |
 | **Ưu tiên** | **P0** |
 | **Phạm vi** | Viết test suite cho API `/api/v1/bank-accounts`: CRUD danh mục, validate tài khoản đối ứng nhóm `112x` chi tiết & đang hoạt động, kiểm tra quyền `bank.view` / `bank.manage`. |
@@ -118,7 +119,7 @@ graph TD
 ### BK-T04: Viết test tích hợp cho BANK-UNC (Ủy nhiệm chi)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T04 |
 | **Ưu tiên** | **P0** |
 | **Phạm vi** | Viết test suite cho API `/api/v1/unc`: Tạo/sửa/xóa UNC, vòng đời trạng thái 7 bước (`draft` → `pending` → `approved` → `sent` → `paid` → `posted`), kiểm tra hạch toán sự kiện `UNC_PAID`, chống thanh toán trùng hóa đơn nguồn, kiểm tra quyền. |
@@ -138,7 +139,7 @@ graph TD
 ### BK-T05: Hoàn thiện chức năng Số dư tài khoản ngân hàng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T05 |
 | **Ưu tiên** | **P1** |
 | **Phạm vi** | Xác nhận logic đọc số dư từ sổ cái `ct00` theo tài khoản `112x` hoạt động đúng sau khi migration chạy thực tế. Viết test kiểm tra tính chính xác số dư. |
@@ -158,7 +159,7 @@ graph TD
 ### BK-T06: Hoàn thiện và test chức năng In mẫu Ủy nhiệm chi
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T06 |
 | **Ưu tiên** | **P1** |
 | **Phạm vi** | Xác nhận API `/api/v1/unc/:id/print` trả dữ liệu đúng sau migration thực tế. Viết test cho endpoint in. Kiểm tra popup HTML in mẫu UNC hiển thị đúng nội dung. |
@@ -182,7 +183,7 @@ graph TD
 ### BK-T07: Giấy nộp tiền (bank-deposit-slip)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T07 |
 | **Ưu tiên** | **P1** |
 | **Phạm vi** | Xây mới chức năng Giấy nộp tiền vào ngân hàng — cho phép lập, phê duyệt, ghi sổ phiếu nộp tiền mặt vào TK ngân hàng. |
@@ -202,7 +203,7 @@ graph TD
 ### BK-T08: Chuyển tiền nội bộ (bank-internal-transfer)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T08 |
 | **Ưu tiên** | **P1** |
 | **Phạm vi** | Xây mới chức năng chuyển tiền giữa các TK ngân hàng nội bộ trong cùng doanh nghiệp. |
@@ -222,7 +223,7 @@ graph TD
 ### BK-T09: Phí ngân hàng (bank-fee)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T09 |
 | **Ưu tiên** | **P2** |
 | **Phạm vi** | Xây mới chức năng ghi nhận phí dịch vụ ngân hàng (phí chuyển tiền, phí duy trì TK, phí SMS...). |
@@ -242,7 +243,7 @@ graph TD
 ### BK-T10: Lãi tiền gửi / Lãi tiền vay (bank-interest)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T10 |
 | **Ưu tiên** | **P2** |
 | **Phạm vi** | Xây mới chức năng ghi nhận lãi tiền gửi ngân hàng và lãi tiền vay ngân hàng. |
@@ -262,7 +263,7 @@ graph TD
 ### BK-T11: Vay và trả nợ vay (bank-loan)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T11 |
 | **Ưu tiên** | **P2** |
 | **Phạm vi** | Xây mới chức năng quản lý khoản vay ngân hàng: lập hồ sơ vay, ghi nhận giải ngân, theo dõi trả nợ gốc + lãi. |
@@ -286,7 +287,7 @@ graph TD
 ### BK-T12: Nhập sao kê ngân hàng (bank-statement-import)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T12 |
 | **Ưu tiên** | **P2** |
 | **Phạm vi** | Xây mới chức năng nhập sao kê từ file Excel/CSV do ngân hàng cung cấp. Parse và lưu các dòng giao dịch vào DB. |
@@ -306,7 +307,7 @@ graph TD
 ### BK-T13: Đối chiếu sao kê (bank-reconcile)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T13 |
 | **Ưu tiên** | **P2** |
 | **Phạm vi** | Xây mới chức năng đối chiếu (matching) giữa dòng sao kê ngân hàng và bút toán trên sổ cái `ct00`. Hỗ trợ matching tự động theo số tiền + ngày và matching thủ công. |
@@ -326,7 +327,7 @@ graph TD
 ### BK-T14: Giao dịch chưa khớp (bank-unmatched)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T14 |
 | **Ưu tiên** | **P3** |
 | **Phạm vi** | Xây mới màn hình tra cứu và xử lý các dòng giao dịch sao kê chưa khớp với sổ cái. Cho phép tạo nhanh chứng từ từ dòng chưa khớp hoặc đánh dấu bỏ qua. |
@@ -350,7 +351,7 @@ graph TD
 ### BK-T15: Sổ tiền gửi ngân hàng (bank-ledger)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T15 |
 | **Ưu tiên** | **P2** |
 | **Phạm vi** | Xây mới báo cáo Sổ tiền gửi ngân hàng — liệt kê chi tiết phát sinh Nợ/Có trên từng TK `112x` theo khoảng thời gian, hiển thị số dư đầu kỳ, phát sinh trong kỳ, số dư cuối kỳ. |
@@ -370,7 +371,7 @@ graph TD
 ### BK-T16: Theo dõi hạn mức tín dụng (bank-credit-limit)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã ticket** | BK-T16 |
 | **Ưu tiên** | **P3** |
 | **Phạm vi** | Xây mới báo cáo theo dõi hạn mức tín dụng (thấu chi) trên từng TK ngân hàng — hiển thị hạn mức đã cấp, số dư hiện tại, phần hạn mức còn khả dụng, cảnh báo khi gần hết hạn mức. |
@@ -390,7 +391,7 @@ graph TD
 ## Tổng hợp Backlog
 
 | Mã | Tên | Ưu tiên | Phase | Phụ thuộc | Ước lượng |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | ✅ BK-T01 | Chạy migration DB | P0 | 1 | — | S | **DONE** |
 | BK-T02 | Git commit phân hệ | P0 | 1 | — | S |
 | BK-T03 | Test BANK-MASTER | P0 | 1 | BK-T01 | M |

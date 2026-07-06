@@ -21,7 +21,7 @@
 | ___ | ___ | ___ | ___ | ___ |
 
 | Mức độ | Số lượng |
-|---|---|
+| --- | --- |
 | P0 — Chặn go-live | ___ |
 | P1 — Nghiêm trọng | ___ |
 | P2 — Trung bình | ___ |
@@ -68,7 +68,7 @@
 ### UAT-ISSUE-001 — Khóa kỳ vô hiệu: cho phép tạo/sửa chứng từ trong kỳ đã khóa
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-001 |
 | **Liên kết kịch bản** | UAT-10-07 |
 | **Mức độ** | **P0 — Chặn go-live** |
@@ -94,7 +94,7 @@
 ### UAT-ISSUE-002 — Admin bypass khóa kỳ kế toán
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-002 |
 | **Liên kết kịch bản** | UAT-10-07 |
 | **Mức độ** | **P0 — Chặn go-live** |
@@ -120,7 +120,7 @@
 ### UAT-ISSUE-003 — VoucherService không validate TK tổng hợp / TK không tồn tại
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-003 |
 | **Liên kết kịch bản** | UAT-04-02, UAT-04-03, UAT-01-01, UAT-02-01 |
 | **Mức độ** | **P0 — Chặn go-live** |
@@ -147,7 +147,7 @@
 ### UAT-ISSUE-004 — Thiếu UNIQUE constraint trên acc_events — risk hạch toán trùng
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-004 |
 | **Liên kết kịch bản** | UAT-09-04 |
 | **Mức độ** | **P1 — Nghiêm trọng** |
@@ -173,7 +173,7 @@
 ### UAT-ISSUE-005 — Thanh toán lương chưa triển khai (PAY-01)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-005 |
 | **Liên kết kịch bản** | UAT-09-05 |
 | **Mức độ** | **P1 — Nghiêm trọng** |
@@ -195,7 +195,7 @@
 ### UAT-ISSUE-006 — Sổ chi tiết công nợ phải thu (AR) thiếu lọc theo đối tác (RPT-20)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-006 |
 | **Liên kết kịch bản** | UAT-05-01 |
 | **Mức độ** | **P1 — Nghiêm trọng** |
@@ -215,7 +215,7 @@
 ### UAT-ISSUE-007 — Sổ chi tiết công nợ phải trả (AP) thiếu lọc theo đối tác (RPT-22)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-007 |
 | **Liên kết kịch bản** | UAT-05-02 |
 | **Mức độ** | **P1 — Nghiêm trọng** |
@@ -234,7 +234,7 @@
 ### UAT-ISSUE-008 — Hoàn tác hạch toán bằng DELETE trực tiếp ct00 (ACC-P1-02)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-008 |
 | **Liên kết kịch bản** | UAT-09-04 (unpost), UAT-06-02 (unpost KH) |
 | **Mức độ** | **P1 — Nghiêm trọng** |
@@ -262,14 +262,14 @@
 ### UAT-ISSUE-009 — [Tiêu đề]
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã issue** | UAT-ISSUE-009 |
 | **Liên kết kịch bản** | ___________ |
 | **Mức độ** | ___________ |
 | **Phân loại** | ___________ |
 | **Mô tả** | ___________ |
 | **Dữ liệu đầu vào** | ___________ |
-| **Bước tái hiện** | 1. ___ 2. ___ 3. ___ |
+| **Bước tái hiện** | 1. ___2.___ 3. ___ |
 | **Kết quả mong đợi** | ___________ |
 | **Kết quả thực tế** | ___________ |
 | **Bút toán sai (nếu có)** | ___________ |
@@ -287,7 +287,7 @@
 ## Phân loại theo mức độ
 
 | Mức độ | Định nghĩa | Hành động |
-|---|---|---|
+| --- | --- | --- |
 | **P0** | Sai dữ liệu / Mất dữ liệu / Sai hạch toán / Phân quyền không an toàn | Chặn go-live — phải sửa trước |
 | **P1** | Ghi trùng bút toán / Công nợ-tồn kho-tiền không khớp sổ cái / Chức năng cốt lõi không dùng được | Phải sửa trước PILOT READY |
 | **P2** | Báo cáo tài chính thiếu/sai | Phải sửa trước PRODUCTION READY |
@@ -320,4 +320,3 @@
 ---
 
 *Tài liệu lưu tại: `docs/uat/UAT-ISSUES.md`*
-

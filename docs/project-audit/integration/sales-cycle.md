@@ -43,7 +43,7 @@ flowchart LR
 ### 1. Đơn bán hàng (Sales Order)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | Không có mục Sales Order. Không có `so-*` ID nào |
 | Controller / Service | Không tồn tại |
@@ -55,7 +55,7 @@ flowchart LR
 ### 2. Xuất kho (Goods Issue)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | `inv-issue-post` ("Chứng từ xuất kho cần hạch toán") — placeholder, hiện "Chức năng chưa triển khai" |
 | Controller / Service | Không tồn tại |
@@ -68,7 +68,7 @@ flowchart LR
 ### 3. Hóa đơn bán (Sales Invoice)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | `ar-invoice` ("Hóa đơn bán hàng cần hạch toán") — placeholder |
 | Controller / Service | Không tồn tại |
@@ -82,7 +82,7 @@ flowchart LR
 ### 4. Giá vốn (COGS — TK 632)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** (chỉ closing, ~15%) |
 | Menu | 6 mục COGS (`cogs-sale`, `cogs-by-order`, `cogs-by-product`, `cogs-adjust`, `cogs-transfer`, `cogs-report`) — tất cả TODO |
 | Closing engine | ✅ `closingEntryService.js` dòng 21: `EXPENSE_PREFIXES = ['632', '635', '641', '642', '811', '821']` — kết chuyển 632 → 4212 |
@@ -92,7 +92,7 @@ flowchart LR
 **Bút toán thực tế:**
 
 | Loại | Nợ | Có | Engine |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Kết chuyển cuối kỳ | 4212 | 632 | closingEntryService (KC1) |
 | Ghi nhận GVHB | — | — | ❌ Không tồn tại |
 
@@ -101,7 +101,7 @@ flowchart LR
 ### 5. Công nợ phải thu (AR — TK 131)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** (~10%) |
 | Menu | 17 mục AR đầy đủ — **16/17 là TODO**, chỉ `ar-customers` (→ partners) DONE |
 | Controller / Service | ❌ Không có `arController.js`, `arService.js` |
@@ -112,6 +112,7 @@ flowchart LR
 | Đối chiếu | ❌ Không có |
 
 **Vấn đề:**
+
 - 🔴 Không có sổ phụ AR (subledger)
 - 🔴 Không có AR aging, matching, reconciliation
 - 🔴 16/17 chức năng AR = placeholder
@@ -121,7 +122,7 @@ flowchart LR
 ### 6. Báo Có (BC1)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **DONE** |
 | Menu | `bank-credit` → tab `bank`, voucherType `BC1` |
 | FEATURE_REGISTRY | `'bank': 'done'` |
@@ -137,6 +138,7 @@ flowchart LR
 | TK header (112x — ngân hàng) | TK detail (131/511/...) | User chọn TK đối ứng |
 
 **Ví dụ thu tiền khách hàng:**
+
 - Nợ 112x (ngân hàng) — Có 131 (công nợ KH)
 
 ---
@@ -170,7 +172,7 @@ ct00 là sổ cái tập trung. TK 131/511/632 hiển thị nếu có dữ liệ
 **Đã triển khai:**
 
 | Báo cáo | Ghi chú |
-|---|---|
+| --- | --- |
 | Trial Balance | ✅ Hiển thị TK 131/511/632 |
 | Account Ledger | ✅ Generic cho TK 131 |
 | B01 Balance Sheet | ✅ TK 131 → Phải thu |
@@ -180,7 +182,7 @@ ct00 là sổ cái tập trung. TK 131/511/632 hiển thị nếu có dữ liệ
 **Thiếu:**
 
 | Menu ID | Tên |
-|---|---|
+| --- | --- |
 | `ar-detail-ledger` | Sổ chi tiết công nợ KH |
 | `ar-summary` | Báo cáo tổng hợp công nợ PT |
 | `ar-aging` | Tuổi nợ phải thu |
@@ -194,7 +196,7 @@ ct00 là sổ cái tập trung. TK 131/511/632 hiển thị nếu có dữ liệ
 ## Bảng tổng hợp
 
 | # | Bước | Trạng thái | Backend | Frontend | Bút toán |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Đơn bán hàng | ❌ TODO | — | — | — |
 | 2 | Xuất kho | ❌ TODO | — | Placeholder | Nợ 632/Có 155 (chưa impl) |
 | 3 | Hóa đơn bán | ❌ TODO | — | Placeholder | Nợ 131/Có 511,3331 (chưa impl) |
@@ -210,7 +212,7 @@ ct00 là sổ cái tập trung. TK 131/511/632 hiển thị nếu có dữ liệ
 ## Vấn đề nghiêm trọng
 
 | Mã | Mức | Mô tả |
-|---|---|---|
+| --- | --- | --- |
 | SAL-01 | 🔴 P0 | **Bước 1–3 hoàn toàn chưa triển khai** — không thể chạy chu trình bán hàng end-to-end |
 | SAL-02 | 🔴 P1 | **AR module 16/17 chức năng = placeholder** — không có sổ phụ, tuổi nợ, đối chiếu |
 | SAL-03 | 🔴 P1 | **Không có COGS engine** — giá vốn phải nhập thủ công qua PK1 |

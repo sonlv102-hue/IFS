@@ -60,6 +60,7 @@ flowchart TD
 ```
 
 ## 2. Mô tả các bước luồng dữ liệu
+
 1. **Bước 1 (Kiểm tra hợp lệ):**
    Khi người dùng nhấn lưu chứng từ trên màn hình nhập liệu, hệ thống tự động gọi Stored Procedure kiểm tra điều kiện nghiệp vụ được cấu hình trong bảng `dmct` (cột `check_valid_store`, ví dụ: `CACTPC1-CheckData`). Thủ tục này kiểm tra xem:
    - Các tài khoản kế toán có hợp lệ không (`dmtk`).

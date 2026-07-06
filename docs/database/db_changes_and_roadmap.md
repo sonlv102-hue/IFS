@@ -7,10 +7,12 @@ Tài liệu này đề xuất các điều chỉnh cấu trúc cơ sở dữ li�
 ## 6.1. Thiết lập Môi trường Phát triển (Development Environment)
 
 Để tuân thủ nguyên tắc an toàn dữ liệu, toàn bộ quá trình phát triển sẽ được thực hiện trên cơ sở dữ liệu sao chép:
+
 - **Cơ sở dữ liệu gốc:** `MiniERP` (chỉ dùng để đối chiếu cấu trúc và kiểm chứng số liệu cũ).
 - **Cơ sở dữ liệu phát triển:** `MiniERP_DEV` (sao chép nguyên trạng schema và dữ liệu từ database gốc).
 
-### Quy trình khởi tạo môi trường DEV:
+### Quy trình khởi tạo môi trường DEV
+
 1. Thực hiện sao lưu (Backup) database `MiniERP` thành tệp tin `.bak`.
 2. Khôi phục (Restore) tệp `.bak` thành cơ sở dữ liệu mới mang tên `MiniERP_DEV`.
 3. Kiểm tra đối chiếu số lượng bảng (754 bảng) và tổng số bản ghi trong các bảng giao dịch chính để đảm bảo đồng bộ 100%.
@@ -58,7 +60,8 @@ gantt
     Bảng Cân đối tài khoản phát sinh     : p12, after p11, 4d
 ```
 
-### Ước lượng chi tiết thời gian (Timeline & Effort):
+### Ước lượng chi tiết thời gian (Timeline & Effort)
+
 1. **Giai đoạn 1: Thiết lập & Nền tảng (11 ngày làm việc)**
    - Setup môi trường DEV, Git branch rules, CI/CD pipeline thô: 3 ngày.
    - Core Backend (Auth, JWT, Middlewares phân quyền) & Core Frontend (Layout, SideBar, Dynamic Menu): 5 ngày.

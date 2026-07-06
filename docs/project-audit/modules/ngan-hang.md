@@ -12,7 +12,7 @@ Kiểm tra chuỗi: **Menu → Route → UI → API → Controller → Service �
 ### 1.1. Bảng kiểm kê chức năng phân hệ
 
 | Mã | Chức năng | UI | API | DB | Quyền | Hạch toán | Test | Trạng thái | Thiếu |
-|---|---|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **BK-003** | Danh mục tài khoản ngân hàng (BANK-MASTER) | app.js: loadBankAccountsView() | `/api/v1/bank-accounts` | `dm_bank_accounts` | `bank.view`, `bank.manage` | Không | Không | **PARTIAL** | Chạy migration thực tế, viết test |
 | **BK-004** | Ủy nhiệm chi (BANK-UNC) | app.js: loadUncView() | `/api/v1/unc` | `bank_payment_orders`, `bank_payment_order_refs` | `bank.view`, `bank.create`, `bank.manage` | Ghi sổ qua Posting Engine (`UNC_PAID`) | Không | **PARTIAL** | Chạy migration thực tế, viết test |
 | **BK-005** | Số dư tài khoản ngân hàng | app.js: hiển thị trong bank-accounts | `/api/v1/bank-accounts` | Đọc số dư sổ cái `ct00` | `bank.view` | Không | Không | **PARTIAL** | Chạy migration thực tế, viết test |
@@ -23,6 +23,7 @@ Kiểm tra chuỗi: **Menu → Route → UI → API → Controller → Service �
 ## 2. Phân tích chi tiết chuỗi liên kết
 
 ### 2.1. Danh mục tài khoản ngân hàng (BANK-MASTER)
+
 - **Menu:** Đã khai báo tại `MENU_CONFIG` trong [public/app.js](file:///f:/MiniERP/public/app.js#L212).
 - **Route Frontend:** Trỏ về tabTarget `bank-accounts`.
 - **UI:** Đã định nghĩa hàm `loadBankAccountsView()` hiển thị danh sách tài khoản, số dư sổ cái, hạn mức tín dụng và form thêm/sửa.
@@ -35,6 +36,7 @@ Kiểm tra chuỗi: **Menu → Route → UI → API → Controller → Service �
 - **Test:** Chưa có file test.
 
 ### 2.2. Ủy nhiệm chi (BANK-UNC)
+
 - **Menu:** Đã khai báo tại `MENU_CONFIG` trong [public/app.js](file:///f:/MiniERP/public/app.js#L213).
 - **Route Frontend:** Trỏ về tabTarget `bank-unc`.
 - **UI:** Đã triển khai hàm `loadUncView()` hiển thị danh sách UNC, form lập và sửa, hiển thị trạng thái phê duyệt trực quan.

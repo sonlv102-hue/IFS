@@ -61,7 +61,7 @@ Xương sống của mọi phân hệ sau. Thiết kế phải được duyệt 
 ## 7. Điểm quyết định còn mở
 
 | # | Quyết định | Chờ đầu vào từ |
-|---|-----------|----------------|
+| --- | ----------- | ---------------- |
 | 1 | Thứ tự ưu tiên B2/B3 (kho trước hay tiến độ trước) | Xếp hạng "điểm đau" trong khảo sát |
 | 2 | Phạm vi lương sản phẩm | Câu hỏi mục 8 bộ khảo sát |
 | 3 | Import dữ liệu Excel lịch sử | Kiểm kê nguồn dữ liệu |

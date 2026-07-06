@@ -5,6 +5,7 @@ Dưới đây là báo cáo đánh giá chất lượng thiết kế của cơ s
 ---
 
 ## I. Điểm được (Ưu điểm thiết kế)
+
 1. **Tính nhất quán của mã định danh chứng từ:**
    Hệ thống sử dụng trường `stt_rec` (Mã giao dịch dài 11 ký tự) thống nhất ở tất cả các phân hệ chứng từ (`phXX`, `ctXX`), bảng sổ cái (`ct00`), bảng lịch sử (`ct00history`) và sổ theo dõi hóa đơn (`cthhd`). Điều này giúp việc truy vết giao dịch cực kỳ nhanh chóng và chính xác.
 2. **Cơ chế sao lưu lịch sử xóa/hủy chứng từ tự động:**

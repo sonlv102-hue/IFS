@@ -9,7 +9,7 @@
 ### Nền tảng hệ thống
 
 | Thành phần | File | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | Auth + JWT | `src/controllers/authController.js` | ✅ |
 | RBAC (roles, permissions, user_roles) | `setupDb.js` + migrations | ✅ |
 | **Admin full quyền** — bypass tất cả permission check | `src/middlewares/authMiddleware.js` | ✅ |
@@ -24,7 +24,7 @@
 ### Module chứng từ kế toán
 
 | Module | Loại chứng từ | File | Trạng thái |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Phiếu kế toán | PK1 (`ph11`/`ct11`) | `voucherController.js`, `voucherService.js` | ✅ |
 | Thu tiền mặt | PT1 (`ph41`/`ct41`) | `voucherController.js`, `voucherService.js` | ✅ |
 | Chi tiền mặt | PC1 (`ph46`/`ct46`) | `voucherController.js`, `voucherService.js` | ✅ |
@@ -36,7 +36,7 @@
 ### Module báo cáo
 
 | Báo cáo | API | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | Bảng cân đối phát sinh | `GET /api/v1/reports/trial-balance` | ✅ |
 | Sổ chi tiết tài khoản | `GET /api/v1/reports/account-ledger` | ✅ |
 | Sổ nhật ký chung | `GET /api/v1/reports/general-journal` | ✅ |
@@ -54,7 +54,7 @@
 ### Quản trị người dùng
 
 | Tính năng | API | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | Danh sách người dùng | `GET /api/v1/users` | ✅ |
 | Danh sách vai trò + quyền | `GET /api/v1/roles` | ✅ |
 | Danh sách tất cả quyền | `GET /api/v1/permissions` | ✅ |
@@ -67,7 +67,7 @@
 ### Tài sản cố định & Công cụ dụng cụ (ch.18–19 IFRS)
 
 | Module | API prefix | Service | Trạng thái |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | TSCĐ — danh mục, nhập đầu kỳ, khấu hao đường thẳng/ngày | `GET/POST /api/v1/fa/*` | `fixedAssetService.js` | ✅ |
 | TSCĐ — điều chuyển, tạm dừng, thanh lý, đối chiếu TK214 | `POST /api/v1/fa/assets/:id/movements` | `fixedAssetService.js` | ✅ |
 | CCDC — danh mục, nhập đầu kỳ, phân bổ 1 lần/nhiều kỳ | `GET/POST /api/v1/tools/*` | `toolService.js` | ✅ |
@@ -78,7 +78,7 @@
 ### Tiền lương & BHXH (ch.20–21 IFRS)
 
 | Module | API prefix | Service | Trạng thái |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | HR — hồ sơ nhân viên, nhập chấm công | `GET/POST /api/v1/hr/*` | `payrollService.js` | ✅ |
 | Tiền lương — bảng lương, duyệt, ghi sổ TK334 | `GET/POST /api/v1/payroll/*` | `payrollService.js` | ✅ |
 | BHXH & Công đoàn — mức đóng, tính BH, đối chiếu | `GET/POST /api/v1/insurance/*` | `insuranceService.js` | ✅ |
@@ -88,7 +88,7 @@
 ### Loại tiền & Tỷ giá
 
 | Tính năng | API | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | Danh mục loại tiền (currencies) | `GET/POST/PUT/DELETE /api/v1/currencies` | ✅ |
 | Lịch sử tỷ giá (exchange_rates) | `GET/POST/PUT/DELETE /api/v1/exchange-rates` | ✅ |
 | Tỷ giá hiện tại (tra cứu nhanh) | `GET /api/v1/exchange-rates/current` | ✅ |
@@ -99,7 +99,7 @@
 ### Khóa sổ kỳ kế toán
 
 | Tính năng | API | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | Danh sách kỳ kế toán | `GET /api/v1/periods` | ✅ |
 | Khóa kỳ | `POST /api/v1/periods/:id/lock` | ✅ |
 | Mở lại kỳ (audit trail) | `POST /api/v1/periods/:id/unlock` | ✅ |
@@ -111,11 +111,11 @@
 ### In chứng từ TT99
 
 | Tính năng | API | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | In Phiếu thu (Mẫu 01-TT) | `GET /api/v1/print/PT1/:id` | ✅ |
 | In Phiếu chi (Mẫu 02-TT) | `GET /api/v1/print/PC1/:id` | ✅ |
 | In Phiếu kế toán (Mẫu 03-TT) | `GET /api/v1/print/PK1/:id` | ✅ |
-| In Biên lai thu/nộp (BC1, BN1) | `GET /api/v1/print/BC1|BN1/:id` | ✅ |
+| In Biên lai thu/nộp (BC1, BN1) | `GET /api/v1/print/BC1 | BN1/:id` | ✅ |
 | Nút In trên danh sách + modal | `app.js` | ✅ |
 
 > Render HTML server-side với CSS print A4. Hỗ trợ số tiền bằng chữ tiếng Việt. Popup xác thực qua header Bearer (`openAuthPopup`), không còn token qua query param.
@@ -123,7 +123,7 @@
 ### Ngân hàng — Danh mục TK & Ủy nhiệm chi (BANK-MASTER, BANK-UNC)
 
 | Tính năng | API | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | Danh mục tài khoản ngân hàng (số dư sổ cái, hạn mức) | `GET/POST/PUT /api/v1/bank-accounts`, `PUT .../status` | ✅ |
 | Ủy nhiệm chi — vòng đời draft→pending→approved→sent→paid→posted | `GET/POST/PUT/DELETE /api/v1/unc`, `.../submit`, `.../approve`, `.../send`, `.../paid`, `.../cancel` | ✅ |
 | Ghi sổ / hủy ghi sổ UNC qua Posting Engine (`UNC_PAID`, ma_ct `UN1`) | `POST /api/v1/unc/:id/post`, `.../unpost` | ✅ |
@@ -136,7 +136,7 @@
 ### UI Dark Theme — Chuẩn hóa toàn hệ thống
 
 | Hạng mục | Trạng thái |
-|---|---|
+| --- | --- |
 | Design tokens mở rộng (15 token mới: `--bg-control`, `--border-focus`, `--select-*`...) | ✅ |
 | Global Form Controls: `color-scheme: dark`, select native arrow sáng, date picker icon trắng | ✅ |
 | 7 trạng thái form: default / focus / hover / disabled / readonly / error / success | ✅ |
@@ -147,7 +147,7 @@
 ### Schema migrations (MiniERP_DEV)
 
 | File | Nội dung | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | `001_tt99_reporting_up.sql` | Tạo `report_frameworks`, `report_lines`, `report_cashflow_rules` | ✅ |
 | `002_seed_tt99_templates.js` | Seed mẫu TT99: B01 (85 chỉ tiêu), B02 (21), B03 (28) | ✅ |
 | `003_add_admin_manage.js` | Permission `admin.manage`, API quản trị user | ✅ |
@@ -165,7 +165,7 @@
 ### Permission system
 
 | Permission | Module | Được gán cho |
-|---|---|---|
+| --- | --- | --- |
 | `dashboard.view` | dashboard | admin, chief_accountant, accountant, treasurer |
 | `accounts.view/update` | accounts | admin, chief_accountant, accountant |
 | `partners.view/create/update` | partners | admin, chief_accountant, accountant |
@@ -186,7 +186,7 @@
 ## 🔄 Đang làm / Tiếp theo (Phase 3)
 
 | Hạng mục | Mức ưu tiên | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Deploy lên VPS và test toàn hệ thống | 🔴 P0 | Chờ người phụ trách test |
 | Nhập sao kê ngân hàng + đối chiếu (BANK-STMT/BANK-RECON) | 🟡 P1 | Kế tiếp sau BANK-UNC — xem `docs/project-audit/07-implementation-plan.md` |
 | Bút toán kết chuyển tự động cuối kỳ | ✅ Done | Service + Controller + UI hoàn chỉnh (preview/execute/reverse) |
@@ -203,7 +203,7 @@
 ## ⏳ Chờ phê duyệt / Cần đầu vào
 
 | Vấn đề | Người quyết định | Tài liệu |
-|---|---|---|
+| --- | --- | --- |
 | 18 TK tự mở chưa map vào chỉ tiêu TT99 (~490 tỷ chênh lệch) | Kế toán trưởng | `docs/decisions/2026-07-04_tt200_tai_khoan_chua_map.md` |
 | Phân loại vay 341x (ngắn/dài hạn: 34112 VTB, 34115 UOB...) | Kế toán trưởng | Tạm để 321 Vay ngắn hạn |
 | Bản chất TK `131UT*/331UT*` (ủy thác?) | Kế toán trưởng | Tạm xử lý như công nợ thường |
@@ -215,7 +215,7 @@
 ## 📋 Tài liệu chính
 
 | Tài liệu | Vị trí |
-|---|---|
+| --- | --- |
 | **Rà soát & nghiệm thu toàn hệ thống** (baseline, feature matrix, gap analysis, kế hoạch, kết quả) | `docs/project-audit/01…08` |
 | Báo cáo khảo sát DB (7 file) | `survey_reports/` |
 | Kiến trúc hệ thống | `docs/architecture/system_architecture.md` |

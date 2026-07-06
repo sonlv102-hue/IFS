@@ -41,7 +41,7 @@ flowchart LR
 ### 1. Import chấm công (Attendance Import)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | File | [payrollService.js](file:///f:/MiniERP/src/services/payrollService.js) L160-204, [payrollController.js](file:///f:/MiniERP/src/controllers/payrollController.js) L42-55 |
 | DB | `hr_attendance` (period, emp_id, code, qty), `hr_attendance_codes` (10 mã) |
@@ -52,7 +52,7 @@ flowchart LR
 **Mã chấm công seeded:**
 
 | Mã | Ý nghĩa |
-|---|---|
+| --- | --- |
 | X | Ngày công thường |
 | P | Phép năm |
 | L | Nghỉ lễ |
@@ -65,12 +65,14 @@ flowchart LR
 | OT300 | Tăng ca 300% |
 
 **Logic:**
+
 - ✅ Validate nhân viên tồn tại + active
 - ✅ Validate mã chấm công theo `hr_attendance_codes`
 - ✅ MERGE (upsert on period+emp_id+code)
 - ✅ Khóa import nếu `pr_runs` cho kỳ đã approved/posted
 
 **Vấn đề:**
+
 - ⚠️ Chỉ hỗ trợ paste thủ công — không import file Excel/CSV trực tiếp
 - ⚠️ MERGE ghi đè không giữ audit trail
 
@@ -79,14 +81,15 @@ flowchart LR
 ### 2. Điều chỉnh công (Adjustment)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** (schema only) |
 | DB | `pr_run_lines.adjustment` (NUMERIC 19,4), `pr_run_lines.adjustment_reason` (NVARCHAR 300) |
 | API | ❌ **Không có endpoint** để set adjustment |
 | Frontend | ❌ Không có UI |
-| Đọc khi posting | ✅ `parseFloat(l.adjustment || 0)` tại L381 |
+| Đọc khi posting | ✅ `parseFloat(l.adjustment | | 0)` tại L381 |
 
 **Vấn đề:**
+
 - 🔴 Schema cột tồn tại nhưng **không có API và UI** để nhập adjustment
 - 🔴 Chỉ có thể điều chỉnh bằng SQL trực tiếp
 
@@ -95,7 +98,7 @@ flowchart LR
 ### 3. Tính lương (Payroll Calculation)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | File | [payrollService.js](file:///f:/MiniERP/src/services/payrollService.js) L221-335 |
 | DB | `pr_runs`, `pr_run_lines`, `pr_components` |
@@ -103,6 +106,7 @@ flowchart LR
 | Permission | `payroll.manage` |
 
 **Engine tính lương:**
+
 - ✅ Đọc `pr_components` (formula-driven, theo calc_order, effective by date)
 - ✅ Safe expression parser `evalFormula()` — không dùng `eval()`
 - ✅ Biến hỗ trợ: `LUONG, PHU_CAP, LUONG_BH, NGAY_CONG_CHUAN, NGAY_CONG, NGAY_KL, GIO_OT150/OT200/OT300, TAM_UNG`
@@ -114,7 +118,7 @@ flowchart LR
 **Thành phần seeded:**
 
 | Mã | Công thức | TK Nợ | TK Có |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | LUONG_TG | `LUONG / NGAY_CONG_CHUAN * NGAY_CONG` | tk_cp (622/627/641/642) | 334 |
 | PC_CD | `PHU_CAP` (chức danh) | tk_cp | 334 |
 | OT150 | `LUONG / NGAY_CONG_CHUAN / 8 * GIO_OT150 * 1.5` | tk_cp | 334 |
@@ -125,6 +129,7 @@ flowchart LR
 **Trạng thái:** Tạo `pr_runs` với `status = '0'` (draft)
 
 **Vấn đề:**
+
 - ⚠️ Thuế TNCN (TK 3335) chưa có trong seeded components — cần bổ sung
 - ⚠️ BHXH khấu trừ không tính trong payroll (xử lý riêng bởi insurance module — đúng theo thiết kế 21.4)
 
@@ -133,7 +138,7 @@ flowchart LR
 ### 4. BHXH (Social Insurance)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | File | [insuranceService.js](file:///f:/MiniERP/src/services/insuranceService.js) L34-139 |
 | DB | `ins_rule_versions`, `ins_runs`, `ins_run_lines`, `ins_expense_map` |
@@ -143,7 +148,7 @@ flowchart LR
 **Tỷ lệ seeded (`ins_rule_versions`):**
 
 | Mã | NLĐ | DN | TK Có |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | BHXH_HT (hưu trí, tử tuất) | 8% | 14% | 3383 |
 | BHXH_ODTS (ốm đau, thai sản) | 0% | 3% | 3383 |
 | TNLD (tai nạn LĐ) | 0% | 0.5% | 3383 |
@@ -152,6 +157,7 @@ flowchart LR
 | **Tổng** | **10.5%** | **21.5%** | |
 
 **Logic:**
+
 - ✅ Rates từ `ins_rule_versions` với version-effective dating (không hard-code)
 - ✅ Base = `insurance_salary` từ hr_employees, có floor/cap
 - ✅ ≥14 ngày không lương → skip nhân viên (21.10) với SKIP record
@@ -162,14 +168,14 @@ flowchart LR
 ### 5. Công đoàn (Trade Union)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | Tích hợp | Chung module insurance |
 
 **Tỷ lệ seeded:**
 
 | Mã | NLĐ | DN | TK Có | Áp dụng |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | KPCD (kinh phí CĐ) | 0% | 2% | 3382 | Tất cả NLĐ |
 | DPCD (đoàn phí) | 1% | 0% | 33888 | Chỉ union_member |
 
@@ -182,7 +188,7 @@ flowchart LR
 ### 6. Duyệt bảng lương (Approval)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | File | [payrollService.js](file:///f:/MiniERP/src/services/payrollService.js) L358-370 |
 | API | `POST /api/v1/payroll/runs/:id/approve` |
@@ -191,6 +197,7 @@ flowchart LR
 | Unpost | `'1'` → `'0'` (xóa approved_by/at) |
 
 **Vấn đề:**
+
 - ⚠️ Self-approval có comment nhưng **không enforce** — cho phép tự duyệt
 - ⚠️ Insurance runs (`ins_runs`) không có bước approve — trực tiếp 0→2
 
@@ -199,7 +206,7 @@ flowchart LR
 ### 7. Hạch toán lương (Posting)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | File | [payrollService.js](file:///f:/MiniERP/src/services/payrollService.js) L373-433, [insuranceService.js](file:///f:/MiniERP/src/services/insuranceService.js) L160-221 |
 | API | `POST /api/v1/payroll/runs/:id/post`, `POST /api/v1/insurance/runs/:id/post` |
@@ -234,7 +241,7 @@ flowchart LR
 **Posting rules seeded:**
 
 | Event | dr_prefixes | cr_prefixes |
-|---|---|---|
+| --- | --- | --- |
 | PR_SALARY | 622,627,641,642,154 | 334 |
 | PR_DEDUCT | 334 | 141,138,333,338 |
 | INS_EMPLOYER | 622,627,641,642,154 | 338 |
@@ -249,7 +256,7 @@ flowchart LR
 ### 8. Thanh toán (Payment)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Event code | ❌ Không có `PR_PAY` |
 | API | ❌ Không có endpoint thanh toán lương |
@@ -258,6 +265,7 @@ flowchart LR
 | Bút toán kỳ vọng | Nợ 334 / Có 111 hoặc 112 |
 
 **Vấn đề:**
+
 - 🔴 **Gap nghiêm trọng:** Sau khi ghi sổ, không có cách nào record thanh toán lương
 - 🔴 Không tạo file chuyển khoản hàng loạt cho ngân hàng
 - 🔴 Phải nhập thủ công bằng PC1/BN1 → Nợ 334/Có 111/112
@@ -267,7 +275,7 @@ flowchart LR
 ### 9. Phiếu lương (Payslip)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** (API only) |
 | File | [payrollService.js](file:///f:/MiniERP/src/services/payrollService.js) L464-476 |
 | API | `GET /api/v1/payroll/runs/:id/payslip/:empId` |
@@ -282,7 +290,7 @@ flowchart LR
 ### 10. Báo cáo
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu stubs | `payroll-report` ("Báo cáo tổng hợp"), `ins-report` ("Báo cáo BH tháng") — không có code |
 | Report controller | Không tham chiếu payroll/lương/334/338 |
@@ -291,7 +299,7 @@ flowchart LR
 **Chức năng menu chưa triển khai:**
 
 | Menu ID | Tên | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | `payroll-shift` | Thiết lập ca làm việc | ❌ TODO |
 | `payroll-components` | Thành phần thu nhập/khấu trừ | ❌ TODO (data in DB, no CRUD UI) |
 | `payroll-bonus` | Thưởng | ❌ TODO |
@@ -308,7 +316,7 @@ flowchart LR
 ## Bảng tổng hợp
 
 | # | Bước | Trạng thái | Backend | Frontend | Bút toán |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Import chấm công | ✅ EXISTS | Full API+service | Paste-from-Excel | N/A |
 | 2 | Điều chỉnh công | ⚠️ PARTIAL | Schema only, no API | Không có | Đọc khi posting |
 | 3 | Tính lương | ✅ EXISTS | Full compute engine | Full UI | N/A |
@@ -325,7 +333,7 @@ flowchart LR
 ## Vấn đề nghiêm trọng
 
 | Mã | Mức | Mô tả |
-|---|---|---|
+| --- | --- | --- |
 | PAY-01 | 🔴 P1 | **Thanh toán lương chưa triển khai** — không thể record Nợ 334/Có 111/112 tự động |
 | PAY-02 | 🔴 P1 | **Điều chỉnh công chỉ có schema** — không có API/UI để nhập adjustment |
 | PAY-03 | 🔴 P1 | **Phiếu lương không có UI** — API tồn tại nhưng NV không xem được |

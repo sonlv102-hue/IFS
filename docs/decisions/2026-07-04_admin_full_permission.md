@@ -13,6 +13,7 @@ Khi thêm permission mới vào `MENU_CONFIG` mà chưa seed vào `role_permissi
 
 **Vấn đề cụ thể phát hiện:**  
 5 permission codes tồn tại trong menu nhưng chưa được link vào admin trong `role_permissions`:
+
 - `payroll.view`, `insurance.view`, `assets.view`, `assets.manage`, `admin.manage`
 → Admin bị ẩn toàn bộ menu Tiền lương, BHXH, Tài sản cố định, CCDC, Phân quyền.
 
@@ -40,6 +41,7 @@ Khi thêm permission mới vào `MENU_CONFIG` mà chưa seed vào `role_permissi
 ## Phương án rollback
 
 Nếu cần phân cấp admin (superadmin vs admin):
+
 1. Thêm cột `is_superadmin` vào bảng `users`.
 2. Sửa `isAdmin()` trong middleware để kiểm tra flag này thay vì `role === 'admin'`.
 3. Tạo role `admin_restricted` nếu cần admin có quyền hạn chế.
@@ -47,7 +49,7 @@ Nếu cần phân cấp admin (superadmin vs admin):
 ## Files đã thay đổi
 
 | File | Thay đổi |
-|------|---------|
+| ------ | --------- |
 | `src/middlewares/authMiddleware.js` | Thêm `isAdmin()` helper, bypass `requirePermission` và `requireVoucherPermission` |
 | `src/controllers/authController.js` | Admin lấy tất cả permissions từ DB (login + refreshMe) |
 | `public/app.js` | `hasPermission()` trả về `true` nếu `user.role === 'admin'` |

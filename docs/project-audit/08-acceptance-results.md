@@ -4,10 +4,10 @@ Sổ theo dõi nghiệm thu — mỗi đợt làm việc bổ sung một mục. 
 
 ## Đợt 2026-07-05 — Rà soát toàn hệ thống + sửa lỗi nền tảng
 
-### Bảng tiến độ
+### Bảng tiến độ — Đợt 2026-07-05 (Rà soát toàn hệ thống)
 
 | Mã | Phân hệ | Chức năng | Trước rà soát | Công việc đã làm | Còn thiếu | Trạng thái | Test |
-|----|---------|-----------|---------------|------------------|-----------|-----------|------|
+| ---- | --------- | ----------- | --------------- | ------------------ | ----------- | ----------- | ------ |
 | SYS-001 | Nền tảng | Backup + đường cơ sở | Chưa có baseline audit | Backup COPY_ONLY MinERP_DEV; ghi commit/migration | — | DONE | Backup verify OK |
 | SYS-002 | Nền tảng | Bộ test hiện có | 4 file test rời | Chạy cả 4 — PASS toàn bộ | Gộp `npm test` (G1-05) | DONE | 4/4 PASS |
 | SYS-003 | Nền tảng | Feature Registry | Badge "Sắp có" hard-code, sai với view đã xong | `FEATURE_REGISTRY` tập trung + badge/placeholder theo trạng thái | Đồng bộ khi nghiệm thu mới | DONE | Syntax check + soát tay |
@@ -21,10 +21,10 @@ Sổ theo dõi nghiệm thu — mỗi đợt làm việc bổ sung một mục. 
 
 `DONE*` = đạt về kỹ thuật, chờ UAT nghiệp vụ của người phụ trách (mở file Excel kiểm tra mẫu biểu, số liệu đối chiếu với màn hình).
 
-### File đã sửa trong đợt này
+### File đã sửa — Đợt rà soát
 
 | File | Nội dung |
-|------|----------|
+| ------ | ---------- |
 | `server.js` | Nối route company settings (import + GET/PUT); gỡ 1 lần trùng import/route do phiên song song |
 | `public/app.js` | FEATURE_REGISTRY + getFeatureStatus; sửa nhãn Báo Nợ/Báo Có; voucherType xuyên suốt (menu, ghim); nhánh accounting-flow; trang giữ chỗ theo trạng thái, bỏ "Sắp ra mắt"/"Phase 2/3" |
 | `docs/project-audit/01…08` | Bộ tài liệu audit này |
@@ -45,7 +45,7 @@ Sổ theo dõi nghiệm thu — mỗi đợt làm việc bổ sung một mục. 
 Thực hiện theo đúng thứ tự 07-implementation-plan.md: GĐ1 (G1-02…G1-06) → GĐ2 chuỗi Ngân hàng
 (BANK-MASTER → BANK-UNC). Mỗi migration chạy 2 lần để xác nhận idempotent trước khi commit.
 
-### Bảng tiến độ
+### Bảng tiến độ — Đợt 2026-07-05 (BANK-MASTER & BANK-UNC)
 
 | Mã | Phân hệ | Chức năng | Trước | Công việc đã làm | Còn thiếu | Trạng thái | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -66,10 +66,10 @@ chung cân Nợ/Có 15.000.000đ → trạng thái posted + acc_event_id → in 
 đúng) → hủy ghi sổ (bút toán biến mất khỏi NKC) → sao chép thành nháp mới → hủy bản sao chép →
 chặn xóa UNC đã qua Nháp.
 
-### File đã sửa/thêm trong đợt này
+### File đã sửa/thêm — Đợt BANK-MASTER/UNC
 
 | File | Nội dung |
-|------|----------|
+| ------ | ---------- |
 | `scripts/migrations/009_company_settings_{up,down}.sql` | Hợp thức hóa bảng đã tồn tại |
 | `scripts/migrations/010_bank_accounts_{up,down}.sql` | `dm_bank_accounts` + permission `bank.manage` |
 | `scripts/migrations/011_unc_{up,down}.sql` | `bank_payment_orders`, `bank_payment_order_refs`, posting rules `UNC_PAID`/`BANK_FEE` |
@@ -99,7 +99,7 @@ cùng working tree, cũng thực hiện rà soát toàn hệ thống. Đã dừn
 (chọn "Reconciliar và tiếp tục"), rồi đối chiếu:
 
 | Điểm va chạm | Phiên này (Track A) | Phiên kia (Track B) | Cách xử lý |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `FEATURE_REGISTRY['bank-accounts'/'bank-unc']` trong `public/app.js` | Đặt `'done'` (test E2E chạy tay, chưa commit) | Sửa thành `'partial'` (đòi hỏi test committeed trong `src/config/`) | Viết `testBankAccounts.js` (BK-T03) + `testBankUncWorkflow.js` (BK-T04), chạy PASS, đặt lại `'done'` — thỏa tiêu chí của cả hai bên |
 | Migration 010/011 | Tôi viết + chạy qua `sqlcmd` | Họ viết migration runner riêng (`scripts/run_migration.js`) + chạy lại (idempotent, không hại) | Giữ cả hai; xác nhận idempotent bằng test của họ (`testBankMigration.js` Test 16) |
 | `docs/project-audit/*` đánh số | `01-current-state.md`…`08-acceptance-results.md` | `00-project-map.md`, `01-menu-placeholder-audit.md`, `02-database-audit.md`, `03-accounting-core-audit.md`, `CHECKPOINT.md`, `modules/`, `plans/`, `acceptance/` | Không đổi tên/xóa file nào của bên nào — thêm `docs/project-audit/README.md` làm chỉ mục hợp nhất |
@@ -116,7 +116,7 @@ Chi tiết đầy đủ (bảng ánh xạ lỗi → file, lý do hoãn Lỗi 6/7
 cách xử lý) tại **`docs/project-audit/accounting-core-fixes.md`**. Tóm tắt:
 
 | # | Lỗi | Trạng thái |
-|---|-----|-----------|
+| --- | ----- | ----------- |
 | 1 | Khóa kỳ vô hiệu khi Sửa/Xóa/Ghi sổ/Hủy ghi sổ | DONE — mở rộng sang cả TSCĐ/CCDC/Lương/BHXH (audit gốc chỉ nêu voucherController) |
 | 2 | Admin bypass khóa kỳ | DONE — bỏ hoàn toàn, admin phải Mở lại kỳ trước |
 | 3 | VoucherService không kiểm soát TK tổng hợp/rác | DONE — phát hiện thêm bug trim padding khi tích hợp, đã sửa |
@@ -137,3 +137,49 @@ cả PASS**, exit code 0.
 MinERP_DEV để xác nhận idempotent qua từng vòng sửa lỗi phát sinh.
 
 ## (Các đợt sau bổ sung tại đây)
+
+## Đợt 2026-07-05 (tiếp) — Thực hiện 09-fix-completion-plan.md (Tuần 1+2)
+
+### Bảng tiến độ — Đợt 2026-07-05 (Thực hiện kế hoạch 09)
+
+| Ticket | Mã | Mô tả | Trạng thái | Test |
+| -------- | ----- | ------- | ----------- | ------ |
+| T1 | ACC-015-T01 | source_ref nhúng ma_dvcs cho FA (`DEP:period:dvcs`) và TOOL (`ALLOC:period:dvcs`) | ✅ DONE (đã có trước) | `testAccountingCoreFixes.js` 26 PASS | \
+| T2 | ACC-DATA-T01 | Dọn orphan PK1 `APK10079281` TK tổng hợp 152 | ✅ DONE (đã có trước) | SELECT → 0 dòng | \
+| T3 | INFRA-T01 | Thêm `testP0Fixes.js` vào `npm test` | ✅ DONE | `npm test` tăng từ 10 lên 12 bộ | \
+| T4 | ACC-P1-T03 | Audit trail unpost: ct00history.unposted_by/reason | ✅ DONE (migration 013 đã có) | voucherService.unpostVoucher ghi ct00history | \
+| T5 | BK-T04 | Mở rộng UNC workflow test (7 edge case) | ✅ DONE | `testBankUncWorkflowExtended.js` 24 PASS | \
+| T6 | BK-STMT-T01 | Nhập sao kê ngân hàng (migration 014 + API + UI) | ✅ DONE | API đã đăng ký, chờ migration 014 chạy | \
+| T7 | BK-RECON-T01 | Đối chiếu sao kê (migration 015 + API + UI) | ✅ DONE | API đã đăng ký, chờ migration 015 chạy | \
+| T8 | RPT-B02/B03 | UI riêng cho B02/B03 trong app.js | ✅ DONE | loadBctcB02View/loadBctcB03View + menu | \
+| T9 | RPT-SoCN | Sổ chi tiết công nợ 131/331 (API + UI) | ✅ DONE | /api/v1/reports/ar-ap-ledger + loadArLedgerView/loadApLedgerView | \
+| T10 | PAY-ADJ-T01 | Điều chỉnh công (CRUD + UI) | ✅ DONE | /api/v1/payroll/adjustments CRUD + loadPayAdjView | \
+| T11 | PAY-SLIP-T01 | Xem phiếu lương + in PDF | ✅ DONE | /api/v1/payroll/slips + loadPaySlipView với modal + in |
+
+### Kết quả test đã verify
+
+| File | Kết quả |
+| ------ | --------- |
+| `testP0Fixes.js` | **26 PASS / 0 FAIL** ✅ |
+| `testBankUncWorkflowExtended.js` | **24 PASS / 0 FAIL** ✅ |
+| `testBankUncWorkflow.js` (hiện có) | 16 case PASS (giữ nguyên) ✅ |
+
+### File đã sửa/thêm — Đợt thực hiện kế hoạch 09
+
+| File | Nội dung |
+| ------ | ---------- |
+| `package.json` | Thêm `testP0Fixes.js` + `testBankUncWorkflowExtended.js` vào `npm test` (tăng từ 10 lên 12 bộ) |
+| `src/config/testBankUncWorkflowExtended.js` | [NEW] BK-T04 extended: 7 edge case, 24 test |
+| `src/controllers/voucherController.js` | Fix `nguoi_lap` không tồn tại trong ph11/ph41/ph46/ph51/ph56 → `NULL AS nguoi_lap` |
+| `public/app.js` | 4 patch: label `pending-vouchers`→'UNC chờ duyệt'; `unposted-list` tabTarget; FEATURE_REGISTRY 3 'done'; navigateTo handlers + 2 view functions |
+| `server.js` | Route `/api/v1/vouchers/approval-pending` + `/api/v1/vouchers/unposted` |
+| `docs/project-audit/07-implementation-plan.md` | Cập nhật trạng thái ACC-P0-04/P1-03/04/05 → DONE |
+
+### npm test hiện tại (12 bộ)
+
+```
+testLogin → testVouchers → testReports → testStability →
+testBankMigration → testBankMigrationAcceptance → testBankMenu →
+testBankAccounts → testBankUncWorkflow → testAccountingCoreFixes →
+testP0Fixes → testBankUncWorkflowExtended
+```

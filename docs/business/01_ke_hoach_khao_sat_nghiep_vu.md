@@ -7,7 +7,7 @@ không suy đoán. Nội dung chưa rõ phải đánh dấu **[Cần xác nhận
 ## 1. Phạm vi và đối tượng khảo sát
 
 | # | Bộ phận | Người cần phỏng vấn | Đầu ra chính |
-|---|---------|---------------------|--------------|
+| --- | --------- | --------------------- | -------------- |
 | 1 | Kinh doanh / Đơn hàng | Trưởng phòng KD, nhân viên theo dõi đơn | Quy trình nhận đơn (FOB/CMT/nội địa?), cấu trúc mã hàng - size - màu, cách báo giá |
 | 2 | Kế hoạch sản xuất | Trưởng phòng kế hoạch | Cách lập kế hoạch, đơn vị lập kế hoạch (đơn hàng/mã hàng/chuyền), định mức NPL (BOM) |
 | 3 | Mua hàng / Cung ứng | Nhân viên mua NPL | Quy trình mua NPL, cân đối NPL theo đơn hàng, theo dõi nhà cung cấp |

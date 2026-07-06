@@ -12,7 +12,7 @@ Ngày lập: 2026-07-05. Bằng chứng: truy vấn `sys.tables`/`sys.partitions
 ## 2. Bảng mới của hệ thống (34 bảng) — số dòng tại 2026-07-05
 
 | Nhóm | Bảng | Dòng | Ghi chú |
-|------|------|------|---------|
+| ------ | ------ | ------ | --------- |
 | Auth/RBAC | users | 6 | id GUID |
 | | roles | 4 | admin bypass toàn quyền |
 | | permissions | 25 | |
@@ -51,7 +51,7 @@ Ngày lập: 2026-07-05. Bằng chứng: truy vấn `sys.tables`/`sys.partitions
 ## 3. Bảng gốc đang được hệ thống mới đọc/ghi
 
 | Bảng | Vai trò | Đọc/Ghi |
-|------|---------|---------|
+| ------ | --------- | --------- |
 | `ct00` | Sổ cái (ledger) | Ghi khi ghi sổ chứng từ (qua voucherService/postingEngine), đọc mọi báo cáo |
 | `dmtk` | Danh mục tài khoản (628 TK) | Đọc; sửa qua API accounts |
 | `dmkh` | Danh mục đối tác (1.869) | Đọc/ghi qua API partners |
@@ -64,7 +64,7 @@ Khối lượng ct00 hiện tại (DEV): PK1 40.838, BN1 17.555, BC1 4.563, PC1 
 ## 4. Khoảng trống dữ liệu theo nghiệp vụ còn thiếu
 
 | Nghiệp vụ | Bảng cần có | Hiện trạng |
-|-----------|-------------|-----------|
+| ----------- | ------------- | ----------- |
 | Ủy nhiệm chi (UNC) | bảng UNC (header/detail), liên kết chứng từ nguồn | Chưa có — đề xuất migration 009 (chờ duyệt) |
 | Sao kê ngân hàng | bank_statements, bank_statement_lines | Chưa có |
 | Đối chiếu sao kê | bank_recon_links (n-n giữa dòng sao kê và chứng từ) | Chưa có |

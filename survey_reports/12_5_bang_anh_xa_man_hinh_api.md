@@ -2,7 +2,8 @@
 
 Dưới đây là bảng ánh xạ chi tiết giữa các chức năng trên màn hình giao diện (chứng từ nghiệp vụ) và các đối tượng vật lý tương ứng trong cơ sở dữ liệu MiniERP.
 
-## Bảng Ánh xạ nghiệp vụ chính:
+## Bảng Ánh xạ nghiệp vụ chính
+
 | Mã CT | Tên màn hình / Chứng từ | Bảng đọc (Read Views/Tables) | Bảng ghi (Write Tables) | Stored Procedure xử lý chính |
 | :--- | :--- | :--- | :--- | :--- |
 | **PK1** | Phiếu kế toán tổng hợp | `v_PH11`, `v_CT11`, `dmtk`, `dmkh` | `ph11`, `ct11`, `ct00`, `cthhd`, `ctnkc` | `GLCTPK1-CheckData` (Check)<br/>`GLCTPK1-Post` (Post)<br/>`GLCTPK1-PostCTHHD` (Track số) |
@@ -14,10 +15,11 @@ Dưới đây là bảng ánh xạ chi tiết giữa các chức năng trên mà
 | **HDA** | Hóa đơn bán hàng | `v_PH81`, `v_CT81` | `ph81` (0 dòng), `ct81` (0 dòng) | `SOCTHDA-CheckData` / `SOCTHDA-Post` |
 | **PXD** | Xuất kho vật tư | `v_PH84`, `v_CT84` | `ph84` (0 dòng), `ct84` (0 dòng) | `INCTPXD-CheckData` / `INCTPXD-Post` |
 | **PNA** | Nhập kho mua hàng | `v_PH71`, `v_CT71` | `ph71` (0 dòng), `ct71` (0 dòng) | `POCTPNA-CheckData` / `POCTPNA-Post` |
-| **HDM** | Đơn đặt hàng mua | `v_dmhdm`, `v_dmhdmct` | `dmhdm` (0 dòng), `dmhdmct` (0 dòng)| `PODMHDM-CheckData` / `PODMHDM-Post` |
+| **HDM** | Đơn đặt hàng mua | `v_dmhdm`, `v_dmhdmct` | `dmhdm` (0 dòng), `dmhdmct` (0 dòng) | `PODMHDM-CheckData` / `PODMHDM-Post` |
 | **LSX** | Lệnh sản xuất | `v_lsxph`, `v_lsxct` | `lsxph` (0 dòng), `lsxct` (0 dòng) | N/A (Tác động trực tiếp qua ứng dụng) |
 
-## Ghi chú về luồng mã nguồn backend:
+## Ghi chú về luồng mã nguồn backend
+
 1. **API/Controller:** Do hệ thống là kiến trúc độc lập và logic chủ yếu lưu trữ ở database, ứng dụng backend (Laravel hoặc ứng dụng cũ) đóng vai trò gọi trực tiếp các Stored Procedure của SQL Server.
 2. **Quy trình Đọc dữ liệu (Read):** Dữ liệu hiển thị trên các màn hình danh sách (Index) hoặc xem chi tiết (Show) được đọc từ các View tương ứng (`v_PHxx` và `v_CTxx`) để đảm bảo tốc độ tối ưu và kết hợp sẵn thông tin tên khách hàng/nhà cung cấp.
 3. **Quy trình Ghi dữ liệu (Write):** Các hành động Tạo mới (Create), Sửa (Update) sẽ thực hiện cập nhật trực tiếp vào hai bảng vật lý `phXX` và `ctXX`, sau đó gọi thủ tục `post_store` để kết xuất dữ liệu sang `ct00` (Sổ cái) và `cthhd` (Lịch sử sử dụng số chứng từ).

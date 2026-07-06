@@ -21,7 +21,7 @@
 | 27 | ___ | ___ | ___ | ___% |
 
 | Ưu tiên | Tổng | PASS | FAIL | SKIP |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | P0 | 21 | ___ | ___ | ___ |
 | P1 | 3 | ___ | ___ | ___ |
 | P2 | 3 | ___ | ___ | ___ |
@@ -52,7 +52,7 @@ Ngày:
 ### UAT-04-01 — Tạo tài khoản ngân hàng mới
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -71,7 +71,7 @@ Ngày:
 ### UAT-04-02 — Phiếu thu tiền mặt (PT1)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -89,7 +89,7 @@ Ngày:
 ### UAT-04-03 — Phiếu chi tiền mặt (PC1)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -106,7 +106,7 @@ Ngày:
 ### UAT-04-04 — Báo Có ngân hàng (BC1)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -123,7 +123,7 @@ Ngày:
 ### UAT-04-05 — Ủy nhiệm chi (UNC)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -146,7 +146,7 @@ Ngày:
 ### UAT-06-01 — Ghi nhận TSCĐ mới
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -163,7 +163,7 @@ Ngày:
 ### UAT-06-02 — Tính và hạch toán khấu hao tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -181,7 +181,7 @@ Ngày:
 ### UAT-06-03 — Thanh lý TSCĐ
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -202,7 +202,7 @@ Ngày:
 ### UAT-07-01 — Ghi nhận CCDC mới
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -218,7 +218,7 @@ Ngày:
 ### UAT-07-02 — Phân bổ CCDC tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -240,7 +240,7 @@ Ngày:
 ### UAT-09-01 — Import chấm công
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -257,7 +257,7 @@ Ngày:
 ### UAT-09-02 — Tính lương tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -275,7 +275,7 @@ Ngày:
 ### UAT-09-03 — Tính BHXH & Công đoàn
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -294,17 +294,17 @@ Ngày:
 ### UAT-09-04 — Duyệt và hạch toán bảng lương
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
 | **Kết quả mong đợi** | pr_runs status='2'; ins_runs status='2'; 4 event trong ct00 |
 | **pr_runs status thực tế** | ___________ |
 | **ins_runs status thực tế** | ___________ |
-| **PR_SALARY** | Nợ ___ / Có ___ : ___ | `[ ] PASS  [ ] FAIL` |
-| **PR_DEDUCT** | Nợ ___ / Có ___ : ___ | `[ ] PASS  [ ] FAIL` |
-| **INS_EMPLOYER** | Nợ ___ / Có ___ : ___ | `[ ] PASS  [ ] FAIL` |
-| **INS_EMPLOYEE** | Nợ ___ / Có ___ : ___ | `[ ] PASS  [ ] FAIL` |
+| **PR_SALARY** | Nợ ___/ Có___ : ___ | `[ ] PASS  [ ] FAIL` |
+| **PR_DEDUCT** | Nợ ___/ Có___ : ___ | `[ ] PASS  [ ] FAIL` |
+| **INS_EMPLOYER** | Nợ ___/ Có___ : ___ | `[ ] PASS  [ ] FAIL` |
+| **INS_EMPLOYEE** | Nợ ___/ Có___ : ___ | `[ ] PASS  [ ] FAIL` |
 | **acc_events trùng?** | `[ ] Không trùng  [ ] Bị trùng` |
 | **Bằng chứng** | ___________ |
 | **Ticket lỗi** | ___________ |
@@ -315,7 +315,7 @@ Ngày:
 ### UAT-09-05 — Thanh toán lương (Workaround PC1)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -335,7 +335,7 @@ Ngày:
 ### UAT-05-01 — Công nợ phải thu TK 131
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -353,7 +353,7 @@ Ngày:
 ### UAT-05-02 — Công nợ phải trả TK 331
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -375,7 +375,7 @@ Ngày:
 ### UAT-10-01 — Bảng cân đối phát sinh (CĐPS)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -392,7 +392,7 @@ Ngày:
 ### UAT-10-02 — Nhật ký chung (NKC)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -408,7 +408,7 @@ Ngày:
 ### UAT-10-03 — Sổ chi tiết TK 1111
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -427,7 +427,7 @@ Ngày:
 ### UAT-10-04 — Bảng cân đối kế toán B01-DN
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -445,7 +445,7 @@ Ngày:
 ### UAT-10-05 — Báo cáo KQKD B02-DN
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -464,7 +464,7 @@ Ngày:
 ### UAT-10-06 — Kết chuyển cuối kỳ tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -483,7 +483,7 @@ Ngày:
 ### UAT-10-07 — Kiểm thử Khóa kỳ (ACC-P0-01)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -508,7 +508,7 @@ Ngày:
 ### UAT-01-01 — Hóa đơn mua hàng bằng PK1
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -529,7 +529,7 @@ Ngày:
 ### UAT-02-01 — Doanh thu bán hàng bằng PK1
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -550,7 +550,7 @@ Ngày:
 ### UAT-03-01 — Giá vốn hàng bán bằng PK1
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[ ] PASS  [ ] FAIL  [ ] SKIP` |
 | **Ngày thực hiện** | ___________ |
 | **Người thực hiện** | ___________ |
@@ -567,7 +567,7 @@ Ngày:
 ## CY08 — Sản xuất & Giá thành
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Trạng thái** | `[x] SKIP` |
 | **Lý do** | Module sản xuất chưa triển khai — chờ Blueprint ERP dệt-may |
 | **Ngày ghi nhận** | ___________ |
@@ -578,7 +578,7 @@ Ngày:
 ## Bảng tổng hợp kết quả cuối
 
 | # | Mã kịch bản | Chu trình | Ưu tiên | Trạng thái | Ticket lỗi |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | UAT-04-01 | Ngân hàng & Quỹ | P0 | ___ | ___ |
 | 2 | UAT-04-02 | Ngân hàng & Quỹ | P0 | ___ | ___ |
 | 3 | UAT-04-03 | Ngân hàng & Quỹ | P0 | ___ | ___ |
@@ -612,7 +612,7 @@ Ngày:
 ## Chữ ký nghiệm thu UAT
 
 | Vai trò | Họ tên | Ngày | Chữ ký |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Kế toán trưởng | ___________ | ___________ | ___________ |
 | Trưởng nhóm IT | ___________ | ___________ | ___________ |
 | Đại diện ban lãnh đạo | ___________ | ___________ | ___________ |
@@ -620,4 +620,3 @@ Ngày:
 ---
 
 *Tài liệu lưu tại: `docs/uat/UAT-RESULTS.md`*
-

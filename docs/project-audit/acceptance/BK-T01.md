@@ -8,7 +8,7 @@ Kết quả: **✅ DONE**
 ## 1. Thông tin Ticket
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Mã ticket | BK-T01 |
 | Ưu tiên | P0 |
 | Phạm vi | Chạy migration tạo 3 bảng phân hệ Ngân hàng trên DB, thêm permission và posting rules |
@@ -20,7 +20,7 @@ Kết quả: **✅ DONE**
 ## 2. Ma trận Tiêu chí Nghiệm thu
 
 | # | Tiêu chí | Áp dụng | Kết quả | Ghi chú |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | Luồng tạo mới | ⬜ N/A | — | Ticket migration, không có UI CRUD |
 | 2 | Luồng sửa | ⬜ N/A | — | |
 | 3 | Luồng xóa / hủy | ⬜ N/A | — | |
@@ -49,7 +49,7 @@ Kết quả: 16/16 PASS
 ```
 
 | # | Test case | Kết quả |
-|---|---|---|
+| --- | --- | --- |
 | 1 | dm_bank_accounts tồn tại | ✅ |
 | 2 | bank_payment_orders tồn tại | ✅ |
 | 3 | bank_payment_order_refs tồn tại | ✅ |
@@ -75,7 +75,7 @@ Kết quả: 27/27 PASS
 ```
 
 | # | Test case | Kết quả |
-|---|---|---|
+| --- | --- | --- |
 | TC9-1 | Insert dm_bank_accounts + verify defaults (6 asserts) | ✅ |
 | TC15-1 | Trùng (account_no, bank_name) → UNIQUE reject | ✅ |
 | TC15-2 | Cùng account_no khác bank_name → chấp nhận | ✅ |
@@ -102,7 +102,7 @@ Không phát hiện lỗi.
 ## 5. Danh sách file liên quan
 
 | File | Hành động |
-|---|---|
+| --- | --- |
 | `scripts/migrations/010_bank_accounts_up.sql` | Đã chạy (không sửa) |
 | `scripts/migrations/011_unc_up.sql` | Đã chạy (không sửa) |
 | `scripts/run_migration.js` | Tạo mới — migration runner |
@@ -118,10 +118,11 @@ Không phát hiện lỗi.
 
 > [!IMPORTANT]
 > **BK-T01 đạt toàn bộ tiêu chí nghiệm thu áp dụng.**
+>
 > - Tổng test: **43/43 PASS** (16 schema + 27 acceptance)
 > - Schema đầy đủ: PK, FK, UNIQUE, CHECK, indexes, defaults
 > - Idempotent: chạy lại migration không gây lỗi
 > - Constraint enforcement: tất cả constraint hoạt động đúng
 > - Dữ liệu test đã được cleanup sau nghiệm thu
 
-**Trạng thái: ✅ DONE**
+**Trạng thái: ✅ DONE.**

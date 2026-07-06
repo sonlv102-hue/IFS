@@ -1,6 +1,7 @@
 # Architecture & Workflow Rules
 
-## Quy trình làm việc bắt buộc trước mỗi task phát triển:
+## Quy trình làm việc bắt buộc trước mỗi task phát triển
+
 1. **Đọc cấu trúc & mã nguồn liên quan:** Khảo sát kỹ lưỡng các đối tượng database hoặc mã nguồn liên quan trực tiếp đến task.
 2. **Xác định luồng đọc/ghi:** Làm rõ bảng nào sẽ đọc dữ liệu (Read) và bảng nào sẽ ghi/cập nhật dữ liệu (Write).
 3. **Trình bày hiện trạng:** Mô tả rõ trạng thái hiện tại trước khi thay đổi.

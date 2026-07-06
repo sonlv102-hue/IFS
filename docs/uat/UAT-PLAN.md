@@ -16,6 +16,7 @@
 ## 1. Phạm vi & Mục tiêu
 
 ### 1.1 Mục tiêu
+
 - Xác nhận các chức năng cốt lõi của MiniERP hoạt động đúng theo nghiệp vụ kế toán thực tế.
 - Phát hiện lỗi logic, sai hạch toán, mất dữ liệu, lỗi phân quyền trước khi go-live.
 - Cung cấp bằng chứng kiểm thử có chữ ký cho từng chức năng (PASS vs FAIL).
@@ -23,7 +24,7 @@
 ### 1.2 Phạm vi 10 chu trình
 
 | # | Chu trình | Trạng thái hiện tại | Ưu tiên UAT |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | Mua hàng | TODO (workaround PK1/BN1) | P2 |
 | 2 | Bán hàng | TODO (workaround PK1/BC1) | P2 |
 | 3 | Kho | TODO | P3 |
@@ -39,6 +40,7 @@
 > Chu trình 1, 2, 3, 8 chưa có backend đầy đủ. UAT sẽ kiểm thử **workaround bằng chứng từ kế toán thủ công** (PK1, BC1, BN1, PC1, PT1). Ghi nhận trạng thái SKIP kèm lý do tại UAT-RESULTS.md.
 
 ### 1.3 Ngoài phạm vi UAT lần này
+
 - Module sản xuất (chờ Blueprint ERP dệt-may).
 - Module mua hàng / bán hàng đầy đủ (PO, SO, GRN — chờ Blueprint ERP).
 - Ngân sách (chưa thiết kế).
@@ -49,7 +51,7 @@
 ## 2. Điều kiện tiên quyết
 
 | # | Điều kiện | Kiểm tra bằng |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Server MiniERP chạy ổn định (`npm start`) | `curl http://localhost:3000/health` |
 | 2 | Database `MinERP_DEV` (staging) sẵn sàng | Kết nối từ db.js |
 | 3 | Migration `010_bank_accounts_up.sql`, `011_unc_up.sql` đã chạy | `node src/config/testBankMigration.js` |
@@ -66,8 +68,9 @@
 ## 3. Dữ liệu mẫu chuẩn hóa (Master Data cho UAT)
 
 ### 3.1 Doanh nghiệp UAT
+
 | Trường | Giá trị |
-|---|---|
+| --- | --- |
 | Tên công ty | Công ty TNHH Dệt May UAT |
 | Mã số thuế | 0123456789-UAT |
 | Kỳ kế toán UAT | 01/06/2026 – 30/06/2026 |
@@ -75,29 +78,34 @@
 | Chế độ kế toán | TT200/2014/TT-BTC |
 
 ### 3.2 Tài khoản ngân hàng UAT
+
 | Mã | Tên ngân hàng | Số tài khoản | TK sổ cái | Hạn mức |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | BK001 | Vietcombank Hà Nội | 0011004545454 | 1121 | 500,000,000 |
 | BK002 | BIDV TP.HCM | 1234567890 | 1122 | 200,000,000 |
 
 ### 3.3 Đối tác UAT
+
 | Mã | Tên | Loại | TK đối ứng |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | KH001 | Công ty ABC (khách hàng) | Khách hàng | 131 |
 | NCC001 | Công ty XYZ (nhà cung cấp) | Nhà cung cấp | 331 |
 
 ### 3.4 Nhân viên UAT
+
 | Mã NV | Họ tên | Bộ phận | Lương CB | TK lương | BHXH base | Union |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | NV001 | Nguyễn Văn An | Sản xuất | 10,000,000 | 3341 | 10,000,000 | Có |
 | NV002 | Trần Thị Bình | Quản lý | 15,000,000 | 3341 | 15,000,000 | Không |
 
 ### 3.5 Tài sản cố định UAT
+
 | Mã TS | Tên tài sản | Nguyên giá | Ngày mua | Thời gian KH | TK nguyên giá | TK KH lũy kế |
 |---|---|---|---|---|---|---|
 | TS001 | Máy may công nghiệp A1 | 120,000,000 | 01/01/2026 | 60 tháng | 2131 | 2141 |
 
 ### 3.6 Công cụ dụng cụ UAT
+
 | Mã CCDC | Tên | Nguyên giá | Số tháng phân bổ | TK gốc | TK chi phí |
 |---|---|---|---|---|---|
 | CC001 | Bộ dụng cụ cơ khí B2 | 24,000,000 | 12 tháng | 153 | 6273 |
@@ -117,7 +125,7 @@
 #### UAT-04-01 — Tạo tài khoản ngân hàng mới
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-04-01 |
 | **Chức năng** | Danh mục tài khoản ngân hàng (BANK-MASTER) |
 | **Điều kiện tiên quyết** | Migration 010 đã chạy; user có quyền `bank.manage` |
@@ -133,7 +141,7 @@
 #### UAT-04-02 — Lập phiếu thu tiền mặt (PT1) — Thu từ khách hàng
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-04-02 |
 | **Chức năng** | Phiếu thu (PT1) |
 | **Điều kiện tiên quyết** | KH001 tồn tại; kỳ 06/2026 mở |
@@ -148,7 +156,7 @@
 #### UAT-04-03 — Lập phiếu chi tiền mặt (PC1) — Chi trả nhà cung cấp
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-04-03 |
 | **Chức năng** | Phiếu chi (PC1) |
 | **Điều kiện tiên quyết** | NCC001 tồn tại; kỳ 06/2026 mở; quỹ đủ số dư |
@@ -163,7 +171,7 @@
 #### UAT-04-04 — Báo Có ngân hàng (BC1) — Thu tiền chuyển khoản từ KH
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-04-04 |
 | **Chức năng** | Báo Có (BC1) |
 | **Điều kiện tiên quyết** | BK001 tồn tại; KH001 tồn tại |
@@ -178,7 +186,7 @@
 #### UAT-04-05 — Lập Ủy nhiệm chi (UNC) — Thanh toán NCC qua ngân hàng
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-04-05 |
 | **Chức năng** | Ủy nhiệm chi (BANK-UNC) |
 | **Điều kiện tiên quyết** | Migration 011 đã chạy; BK001 tồn tại; NCC001 tồn tại; TK 1121 đủ số dư |
@@ -200,7 +208,7 @@
 #### UAT-06-01 — Ghi nhận tài sản mới vào danh mục
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-06-01 |
 | **Chức năng** | Thêm mới TSCĐ |
 | **Dữ liệu đầu vào** | TS001: Máy may công nghiệp A1; Nguyên giá: 120,000,000; Ngày mua: 01/01/2026; Thời gian KH: 60 tháng; TK 2131/2141; Bộ phận: SX |
@@ -214,7 +222,7 @@
 #### UAT-06-02 — Tính và hạch toán khấu hao tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-06-02 |
 | **Chức năng** | Tính khấu hao định kỳ |
 | **Điều kiện tiên quyết** | TS001 tồn tại và active; kỳ 06/2026 mở |
@@ -229,7 +237,7 @@
 #### UAT-06-03 — Thanh lý tài sản
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-06-03 |
 | **Chức năng** | Thanh lý TSCĐ |
 | **Dữ liệu đầu vào** | Tài sản có giá trị còn lại; Giá thanh lý thu hồi: 50,000,000; TK thu: 1111 |
@@ -249,7 +257,7 @@
 #### UAT-07-01 — Ghi nhận CCDC mới
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-07-01 |
 | **Chức năng** | Thêm mới CCDC |
 | **Dữ liệu đầu vào** | CC001: Bộ dụng cụ cơ khí B2; Nguyên giá: 24,000,000; Số tháng phân bổ: 12; TK 153/6273; Ngày đưa vào sử dụng: 01/06/2026 |
@@ -262,7 +270,7 @@
 #### UAT-07-02 — Phân bổ CCDC tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-07-02 |
 | **Chức năng** | Phân bổ chi phí CCDC/Chi phí trả trước |
 | **Điều kiện tiên quyết** | CC001 tồn tại; kỳ 06/2026 mở |
@@ -283,7 +291,7 @@
 #### UAT-09-01 — Import chấm công tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-09-01 |
 | **Chức năng** | Import chấm công (`hr_attendance`) |
 | **Điều kiện tiên quyết** | NV001, NV002 active; kỳ 06/2026 chưa approved |
@@ -297,7 +305,7 @@
 #### UAT-09-02 — Tính lương tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-09-02 |
 | **Chức năng** | Tính lương (`pr_runs` compute) |
 | **Điều kiện tiên quyết** | UAT-09-01 PASS; `pr_components` đã seed |
@@ -311,7 +319,7 @@
 #### UAT-09-03 — Tính BHXH & Công đoàn tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-09-03 |
 | **Chức năng** | Tính bảo hiểm (`ins_runs` compute) |
 | **Điều kiện tiên quyết** | `ins_rule_versions` đã seed; NV001, NV002 có `insurance_salary` |
@@ -324,7 +332,7 @@
 #### UAT-09-04 — Duyệt và hạch toán bảng lương
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-09-04 |
 | **Chức năng** | Approve + Post bảng lương và BHXH |
 | **Điều kiện tiên quyết** | UAT-09-02, UAT-09-03 PASS |
@@ -338,7 +346,7 @@
 #### UAT-09-05 — Thanh toán lương (Workaround PC1)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-09-05 |
 | **Chức năng** | Thanh toán lương qua PC1/BN1 (PAY-01 — TODO) |
 | **Điều kiện tiên quyết** | UAT-09-04 PASS; TK 1111 đủ số dư |
@@ -359,7 +367,7 @@
 #### UAT-05-01 — Đối chiếu công nợ phải thu (AR) TK 131
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-05-01 |
 | **Chức năng** | Sổ chi tiết công nợ phải thu KH001 |
 | **Điều kiện tiên quyết** | UAT-04-02 (PT1 50tr) và UAT-04-04 (BC1 100tr) đã PASS |
@@ -372,7 +380,7 @@
 #### UAT-05-02 — Đối chiếu công nợ phải trả (AP) TK 331
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-05-02 |
 | **Chức năng** | Sổ chi tiết công nợ phải trả NCC001 |
 | **Điều kiện tiên quyết** | UAT-04-03 (PC1 30tr) và UAT-04-05 (UNC 80tr) đã PASS |
@@ -391,7 +399,7 @@
 #### UAT-10-01 — Bảng cân đối phát sinh (CĐPS)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-01 |
 | **Chức năng** | CĐPS tháng 6/2026 |
 | **Điều kiện tiên quyết** | Tất cả UAT-04-xx, UAT-06-xx, UAT-07-xx, UAT-09-xx đã post |
@@ -404,7 +412,7 @@
 #### UAT-10-02 — Nhật ký chung (NKC)
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-02 |
 | **Chức năng** | Sổ nhật ký chung tháng 6/2026 |
 | **Các bước thao tác** | 1. Báo cáo → Nhật ký chung; 2. Kỳ: 06/2026; 3. Xem |
@@ -415,7 +423,7 @@
 #### UAT-10-03 — Sổ chi tiết TK 1111
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-03 |
 | **Chức năng** | Sổ chi tiết tài khoản |
 | **Các bước thao tác** | 1. Báo cáo → Sổ chi tiết; 2. TK: 1111; 3. Kỳ: 06/2026 |
@@ -426,7 +434,7 @@
 #### UAT-10-04 — Bảng cân đối kế toán B01-DN
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-04 |
 | **Chức năng** | BCTC B01-DN |
 | **Các bước thao tác** | 1. Báo cáo → B01-DN; 2. Kỳ: 06/2026; 3. Xem; 4. Kiểm tra Tổng Tài sản = Tổng Nguồn vốn |
@@ -437,7 +445,7 @@
 #### UAT-10-05 — Báo cáo KQKD B02-DN
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-05 |
 | **Chức năng** | BCTC B02-DN |
 | **Các bước thao tác** | 1. Báo cáo → B02-DN; 2. Kỳ: 06/2026; 3. Xem |
@@ -448,7 +456,7 @@
 #### UAT-10-06 — Kết chuyển cuối kỳ tháng 6/2026
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-06 |
 | **Chức năng** | Bút toán kết chuyển (closing entries) |
 | **Điều kiện tiên quyết** | Tất cả chứng từ tháng 6 đã post; CĐPS cân đối |
@@ -462,7 +470,7 @@
 #### UAT-10-07 — Kiểm thử Khóa kỳ & Phát hiện P0 ACC-P0-01
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-10-07 |
 | **Chức năng** | Khóa sổ kỳ kế toán đã qua |
 | **Mục đích đặc biệt** | Xác nhận lỗi P0 ACC-P0-01 (khóa kỳ vô hiệu) có tồn tại không |
@@ -475,14 +483,14 @@
 
 ### CY01 — Mua hàng (Workaround PK1)
 
-**Ưu tiên: P2 | Module chưa triển khai**
+**Ưu tiên: P2 | Module chưa triển khai.**
 
 ---
 
 #### UAT-01-01 — Ghi nhận hóa đơn mua hàng bằng PK1
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-01-01 |
 | **Chức năng** | PK1 — Ghi nhận công nợ mua hàng (workaround cho module PUR) |
 | **Dữ liệu đầu vào** | Ngày: 10/06/2026; NCC: NCC001; Hàng hóa: 200,000,000; Thuế GTGT 10%: 20,000,000 |
@@ -495,14 +503,14 @@
 
 ### CY02 — Bán hàng (Workaround PK1)
 
-**Ưu tiên: P2 | Module chưa triển khai**
+**Ưu tiên: P2 | Module chưa triển khai.**
 
 ---
 
 #### UAT-02-01 — Ghi nhận doanh thu bán hàng bằng PK1
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-02-01 |
 | **Chức năng** | PK1 — Ghi nhận doanh thu (workaround cho module SAL) |
 | **Dữ liệu đầu vào** | Ngày: 12/06/2026; KH: KH001; Doanh thu: 300,000,000; Thuế GTGT 10%: 30,000,000 |
@@ -514,14 +522,14 @@
 
 ### CY03 — Kho (Workaround PK1)
 
-**Ưu tiên: P3 | Module chưa triển khai**
+**Ưu tiên: P3 | Module chưa triển khai.**
 
 ---
 
 #### UAT-03-01 — Ghi nhận giá vốn hàng bán bằng PK1
 
 | Trường | Nội dung |
-|---|---|
+| --- | --- |
 | **Mã** | UAT-03-01 |
 | **Chức năng** | PK1 — Ghi nhận giá vốn (workaround cho module INV) |
 | **Dữ liệu đầu vào** | Ngày: 12/06/2026; Giá vốn: 180,000,000 |
@@ -534,7 +542,7 @@
 
 ### CY08 — Sản xuất & Giá thành
 
-**Ưu tiên: P3 | 8/10 bước TODO — SKIP**
+**Ưu tiên: P3 | 8/10 bước TODO — SKIP.**
 
 > [!NOTE]
 > Module Sản xuất & Giá thành chưa triển khai (chờ Blueprint ERP dệt-may).  
@@ -546,7 +554,7 @@
 ## 5. Ma trận phủ tầng nghiệp vụ
 
 | Chu trình | # Kịch bản | P0 | P1 | P2 | P3 | Ghi chú |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | CY04 Ngân hàng & Quỹ | 5 | 5 | — | — | — | |
 | CY06 TSCĐ | 3 | 3 | — | — | — | |
 | CY07 CCDC | 2 | 2 | — | — | — | |
@@ -564,7 +572,7 @@
 ## 6. Tiêu chí nghiệm thu tổng thể (Exit Criteria)
 
 | # | Tiêu chí | Ngưỡng |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Tất cả kịch bản P0 PASS | 100% (21/21) |
 | 2 | Kịch bản P1 PASS | ≥ 80% (≥ 2/3) |
 | 3 | Không có lỗi sai hạch toán chưa có ticket | 0 lỗi |
@@ -578,7 +586,7 @@
 ## 7. Phân công & Lịch thực hiện UAT
 
 | Giai đoạn | Chu trình | Thời gian dự kiến |
-|---|---|---|
+| --- | --- | --- |
 | Giai đoạn 1 | CY04 (NH & Quỹ) | 0.5 ngày |
 | Giai đoạn 2 | CY06 (TSCĐ) + CY07 (CCDC) | 0.5 ngày |
 | Giai đoạn 3 | CY09 (Lương) | 0.5 ngày |
@@ -600,4 +608,3 @@
 ---
 
 *Tài liệu lưu tại: `docs/uat/UAT-PLAN.md` | Kết quả ghi tại: `docs/uat/UAT-RESULTS.md` | Lỗi ghi tại: `docs/uat/UAT-ISSUES.md`*
-

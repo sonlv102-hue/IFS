@@ -45,7 +45,7 @@ flowchart LR
 ### 1. Định mức (BOM — Bill of Materials)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | Không có mục BOM/định mức |
 | Controller / Service | Không tồn tại |
@@ -57,7 +57,7 @@ flowchart LR
 ### 2. Lệnh sản xuất (Production Order)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | Không có. `cost-by-wo` ("Tập hợp CP theo lệnh SX") là report placeholder |
 | Controller / Service | Không tồn tại |
@@ -69,7 +69,7 @@ flowchart LR
 ### 3. Xuất nguyên vật liệu (Material Issue — TK 152→621)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | `inv-issue-post` ("Chứng từ xuất kho cần hạch toán") — placeholder |
 | Controller / Service | Không tồn tại |
@@ -82,7 +82,7 @@ flowchart LR
 ### 4. Chi phí sản xuất (TK 622, 627)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | 3 placeholder: `cost-material` (CP NVL), `cost-labor` (CP nhân công), `cost-overhead` (CP SX chung) |
 | Controller / Service | Không tồn tại |
@@ -96,7 +96,7 @@ flowchart LR
 ### 5. Sản phẩm dở dang / WIP (TK 154)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** (chỉ closing) |
 | Closing engine | ✅ [closingEntryService.js](file:///f:/MiniERP/src/services/closingEntryService.js) L15-24, L115-122 |
 | Report engine | ✅ [financialReportService.js](file:///f:/MiniERP/src/services/financialReportService.js) L141-150: `applyVirtualClosing()` |
@@ -105,18 +105,20 @@ flowchart LR
 **Bút toán kết chuyển (event KC1):**
 
 | Nợ | Có | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | 154 | 621 | Kết chuyển CP NVL trực tiếp |
 | 154 | 622 | Kết chuyển CP nhân công trực tiếp |
 | 154 | 627 | Kết chuyển CP SX chung |
 
 **Logic kết chuyển ảo (cho báo cáo giữa kỳ):**
+
 ```javascript
 if (/^(621|622|627)/.test(tk)) toInventory += net;
 // → acctMap.set('154', existing + toInventory)
 ```
 
 **Vấn đề:**
+
 - ⚠️ Chỉ có kết chuyển — không có WIP ledger, WIP valuation, production order linkage
 - ⚠️ Closing engine giả định 621/622/627 đã có dữ liệu trong ct00 — nhưng module nguồn (xuất NVL, CP SX) chưa tồn tại
 
@@ -125,7 +127,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 ### 6. Nhập thành phẩm (FG Receipt — TK 155)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | Không có menu riêng cho nhập thành phẩm |
 | Controller / Service | Không tồn tại |
@@ -137,7 +139,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 ### 7. Tính giá thành (Cost Calculation)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | 3 placeholder: `cost-costing` (Tính giá thành SP), `cost-order-cost` (Giá thành theo đơn hàng), `cost-variance` (Phân tích chênh lệch) |
 | Controller / Service | Không tồn tại |
@@ -148,7 +150,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 ### 8. Giá vốn / COGS (TK 632)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** (chỉ closing) |
 | Menu | 6 placeholder: `cogs-sale`, `cogs-by-order`, `cogs-by-product`, `cogs-adjust`, `cogs-transfer`, `cogs-report` |
 | Closing engine | ✅ `EXPENSE_PREFIXES = ['632', '635', '641', '642', '811', '821']` — kết chuyển → 4212 |
@@ -165,7 +167,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 ### 9. Sổ cái (General Ledger)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **EXISTS** |
 | API | Trial Balance, Account Ledger, General Journal |
 | Ghi chú | Hoạt động cho **bất kỳ TK nào** (152/154/155/621/622/627/632) — NẾU có dữ liệu trong ct00 |
@@ -181,7 +183,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 **Đã triển khai (cho TK sản xuất nếu có dữ liệu):**
 
 | Báo cáo | Ghi chú |
-|---|---|
+| --- | --- |
 | B01 Balance Sheet | ✅ TK 152→Hàng tồn kho, TK 154→SXKD dở dang |
 | B02 Income Statement | ✅ TK 632→Giá vốn |
 | Virtual closing | ✅ 621/622/627→154 trong BCTC giữa kỳ |
@@ -190,7 +192,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 **Thiếu (tất cả TODO):**
 
 | Menu ID | Tên |
-|---|---|
+| --- | --- |
 | `cost-material` | Chi phí NVL trực tiếp |
 | `cost-labor` | Chi phí nhân công trực tiếp |
 | `cost-overhead` | Chi phí sản xuất chung |
@@ -209,7 +211,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 ## Bảng tổng hợp
 
 | # | Bước | Trạng thái | Backend | Frontend | Bút toán |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Định mức (BOM) | ❌ TODO | — | — | — |
 | 2 | Lệnh sản xuất | ❌ TODO | — | — | — |
 | 3 | Xuất NVL (152→621) | ❌ TODO | — | Placeholder | Nợ 621/Có 152 (chưa impl) |
@@ -226,7 +228,7 @@ if (/^(621|622|627)/.test(tk)) toInventory += net;
 ## Vấn đề nghiêm trọng
 
 | Mã | Mức | Mô tả |
-|---|---|---|
+| --- | --- | --- |
 | PRD-01 | 🔴 P0 | **8/10 bước hoàn toàn TODO** — không thể chạy chu trình sản xuất |
 | PRD-02 | 🔴 P0 | **Không có bảng DB sản xuất** — 0 migration cho BOM, lệnh SX, xuất NVL, nhập TP, giá thành |
 | PRD-03 | 🔴 P0 | **Không có inventory management** — không có thẻ kho, phiếu xuất/nhập, tồn kho |

@@ -7,6 +7,7 @@ Mục tiêu: ưu tiên phát triển các module kế toán cốt lõi trước,
 ## 1. Ưu tiên phát triển module kế toán trước
 
 ### 1.1 Module nền tảng kế toán
+
 - Danh mục tài khoản kế toán
 - Cấu hình kỳ kế toán
 - Cấu hình chính sách kế toán
@@ -14,6 +15,7 @@ Mục tiêu: ưu tiên phát triển các module kế toán cốt lõi trước,
 - Quy trình duyệt chứng từ
 
 ### 1.2 Module ghi nhận nghiệp vụ kế toán
+
 - Phiếu kế toán tổng hợp
 - Thu/chi tiền mặt
 - Thu/chi ngân hàng
@@ -22,6 +24,7 @@ Mục tiêu: ưu tiên phát triển các module kế toán cốt lõi trước,
 - Bút toán điều chỉnh cuối kỳ
 
 ### 1.3 Module báo cáo tài chính
+
 - Bảng cân đối kế toán
 - Báo cáo kết quả hoạt động kinh doanh
 - Báo cáo lưu chuyển tiền tệ
@@ -30,6 +33,7 @@ Mục tiêu: ưu tiên phát triển các module kế toán cốt lõi trước,
 - Xuất Excel/PDF
 
 ### 1.4 Module kiểm soát và audit
+
 - Khóa kỳ kế toán
 - Audit trail
 - Reconciliation giữa sổ cái, ngân hàng, công nợ
@@ -40,11 +44,13 @@ Mục tiêu: ưu tiên phát triển các module kế toán cốt lõi trước,
 ## 2. Mục tiêu mở API cho tích hợp bên ngoài
 
 MiniERP cần cung cấp API để tiếp nhận dữ liệu từ các hệ thống khác như:
+
 - CRM: khách hàng, đơn hàng, thanh toán, thông tin hợp đồng
 - SCM: nhập kho, xuất kho, nhà cung cấp, đơn đặt hàng
 - MES: lệnh sản xuất, công đoạn, tiến độ, hao hụt, sản lượng thực tế
 
 ### 2.1 Nguyên tắc thiết kế API
+
 - API RESTful, chuẩn JSON
 - Xác thực bằng token hoặc API key
 - Hỗ trợ phân trang, bộ lọc theo thời gian, theo đơn vị, theo trạng thái
@@ -52,18 +58,21 @@ MiniERP cần cung cấp API để tiếp nhận dữ liệu từ các hệ th�
 - Có cơ chế retry và idempotency cho dữ liệu giao dịch
 
 ### 2.2 API cho CRM
+
 - POST /api/v1/integration/crm/customers
 - POST /api/v1/integration/crm/orders
 - POST /api/v1/integration/crm/payments
 - GET /api/v1/integration/crm/orders/{id}
 
 ### 2.3 API cho SCM
+
 - POST /api/v1/integration/scm/purchase-orders
 - POST /api/v1/integration/scm/inventory-movements
 - POST /api/v1/integration/scm/suppliers
 - GET /api/v1/integration/scm/inventory-movements?from=...&to=...
 
 ### 2.4 API cho MES
+
 - POST /api/v1/integration/mes/work-orders
 - POST /api/v1/integration/mes/production-results
 - POST /api/v1/integration/mes/defects
@@ -74,6 +83,7 @@ MiniERP cần cung cấp API để tiếp nhận dữ liệu từ các hệ th�
 ## 3. Mô hình dữ liệu tích hợp
 
 ### 3.1 Dữ liệu nhận từ CRM
+
 - Mã khách hàng
 - Tên khách hàng
 - Đơn hàng
@@ -82,6 +92,7 @@ MiniERP cần cung cấp API để tiếp nhận dữ liệu từ các hệ th�
 - Hạn thanh toán
 
 ### 3.2 Dữ liệu nhận từ SCM
+
 - Mã nhà cung cấp
 - Đơn đặt hàng mua
 - Nhập kho / xuất kho
@@ -89,6 +100,7 @@ MiniERP cần cung cấp API để tiếp nhận dữ liệu từ các hệ th�
 - Tồn kho
 
 ### 3.3 Dữ liệu nhận từ MES
+
 - Mã lệnh sản xuất
 - Số lượng sản xuất
 - Tiến độ công đoạn
@@ -115,17 +127,20 @@ MiniERP cần cung cấp API để tiếp nhận dữ liệu từ các hệ th�
 ## 5. Ưu tiên triển khai
 
 ### Phase 1 – Kế toán cốt lõi
+
 - Danh mục tài khoản
 - Sổ cái
 - Chứng từ và ghi sổ
 - Báo cáo tài chính cơ bản
 
 ### Phase 2 – Tích hợp đầu vào
+
 - API nhận dữ liệu CRM
 - API nhận dữ liệu SCM
 - API nhận dữ liệu MES
 
 ### Phase 3 – Tự động hóa và kiểm soát
+
 - Mapping tự động giữa dữ liệu bên ngoài và tài khoản kế toán
 - Reconciliation tự động
 - Dashboard tổng hợp

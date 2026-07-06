@@ -6,7 +6,7 @@ Người thực hiện: Claude (rà soát tự động toàn hệ thống)
 ## 1. Đường cơ sở source code
 
 | Hạng mục | Giá trị |
-|----------|---------|
+| ---------- | --------- |
 | Branch | `master` |
 | Commit gốc | `f47c5b9` — Feature: Subledger modules (FA/CCDC/Payroll/Insurance) via central Posting Engine, TT99 FS engine, currency/FX, user admin |
 | Thay đổi chưa commit (trước rà soát) | `public/app.js`, `server.js`, `package.json`, `package-lock.json`, `docs/PROJECT_STATUS.md`; file mới: `src/controllers/exportController.js`, `src/controllers/companyController.js`, `src/services/reportExportService.js` |
@@ -17,7 +17,7 @@ Người thực hiện: Claude (rà soát tự động toàn hệ thống)
 ## 2. Đường cơ sở database
 
 | Hạng mục | Giá trị |
-|----------|---------|
+| ---------- | --------- |
 | DB phát triển | `MinERP_DEV` (SQL Server, host cấu hình qua biến môi trường) |
 | DB gốc (chỉ đọc) | `MinERP` |
 | DB cũ KHÔNG dùng | `MiniERP`, `MiniERP_DEV` (bản cũ trùng tên gần giống) |
@@ -27,7 +27,7 @@ Người thực hiện: Claude (rà soát tự động toàn hệ thống)
 ### Migration hiện có (scripts/migrations/)
 
 | # | File | Nội dung | Rollback |
-|---|------|----------|----------|
+| --- | ------ | ---------- | ---------- |
 | 001 | `001_tt99_reporting_up.sql` | Khung báo cáo TT99 (report_frameworks, report_templates, report_lines, report_cashflow_rules) | `001_tt99_reporting_down.sql` |
 | 002 | `002_seed_tt99_templates.js` | Seed mẫu B01/B02/B03 TT99 | re-run 001 down |
 | 003 | `003_add_admin_manage.js`, `003_create_currency_tables.js` | Quyền admin.manage; currencies + exchange_rates | script tự chứa |
@@ -41,7 +41,7 @@ Người thực hiện: Claude (rà soát tự động toàn hệ thống)
 ## 3. Kết quả chạy test hiện có (2026-07-05)
 
 | Bộ test | Kết quả | Ghi chú |
-|---------|---------|---------|
+| --------- | --------- | --------- |
 | `src/config/testLogin.js` | ✅ PASS | Login + dashboard metrics OK |
 | `src/config/testVouchers.js` | ✅ PASS | CRUD + ghi sổ/hủy ghi sổ PK1 trọn vòng đời |
 | `src/config/testReports.js` | ✅ PASS | CĐPS 158 TK, sổ chi tiết, NKC 1000 dòng, audit logs |
@@ -54,7 +54,7 @@ Người thực hiện: Claude (rà soát tự động toàn hệ thống)
 ## 4. Lỗi phát hiện khi rà soát (trước khi sửa)
 
 | Mã | Mô tả | Mức độ | Trạng thái |
-|----|-------|--------|-----------|
+| ---- | ------- | -------- | ----------- |
 | BUG-001 | Menu "Báo Nợ" gắn `BC1` (báo có), menu "Báo Có / UNC" gắn `BN1` (báo nợ) — **nhãn gắn chéo loại chứng từ** | BROKEN | ✅ Đã sửa |
 | BUG-002 | `navigateTo` làm mất `voucherType`: mọi menu tiền mặt mở PC1, mọi menu ngân hàng mở BN1 → **không thể mở danh sách PT1, BC1 từ menu** | BROKEN | ✅ Đã sửa |
 | BUG-003 | `loadAccountingFlowView()` viết đầy đủ nhưng `navigateTo` thiếu nhánh `accounting-flow` → menu rơi vào trang "Sắp có" (dead code) | BROKEN | ✅ Đã sửa |

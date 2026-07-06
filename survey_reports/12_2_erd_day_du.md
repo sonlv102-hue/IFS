@@ -143,6 +143,7 @@ erDiagram
 ```
 
 ## 2. Mô tả Quan hệ logic chính
+
 1. **Quan hệ Header - Detail (Một - Nhiều):**
    - Được liên kết qua trường `stt_rec` (String, 11 ký tự).
    - Ví dụ: `ph11` liên kết với `ct11` qua `stt_rec`. Mỗi chứng từ có 1 dòng header và N dòng chi tiết.

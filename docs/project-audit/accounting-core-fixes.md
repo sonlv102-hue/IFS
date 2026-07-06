@@ -7,7 +7,7 @@ cụ thể bên dưới — không phải bỏ sót.
 ## Đã xử lý
 
 | # | Mô tả | Xử lý | File chính |
-|---|-------|-------|-----------|
+| --- | ------- | ------- | ----------- |
 | 1 | Khóa kỳ vô hiệu khi Sửa/Xóa/Ghi sổ/Hủy ghi sổ | Thêm `assertPeriodOpen()` (chuyển vào `periodService.js` dùng chung) vào `updateVoucher`, `deleteVoucher`, `postVoucher`, `unpostVoucher`, `createVoucher` — **và mở rộng sang cả TSCĐ, CCDC, Lương, BHXH** (audit gốc chỉ nêu voucherController nhưng cùng lỗi tồn tại ở các phân hệ khác) | `voucherController.js`, `periodService.js`, `fixedAssetService.js`, `toolService.js`, `payrollService.js`, `insuranceService.js` |
 | 2 | Admin bypass khóa kỳ | Bỏ hoàn toàn điều kiện `req.user.role !== 'admin'` quanh kiểm tra khóa kỳ — áp dụng cho mọi người dùng. Admin muốn sửa dữ liệu kỳ đã khóa phải Mở lại kỳ trước (có audit trail `period_unlock_log`), không bypass âm thầm | `voucherController.js` |
 | 3 | VoucherService không kiểm soát TK tổng hợp/TK rác | Export `validateDetailAccount()` từ `postingEngine.js`, gọi kiểm tra từng TK/TK đối ứng trước khi ghi `ct00` trong `VoucherService.postVoucher` | `postingEngine.js`, `voucherService.js` |
@@ -25,6 +25,7 @@ cụ thể bên dưới — không phải bỏ sót.
 `sys.indexes`), và đây là bảng kế thừa từ hệ thống khảo sát cũ với ~65.000 giao dịch thật.
 Track B's `02-database-audit.md` ghi nhận **612/754 bảng gốc thiếu Primary Key** — đây là vấn đề
 toàn hệ thống, không riêng `ct00`. Thêm FK vật lý đòi hỏi:
+
 1. Audit toàn bộ dữ liệu `ct00.tk`/`ct00.tk_du`/`ct00.ma_kh` xem có bản ghi mồ côi (tham chiếu
    tài khoản/đối tác đã xóa hoặc đổi mã) hay không — chưa thực hiện.
 2. Nếu có mồ côi, phải quyết định xử lý (sửa dữ liệu gốc? nới lỏng constraint?) — cần phê duyệt
@@ -42,6 +43,7 @@ toàn hệ thống, không riêng `ct00`. Thêm FK vật lý đòi hỏi:
 bằng một patch nhỏ. Trạng thái số (`'0'`/`'2'`) được dùng xuyên suốt ~15 bảng chứng từ gốc
 (`ph11`, `ph41`, `ph46`, `ph51`, `ph56`...) và mọi query/report/service hiện có đều giả định
 định dạng này. Chuẩn hóa đúng cách đòi hỏi:
+
 1. Thiết kế bảng ánh xạ trạng thái chuẩn (hoặc view) cho toàn hệ thống.
 2. Rà soát và sửa **mọi** điểm đọc/ghi trạng thái (voucherController, voucherService, 5 service
    phân hệ mới, toàn bộ report) — phạm vi tương đương một đợt refactor riêng, rủi ro cao nếu làm
@@ -72,7 +74,7 @@ Việc bật kiểm tra `validateDetailAccount` trong `VoucherService` (Lỗi 3)
 trước đó im lặng bỏ qua:
 
 | Bug | Nguyên nhân | Xử lý |
-|-----|-------------|-------|
+| ----- | ------------- | ------- |
 | `validateDetailAccount` không chặn được TK tổng hợp khi gọi từ VoucherService | `tk_i` đọc từ cột `ct11.tk_i` (kiểu CHAR cố định độ dài, đệm khoảng trắng — vd `"152             "`), nhưng query `LIKE @tk + '%'` trong `validateDetailAccount` không tự trim, nên pattern dò "có TK con" luôn sai khớp | Trim `tk`/`tk_du` trước khi gọi `validateDetailAccount` trong `voucherService.js` |
 | FX Revalue post báo lỗi "TK 515 là tài khoản tổng hợp" | `fxRevalueService.computeFxPositions` (code có từ trước) hard-code TK tổng hợp `515`/`635` làm định khoản đề xuất thay vì TK chi tiết | Đổi sang `5157` (Chênh lệch lãi tỷ giá chưa thực hiện) / `6357` (Chênh lệch lỗ tỷ giá chưa thực hiện) — đúng TK đã có sẵn trong hệ thống tài khoản cho mục đích này |
 | FX Revalue post báo lỗi "TK 51111 không hợp lệ" (TK doanh thu) | `computeFxPositions` (code có từ trước) không lọc theo bản chất khoản mục tiền tệ — quét mọi TK có phát sinh ngoại tệ kể cả doanh thu/chi phí, sai với chuẩn mực (chỉ khoản mục tiền tệ: tiền, phải thu, phải trả mới đánh giá lại) | Thêm điều kiện lọc theo `FX_ACCOUNT_PREFIXES` (hằng số đã khai báo sẵn nhưng chưa từng được áp dụng làm điều kiện WHERE) |
@@ -88,3 +90,50 @@ trước đó im lặng bỏ qua:
   post, lịch sử hủy, đối chiếu tổng hợp, FX post/unpost cân đối) — PASS, đã thêm vào `npm test`.
 - Tổng cộng `npm test` chạy 10 bộ — tất cả PASS, exit code 0.
 - Xem `08-acceptance-results.md` cho bảng nghiệm thu chi tiết.
+
+## Cập nhật sau nghiệm thu độc lập (2026-07-05, xem `acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md`)
+
+Nghiệm thu độc lập commit `38e2098` phát hiện 3 điểm cần đính chính so với tóm tắt ở trên:
+
+1. **Lỗi 4 (UNIQUE `acc_events`) không PASS vô điều kiện.** Business key
+   `(source_module, source_ref)` thiếu `ma_dvcs`, trong khi `FixedAssetService.postPeriod` và
+   `ToolService.postPeriod` chủ đích ghi nhiều `acc_events` cùng `source_ref` (`DEP:${period}`,
+   `ALLOC:${period}`) cho các chi nhánh khác nhau trong **cùng một transaction**. Đã tái hiện thực
+   nghiệm (insert thử 2 dòng khác `ma_dvcs`, cùng `source_ref`, trong transaction tự rollback):
+   dòng thứ hai bị chặn bởi chính unique index mới thêm → khi có ≥ 2 chi nhánh phát sinh khấu
+   hao/phân bổ CCDC cùng kỳ, `postPeriod` sẽ rollback toàn bộ, không chi nhánh nào ghi sổ được.
+   Dòng "Đã kiểm tra không có dữ liệu vi phạm trước khi thêm" ở mục 4 phía trên chỉ đúng cho dữ
+   liệu **hiện có** (chỉ 1 chi nhánh `CTY`), không phải cho thiết kế đa chi nhánh mà dự án hướng
+   tới. Khuyến nghị: nhúng `ma_dvcs` vào `source_ref` của 2 sự kiện này (theo đúng khuôn mẫu
+   `fxRevalueService.sourceRefFor()` đã làm đúng).
+2. **Lỗi 5 nên gọi là MITIGATED, không phải đã xử lý xong.** `trg_delete_ct00` chỉ lưu
+   `HOST_NAME()` (tên máy chủ DB, không phải user nghiệp vụ) và không có cột lưu lý do hủy ghi sổ.
+   `PostingEngine.reverseEvent` có lưu `reversed_by`/`reversed_at` vào `acc_events` (đủ cho
+   FA/CCDC/Lương/BHXH/FX/UNC/Closing) nhưng `VoucherService.unpostVoucher` (PK1/PT1/PC1/BC1/BN1 —
+   nhóm chứng từ lớn nhất) không lưu ai/tại sao đã hủy ghi sổ ở đâu cả.
+3. **Phát hiện dữ liệu hỏng còn sót lại:** một bút toán thật vào TK tổng hợp `152`
+   (`stt_rec=APK10079281`, `so_ct='TEST_SUMMARY'`, ngày 2026-07-05 16:17 — trước thời điểm commit)
+   vẫn đang active trong `ct00`/`ph11` của `MinERP_DEV`, phát sinh từ một lần chạy test trong lúc
+   gỡ bug trim-padding khi bước dọn dẹp của test không kiểm tra kết quả `DELETE`. Cần xử lý qua
+   đúng quy trình unpost → delete, xem chi tiết mục C.6 của báo cáo nghiệm thu độc lập.
+
+Xem đầy đủ bằng chứng, phương pháp tái hiện, và các mục PASS khác đã xác nhận (Period Lock, FX
+515/635→5157/6357 xác minh bằng `dmtk` thật, Batch Post, Reconcile) tại
+`acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md`.
+
+## Đã xử lý cả 3 điểm đính chính (2026-07-05, sau khi người phụ trách duyệt)
+
+- **Lỗi 4:** `source_ref` của `FA_DEP_POST`/`TOOL_ALLOC_POST` nay nhúng `ma_dvcs`
+  (`DEP:${period}:${dvcs}` / `ALLOC:${period}:${dvcs}`) — đã tái hiện lại đúng kịch bản va chạm cũ
+  bằng transaction thử nghiệm và xác nhận hết va chạm với định dạng mới.
+- **Dữ liệu hỏng (`stt_rec=APK10079281`, TK `152`):** đã dọn qua đúng quy trình unpost → delete
+  bằng API sản phẩm (không sửa SQL trực tiếp); `ct00`/`ph11`/`ct11` còn 0 dòng, `ct00history` giữ
+  đủ 2 dòng lịch sử.
+- **Lỗi 5:** Migration 013 (`scripts/migrations/013_ct00history_audit_*.sql`, đã chạy) thêm
+  `ct00history.unposted_by`/`unpost_reason`. `VoucherService.unpostVoucher` và
+  `PostingEngine.reverseEvent` (cả 8 nơi gọi) tự cập nhật 2 cột này ngay sau `DELETE FROM ct00`,
+  cùng transaction. Đã xác nhận bằng dữ liệu thật: `unposted_by='admin'` được ghi đúng ở cả đường
+  Voucher lẫn Posting Engine. `unpost_reason` có cột + đã nối API cho voucher, nhưng chưa có UI nhập
+  lý do ở bất kỳ đâu — để ngỏ như một hạng mục P2 riêng.
+- `npm test` chạy lại đầy đủ 10 bộ sau khi sửa — **12/12 PASS** (bộ accounting-core-fixes), exit
+  code 0. Chi tiết đầy đủ ở phần "Phụ lục" cuối `acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md`.

@@ -33,6 +33,7 @@ Qua quá trình truy cập trực tiếp cơ sở dữ liệu `MiniERP` tại `l
 ## 3. Kiến nghị cho Giai đoạn tiếp theo (Phân tích & Thiết kế hệ thống mục tiêu)
 
 Sau khi báo cáo khảo sát này được duyệt, chúng ta sẽ chuyển sang Giai đoạn 2 của dự án. AI đề xuất các định hướng nghiên cứu chính như sau:
+
 1. **Làm rõ nhu cầu thực tế của MiniERP:** Xác định xem MiniERP mục tiêu có cần sử dụng các phân hệ Kho, Bán hàng, Mua hàng, Tài sản cố định đang để trống hay không.
 2. **Chuẩn hóa Schema vật lý:** Khi thiết kế cơ sở dữ liệu mục tiêu, bắt buộc phải bổ sung các ràng buộc Khóa chính (`Primary Key`), Khóa ngoại (`Foreign Key`) và chỉ mục độc nhất (`Unique Index`) để SQL Server (hoặc hệ quản trị dữ liệu mục tiêu) tự động bảo vệ tính toàn vẹn dữ liệu ở mức vật lý, thay vì giao hoàn toàn nhiệm vụ này cho code ứng dụng như hệ thống cũ.
 3. **Thiết kế công cụ Migration & Dọn dẹp dữ liệu:** Cần viết script tự động xử lý các dòng mồ côi và chuẩn hóa các tài khoản `tk = NULL` khi di trú dữ liệu cũ sang database mới.

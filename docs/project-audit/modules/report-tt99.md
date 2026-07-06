@@ -9,7 +9,7 @@
 ## 1. Bảng cân đối số phát sinh (CĐPS)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Nguồn dữ liệu | ✅ OK | `cdtk` (số dư đầu năm) + `ct00` (phát sinh `status='2'`). Hỗ trợ lọc `ma_dvcs` |
 | Số đầu kỳ | ✅ OK | `cdtk.du_no00 + ct00(đầu năm→trước fromDate)` — netting Nợ/Có |
 | Phát sinh trong kỳ | ✅ OK | `ct00.ps_no/ps_co` trong [fromDate,toDate], status='2' |
@@ -27,7 +27,7 @@
 ## 2. Sổ cái (General Ledger / Sổ chi tiết TK)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Nguồn dữ liệu | ✅ OK | `cdtk` (đầu kỳ) + `ct00` (phát sinh chi tiết) |
 | Số dư đầu kỳ | ✅ OK | `cdtk(năm) + ct00(đầu năm→trước fromDate)` |
 | Phát sinh | ✅ OK | Chi tiết từng bút toán: ngày, số CT, TK đối ứng, PS Nợ/Có, diễn giải |
@@ -43,7 +43,7 @@
 ## 3. Sổ nhật ký chung (General Journal)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Nguồn dữ liệu | ✅ OK | `ct00` theo ngày, số CT, stt_rec, status='2' |
 | Phân trang | ✅ OK | OFFSET/FETCH, max 5000 rows |
 | API | ✅ OK | `GET /api/v1/reports/general-journal?fromDate=&toDate=&branch=&page=&limit=` |
@@ -57,7 +57,7 @@
 ## 4. Bảng cân đối kế toán (B01-DN — Báo cáo tình hình tài chính)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Template | ✅ OK | 91 chỉ tiêu (line_code 100→440, gồm 411a, 411b, 420a, 420b) |
 | Mapping TK | ✅ OK | Đọc từ `report_lines.tk_prefixes`, không hard-code |
 | Công thức | ✅ OK | Iterative formula evaluation (guard 25 vòng) |
@@ -82,7 +82,7 @@
 ## 5. Báo cáo kết quả hoạt động kinh doanh (B02-DN)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Template | ✅ OK | 20 chỉ tiêu (01→71) |
 | Mapping TK | ✅ OK | `pl_activity` dùng PS ròng theo `side` (credit cho doanh thu, debit cho chi phí) |
 | Công thức | ✅ OK | `10=01-02`, `20=10-11`, `30=20+21+22-23-25-26`, `50=30+40`, `60=50-51-52` |
@@ -99,7 +99,7 @@
 ## 6. Báo cáo lưu chuyển tiền tệ (B03a-DN — phương pháp trực tiếp)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Template | ✅ OK | 31 chỉ tiêu + 20 cashflow rules |
 | Phân loại dòng tiền | ✅ OK | Rule-based: TK tiền × TK đối ứng → line_code, ưu tiên theo priority |
 | SKIP nội bộ | ✅ OK | Chuyển tiền giữa 111↔112↔113 bỏ qua (không trùng đếm) |
@@ -118,7 +118,7 @@
 ## 7. Thuyết minh báo cáo tài chính (B05-DN)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Template | ❌ THIẾU | Không có template B05-DN trong seed |
 | API | ❌ THIẾU | Không có API riêng cho thuyết minh |
 | UI | ❌ THIẾU | Menu item `rpt-notes` trỏ tới placeholder |
@@ -130,7 +130,7 @@
 ## 8. Công nợ phải thu (AR)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Sổ chi tiết TK 131 | ✅ OK | Dùng view `cash-ledger` với TK=131x |
 | Tách theo đối tác | ✅ PARTIAL | B01 line 131 dùng `per_partner=1` trên `cdkh` — nhưng **sổ chi tiết theo đối tác** chưa có view/API riêng |
 | Báo cáo tuổi nợ | ❌ THIẾU | Menu `rpt-ar-aging` trỏ tới placeholder |
@@ -142,7 +142,7 @@
 ## 9. Công nợ phải trả (AP)
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Sổ chi tiết TK 331 | ✅ OK | Dùng view `cash-ledger` với TK=331x |
 | Tách theo đối tác | ✅ PARTIAL | B01 line 311 dùng `per_partner=1` — sổ chi tiết theo NCC chưa có view riêng |
 | **Vấn đề** | 🔴 RPT-22 | **Thiếu sổ chi tiết công nợ phải trả theo đối tác** |
@@ -152,7 +152,7 @@
 ## 10. Tiền mặt và tiền gửi
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Sổ quỹ tiền mặt (111) | ✅ OK | View `cash-ledger` TK=1111 |
 | Sổ tiền gửi NH (112) | ✅ OK | View `cash-ledger` TK=1121 |
 | B01 mapping | ✅ OK | Line 111: `tk: '111,112,113'` |
@@ -166,7 +166,7 @@
 ## 11. Tài sản cố định
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | B01 mapping TSCĐ | ✅ OK | Lines 222(211), 223(2141), 225(212), 226(2142), 228(213), 229(2143) — nguyên giá + hao mòn |
 | B01 mapping BĐS đầu tư | ✅ OK | Lines 241(217), 242(2147) |
 | Sổ TSCĐ | ❌ THIẾU | Menu `rpt-fa-ledger` trỏ placeholder |
@@ -178,7 +178,7 @@
 ## 12. Công cụ dụng cụ & Chi phí trả trước
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | B01 mapping | ✅ OK | Line 161: `tk: '2421'` (NH), line 271: `tk: '2422'` (DH) |
 | Sổ CCDC | ❌ THIẾU | Chưa có API/view sổ theo dõi CCDC theo mẫu chuẩn |
 | **Vấn đề** | 🔴 RPT-26 | **Thiếu Sổ theo dõi CCDC** theo mẫu TT99 |
@@ -188,7 +188,7 @@
 ## 13. Giá thành & Tồn kho
 
 | Tiêu chí | Kết quả | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | B01 mapping | ✅ OK | Line 141: `tk: '151,152,153,154,155,156,157,158'` |
 | Kết chuyển ảo | ✅ OK | 621/622/627 → 154 khi chưa khóa sổ |
 | Sổ chi phí SX | ❌ THIẾU | Menu `rpt-prod-ledger` trỏ placeholder |
@@ -202,7 +202,7 @@
 ### Lỗi nghiêm trọng (🔴 P1 — Thiếu chức năng bắt buộc)
 
 | Mã | Mô tả | Ảnh hưởng |
-|---|---|---|
+| --- | --- | --- |
 | RPT-04 | Thiếu Excel export Sổ cái | Không xuất được sổ kế toán bắt buộc |
 | RPT-06 | Thiếu Excel export Sổ nhật ký chung | Tương tự |
 | RPT-12 | B02 (KQKD) thiếu view giao diện riêng | Phải xem qua tab chung, không direct access |
@@ -217,7 +217,7 @@
 ### Lỗi trung bình (⚠️ P2 — Cần bổ sung/sửa)
 
 | Mã | Mô tả |
-|---|---|
+| --- | --- |
 | RPT-01 | CĐPS thiếu dòng tổng cộng |
 | RPT-02 | CĐPS thiếu kiểm tra cân đối |
 | RPT-03 | CĐPS chưa phân cấp TK |
@@ -243,7 +243,7 @@
 ### RPT-T01: Bổ sung dòng tổng + kiểm tra cân đối cho CĐPS (RPT-01, RPT-02)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P2 |
 | Phạm vi | Thêm dòng tổng cộng và check cân đối vào API trial-balance + Excel export |
 | File tác động | `src/controllers/reportController.js` (getTrialBalance), `src/services/reportExportService.js` (exportTrialBalanceToExcel) |
@@ -262,7 +262,7 @@
 ### RPT-T02: Phân cấp TK tổng hợp/chi tiết trong CĐPS (RPT-03)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P2 |
 | Phạm vi | Nhóm TK theo cấp cha (3 chữ số → 4 chữ số → chi tiết), tô đậm TK cấp 1, indent TK con |
 | File tác động | `src/controllers/reportController.js`, `src/services/reportExportService.js`, `public/app.js` (view trial-balance) |
@@ -281,7 +281,7 @@
 ### RPT-T03: Excel export Sổ cái (RPT-04)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | Tạo `exportAccountLedgerToExcel()`, route `GET /api/v1/export/ledger` |
 | File tác động | `src/services/reportExportService.js` (thêm function), `src/controllers/exportController.js` (thêm route), `src/routes/` |
@@ -300,7 +300,7 @@
 ### RPT-T04: Excel export Sổ nhật ký chung (RPT-06)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | Tạo `exportGeneralJournalToExcel()`, route `GET /api/v1/export/gj` |
 | File tác động | `src/services/reportExportService.js`, `src/controllers/exportController.js`, `src/routes/` |
@@ -319,7 +319,7 @@
 ### RPT-T05: View giao diện riêng cho B02 KQKD (RPT-12)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | Tạo view/tab `rpt-income` trỏ API `/api/v1/reports/fs?report=B02`, cập nhật FEATURE_REGISTRY |
 | File tác động | `public/app.js` (thêm view + registry entry), `public/style.css` |
@@ -338,7 +338,7 @@
 ### RPT-T06: View giao diện riêng cho B03 LCTT (RPT-15)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | Tạo view/tab `rpt-cashflow` trỏ API `/api/v1/reports/fs?report=B03`, cập nhật FEATURE_REGISTRY |
 | File tác động | `public/app.js`, `public/style.css` |
@@ -357,7 +357,7 @@
 ### RPT-T07: Sổ chi tiết công nợ theo đối tác — AR/AP (RPT-20, RPT-22)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | API sổ chi tiết công nợ tách theo ma_kh cho TK 131 và 331, view/tab `rpt-ap-ledger` |
 | File tác động | `src/controllers/reportController.js` (thêm endpoint), `public/app.js` (thêm view + registry) |
@@ -376,7 +376,7 @@
 ### RPT-T08: Gán cột Thuyết minh cho template B01 (RPT-10)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P2 |
 | Phạm vi | Cập nhật seed `002_seed_tt99_templates.js` gán `note_reference` cho các dòng B01 |
 | File tác động | `scripts/migrations/002_seed_tt99_templates.js` |
@@ -395,7 +395,7 @@
 ### RPT-T09: Xác nhận/sửa các dòng provisional (RPT-08, RPT-13)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P2 |
 | Phạm vi | Rà soát 6 dòng `is_provisional=1` với kế toán trưởng, sửa mapping nếu cần |
 | File tác động | `scripts/migrations/002_seed_tt99_templates.js`, chạy lại seed |
@@ -414,7 +414,7 @@
 ### RPT-T10: Sổ TSCĐ theo mẫu TT99 (RPT-24)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | API + view sổ theo dõi TSCĐ từ bảng `fixed_assets`, đối chiếu sổ cái TK 211/2141 |
 | File tác động | `src/controllers/reportController.js`, `public/app.js`, `src/services/reportExportService.js` |
@@ -433,7 +433,7 @@
 ### RPT-T11: Sổ quỹ tiền mặt và Sổ TGNH theo mẫu riêng (RPT-23)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P2 |
 | Phạm vi | View riêng `rpt-cash-book` (TK 1111) và `rpt-bank-ledger` (TK 112x) với mẫu sổ chuẩn TT99 |
 | File tác động | `public/app.js` (2 view mới + registry), `src/services/reportExportService.js` |
@@ -452,7 +452,7 @@
 ### RPT-T12: Thuyết minh BCTC (B05-DN) — Phase 1 khung sườn (RPT-19)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P1 |
 | Phạm vi | Tạo template B05, API, view cơ bản — phase 1 chỉ tạo khung các mục, pull dữ liệu tự động được từ engine |
 | File tác động | `scripts/migrations/` (template mới), `src/services/financialReportService.js`, `src/controllers/reportController.js`, `public/app.js` |
@@ -471,7 +471,7 @@
 ### RPT-T13: Sổ CCDC và Sổ chi phí SX (RPT-26, RPT-27, RPT-28)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Ưu tiên | P2 |
 | Phạm vi | API + view sổ theo dõi CCDC từ bảng `prepaid_expenses`, sổ chi phí SX từ ct00 TK 621/622/627/154 |
 | File tác động | `src/controllers/reportController.js`, `public/app.js` |
@@ -490,7 +490,7 @@
 ## Thứ tự thực hiện đề xuất
 
 | Đợt | Tickets | Lý do |
-|---|---|---|
+| --- | --- | --- |
 | 1 | RPT-T01, RPT-T08, RPT-T09 | Sửa nhanh data/format — size S, không thay đổi kiến trúc |
 | 2 | RPT-T03, RPT-T04, RPT-T05, RPT-T06 | Excel export + view cho BCTC — P1, hoàn chỉnh bộ BCTC cốt lõi |
 | 3 | RPT-T02, RPT-T07, RPT-T11 | Nâng cấp view: phân cấp, công nợ, sổ quỹ |

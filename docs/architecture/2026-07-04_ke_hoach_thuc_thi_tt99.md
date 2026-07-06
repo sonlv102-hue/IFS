@@ -11,7 +11,7 @@
 ## Kết quả rà soát bộ mẫu TT99 (17 file)
 
 | Nhóm mẫu | File | Đánh giá | Phase |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | B01-DN Báo cáo tình hình tài chính năm | bao-cao-tinh-hinh-tai-chinh | ✅ Lập được từ dữ liệu (cdtk/cdkh/ct00) | **1** |
 | B02-DN KQKD năm | bao-cao-ket-qua-hoat-dong | ✅ Lập được (phát sinh thuần) | **1** |
 | B03-DN LCTT trực tiếp | ...phuong-phap-truc-tiep | ✅ Lập được: ct00 có tk đối ứng → phân loại dòng tiền theo tk_du | **1** |
@@ -39,12 +39,14 @@
    B02 đối chiếu số 2025 với engine TT200.
 
 ## Phase 2 — Sau khi anh test Phase 1
+
 Giữa niên độ (B01a/b...), B03 gián tiếp, in 33 mẫu chứng từ, khóa sổ kỳ + bút toán kết chuyển thật,
 posting rules cấu hình được.
 
-## Phase 3 — Thuyết minh B09 (nhập có kiểm soát), CCDC/TSCĐ, hóa đơn điện tử, IFRS adjustment ledger.
+## Phase 3 — Thuyết minh B09 (nhập có kiểm soát), CCDC/TSCĐ, hóa đơn điện tử, IFRS adjustment ledger
 
 ## Điểm chờ xác nhận nghiệp vụ (không chặn Phase 1, hiển thị minh bạch trên báo cáo)
+
 - Phân loại vay 341x ngắn/dài hạn (34112 VTB, 34115 UOB...) — tạm để **321 Vay ngắn hạn**.
 - Bản chất các TK `131UT*/331UT*` (ủy thác?) — tạm xử lý như công nợ thường theo đối tác.
 - Ký quỹ 244 → tạm vào 135 Phải thu ngắn hạn khác.

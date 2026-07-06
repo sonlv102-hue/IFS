@@ -3,17 +3,20 @@
 Hệ thống cơ sở dữ liệu hiện tại của MiniERP là một hệ thống kế toán - tài chính độc lập chạy trên Microsoft SQL Server. Dưới đây là các thông số tổng quan chi tiết được khảo sát trực tiếp từ database.
 
 ## 1. Thông tin Máy chủ & Phiên bản
+
 - **Loại cơ sở dữ liệu:** Microsoft SQL Server
 - **Phiên bản chi tiết:** Microsoft SQL Server 2016 (SP3-GDR) (KB5084821) - 13.0.6485.1 (X64) Web Edition (64-bit)
 - **Hệ điều hành chạy máy chủ:** Windows 10 Pro 10.0 <X64> (Build 26200)
 - **Tên cơ sở dữ liệu:** `MiniERP` (Tên file logic: `SIM` và `SIM_log`)
 
 ## 2. Dung lượng & Tệp tin vật lý
+
 - **Tệp dữ liệu chính (.mdf):** `F:\MiniERP\Database\MiniERP.mdf` - **1,023 MB**
 - **Tệp nhật ký giao dịch (.ldf):** `F:\MiniERP\Database\MiniERP_log.ldf` - **21 MB**
 - **Tổng dung lượng vật lý:** **1,044 MB** (~1.02 GB)
 
 ## 3. Thống kê Số lượng Đối tượng cơ sở dữ liệu
+
 | Loại đối tượng | Số lượng thực tế | Ghi chú |
 | :--- | :--- | :--- |
 | **Bảng (Table)** | 754 | Bao gồm danh mục, bảng chứng từ, bảng tạm và bảng lưu vết. |
@@ -26,6 +29,7 @@ Hệ thống cơ sở dữ liệu hiện tại của MiniERP là một hệ th�
 | **Index (Chỉ mục)** | 1351 | Hầu hết là chỉ mục không độc lập (Non-Unique, Non-Clustered) tạo tự động theo trường khóa. |
 
 ## 4. Top 10 Bảng lớn nhất theo số lượng bản ghi
+
 | STT | Tên bảng | Số lượng bản ghi | Mục đích/Loại dữ liệu |
 | :--- | :--- | :--- | :--- |
 | 1 | `ct00history` | 513,932 | Lịch sử xóa/ghi sổ chứng từ (General Ledger Audit History) |
@@ -40,6 +44,7 @@ Hệ thống cơ sở dữ liệu hiện tại của MiniERP là một hệ th�
 | 10 | `ctnkc` | 13,052 | Sổ nhật ký chung chi tiết (General Journal Line Index) |
 
 ## 5. Các bảng nghiệp vụ được sử dụng nhiều nhất (Active Tables)
+
 Hệ thống MiniERP hiện tại tập trung nghiệp vụ chính vào **Thu/Chi Tiền mặt, Tiền gửi Ngân hàng và Ghi sổ Tổng hợp (General Ledger)**. Dưới đây là các bảng phát sinh dữ liệu lớn nhất theo phân hệ:
 
 1. **Phân hệ Sổ cái (General Ledger):**

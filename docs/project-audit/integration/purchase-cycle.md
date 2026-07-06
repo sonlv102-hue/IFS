@@ -44,7 +44,7 @@ flowchart LR
 ### 1. Đề nghị mua (Purchase Request)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | Không có mục nào cho "Đề nghị mua" trong `MENU_CONFIG` |
 | Controller / Service | Không tồn tại |
@@ -53,6 +53,7 @@ flowchart LR
 | FEATURE_REGISTRY | Không đăng ký |
 
 **Vấn đề:**
+
 - 🔴 Toàn bộ module cần thiết kế. Tài liệu ghi "cần khảo sát nghiệp vụ trước (Blueprint dệt-may)"
 
 ---
@@ -60,7 +61,7 @@ flowchart LR
 ### 2. Đơn mua hàng (Purchase Order)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | Không có. Chỉ xuất hiện gián tiếp trong label: `ap-by-po` ("Công nợ theo đơn mua hàng") — placeholder |
 | Controller / Service | Không tồn tại |
@@ -68,6 +69,7 @@ flowchart LR
 | API | Không có |
 
 **Vấn đề:**
+
 - 🔴 AP module tham chiếu PO (`ap-by-po`) nhưng master data PO chưa tồn tại
 
 ---
@@ -75,7 +77,7 @@ flowchart LR
 ### 3. Nhập kho (Goods Receipt)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | `inv-receipt-post` ("Chứng từ nhập kho cần hạch toán") — placeholder duy nhất |
 | Controller / Service | Không tồn tại (`inventoryController.js` không có) |
@@ -84,6 +86,7 @@ flowchart LR
 | Bút toán kỳ vọng | Nợ 152/153/156 — Có 331 |
 
 **Vấn đề:**
+
 - 🔴 Không có `posting_rules` cho sự kiện nhập kho
 - 🔴 Toàn bộ phân hệ tồn kho (16 menu items) chưa triển khai
 
@@ -92,7 +95,7 @@ flowchart LR
 ### 4. Hóa đơn mua (Purchase Invoice)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ❌ **TODO** |
 | Menu | `ap-invoice` ("Hóa đơn mua hàng cần hạch toán") — placeholder |
 | Controller / Service | Không tồn tại |
@@ -101,6 +104,7 @@ flowchart LR
 | Bút toán kỳ vọng | Nợ 152+133(VAT) — Có 331 |
 
 **Vấn đề:**
+
 - 🔴 UNC tham chiếu `ref_type='invoice'` nhưng chỉ nhập free-text, không liên kết bảng hóa đơn
 - 🔴 Thiếu xử lý VAT đầu vào (TK 133)
 
@@ -109,7 +113,7 @@ flowchart LR
 ### 5. Công nợ phải trả (AP — TK 331)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ⚠️ **PARTIAL** |
 | Menu | 17 mục menu AP đầy đủ (`ap-vendors` → `ap-summary`) — tất cả TODO |
 | Dashboard | ✅ Hiển thị số dư TK 331 từ `ct00` (`SUM(ps_co - ps_no) WHERE tk LIKE '331%'`) |
@@ -124,12 +128,13 @@ flowchart LR
 **Bút toán thực tế:**
 
 | Nguồn | Nợ | Có | Ghi chú |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | PK1 thủ công | 152/153/133/... | 331 | Kế toán tự lập phiếu |
 | UNC_PAID | 331 | 112x | Qua PostingEngine |
 | BN1 | Theo detail line | 112x | Qua VoucherService |
 
 **Vấn đề:**
+
 - ⚠️ AP balance chỉ là **derived** từ ct00, không có sổ phụ riêng
 - ⚠️ Không có matching invoice ↔ payment
 - ⚠️ 16/17 chức năng AP = placeholder
@@ -139,7 +144,7 @@ flowchart LR
 ### 6. Ủy nhiệm chi (UNC)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **PARTIAL** (hoạt động, thiếu test) |
 | Menu | `bank-transfer-order` → tab `bank-unc` |
 | FEATURE_REGISTRY | `'bank-unc': 'partial'` — "UI+API+DB hoạt động, thiếu test (BK-T04)" |
@@ -148,6 +153,7 @@ flowchart LR
 | API | 14 endpoints: CRUD + submit/approve/send/paid/cancel + post/unpost + copy + print |
 
 **Luồng trạng thái:**
+
 ```
 draft → pending → approved → sent → paid → posted
                                          ↗ cancel (từ draft/pending/approved/sent)
@@ -160,6 +166,7 @@ draft → pending → approved → sent → paid → posted
 | TK do user chọn (331/6xx/1xx/...) | TK ngân hàng (112x từ `dm_bank_accounts`) | Qua PostingEngine, `ma_ct = 'UN1'` |
 
 **Tính năng nổi bật:**
+
 - ✅ Chống trùng thanh toán (`assertNoDuplicateRefs`)
 - ✅ Kiểm tra số dư / hạn mức (`checkBalance`)
 - ✅ Kiểm tra khóa kỳ
@@ -167,6 +174,7 @@ draft → pending → approved → sent → paid → posted
 - ✅ Copy UNC, In mẫu
 
 **Vấn đề:**
+
 - ⚠️ Thiếu automated test (ticket BK-T04)
 - ⚠️ `ref_type='invoice'` chỉ match text, không link bảng hóa đơn thật
 
@@ -175,7 +183,7 @@ draft → pending → approved → sent → paid → posted
 ### 7. Báo Nợ (BN1)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **DONE** |
 | Menu | `bank-debit` → tab `bank`, voucherType `BN1` |
 | FEATURE_REGISTRY | `'bank': 'done'` |
@@ -192,6 +200,7 @@ draft → pending → approved → sent → paid → posted
 **Luồng trạng thái:** `Draft ('0') → Posted ('2')` — đơn giản 2 trạng thái (khác UNC có 6 trạng thái)
 
 **Vấn đề:**
+
 - ⚠️ BN1 vs UNC có chức năng chồng lấn — cả hai đều ghi Nợ ngân hàng nhưng BN1 không có phê duyệt
 
 ---
@@ -205,7 +214,7 @@ draft → pending → approved → sent → paid → posted
 **Hai engine ghi sổ song song:**
 
 | Engine | Áp dụng cho | File |
-|---|---|---|
+| --- | --- | --- |
 | VoucherService | PK1, PT1, PC1, BC1, BN1 | [voucherService.js](file:///f:/MiniERP/src/services/voucherService.js) |
 | PostingEngine | TSCĐ, CCDC, Lương, BHXH, UNC, Kết chuyển | [postingEngine.js](file:///f:/MiniERP/src/services/postingEngine.js) |
 
@@ -220,7 +229,7 @@ draft → pending → approved → sent → paid → posted
 ### 9. Sổ cái (ct00)
 
 | Tiêu chí | Kết quả |
-|---|---|
+| --- | --- |
 | **Trạng thái** | ✅ **DONE** |
 | Bảng chính | `ct00` — sổ cái tập trung, mọi module đều ghi vào đây |
 | Lịch sử | `ct00history` — trigger `trg_delete_ct00` lưu bản ghi bị xóa |
@@ -238,7 +247,7 @@ draft → pending → approved → sent → paid → posted
 **Báo cáo đã triển khai (hoạt động cho TK 331 nếu có dữ liệu):**
 
 | Báo cáo | API | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Bảng CĐPS | `GET /api/v1/reports/trial-balance` | ✅ Hiển thị TK 331 |
 | Sổ chi tiết TK | `GET /api/v1/reports/account-ledger?account=331` | ✅ Generic, không tách đối tác |
 | Sổ NKC | `GET /api/v1/reports/general-journal` | ✅ |
@@ -248,7 +257,7 @@ draft → pending → approved → sent → paid → posted
 **Báo cáo mua hàng THIẾU (tất cả TODO):**
 
 | Menu ID | Tên | Trạng thái |
-|---|---|---|
+| --- | --- | --- |
 | `ap-detail-ledger` | Sổ chi tiết công nợ NCC | ❌ TODO |
 | `ap-summary` | Báo cáo tổng hợp công nợ PT | ❌ TODO |
 | `ap-aging` | Tuổi nợ phải trả | ❌ TODO |
@@ -262,7 +271,7 @@ draft → pending → approved → sent → paid → posted
 ## Bảng tổng hợp
 
 | # | Bước | Trạng thái | Backend | Frontend | Bút toán |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | Đề nghị mua | ❌ TODO | — | — | — |
 | 2 | Đơn mua hàng | ❌ TODO | — | — | — |
 | 3 | Nhập kho | ❌ TODO | — | Placeholder | Nợ 152/Có 331 (chưa impl) |
@@ -279,7 +288,7 @@ draft → pending → approved → sent → paid → posted
 ## Vấn đề nghiêm trọng
 
 | Mã | Mức | Mô tả |
-|---|---|---|
+| --- | --- | --- |
 | PUR-01 | 🔴 P0 | **Bước 1–4 hoàn toàn chưa triển khai** — không thể chạy chu trình mua hàng end-to-end. Chờ Blueprint ERP dệt-may |
 | PUR-02 | 🔴 P1 | **AP module 16/17 chức năng = placeholder** — không có sổ phụ, tuổi nợ, đối chiếu |
 | PUR-03 | ⚠️ P2 | **UNC ↔ Invoice gap** — UNC tham chiếu hóa đơn bằng text, không link bảng thật → risk trùng thanh toán |

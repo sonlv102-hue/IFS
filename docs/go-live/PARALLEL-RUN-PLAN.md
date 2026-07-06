@@ -10,7 +10,7 @@
 ## 1. Mục tiêu
 
 | Mục tiêu | Tiêu chí thành công |
-|---|---|
+| --- | --- |
 | Xác nhận số liệu MiniERP khớp hệ thống hiện tại | Sai lệch = 0 VND sau giải thích |
 | Xác nhận bút toán hạch toán đúng nghiệp vụ | Nợ = Có, đúng TK, đúng kỳ |
 | Xác nhận BCTC TT99 lập được và khớp | B01 + B02 + B03 cân đối |
@@ -25,7 +25,7 @@
 > Tất cả điều kiện dưới đây phải PASS trước ngày D (ngày bắt đầu kỳ song song). Nếu chưa đạt, hoãn kỳ song song sang tháng tiếp theo.
 
 | # | Điều kiện | Kiểm tra | Người xác nhận |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | **3 lỗi P0 đã sửa**: khóa kỳ vô hiệu, admin bypass, TK tổng hợp không validate | Test regression pass | Trưởng phòng IT |
 | 2 | **UNIQUE constraint** trên `acc_events(source_module, source_ref)` đã thêm | Migration pass | DBA |
 | 3 | **Migration DB** đã chạy thành công trên môi trường production | 43/43 test PASS | DBA |
@@ -47,7 +47,7 @@
 ### 3.1 Nghiệp vụ nhập song song hàng ngày
 
 | Loại chứng từ | Hệ thống cũ | MiniERP | Ghi chú |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Phiếu thu tiền mặt (PT1)** | Nhập vào sổ quỹ | Nhập PT1 → Post | Khớp số CT, ngày, số tiền, TK đối ứng |
 | **Phiếu chi tiền mặt (PC1)** | Nhập vào sổ quỹ | Nhập PC1 → Post | Tương tự PT1 |
 | **Báo Có ngân hàng (BC1)** | Nhập vào sổ NH | Nhập BC1 → Post | Số CK, ngân hàng, TK thụ hưởng |
@@ -58,7 +58,7 @@
 ### 3.2 Nghiệp vụ nhập song song theo sự kiện
 
 | Sự kiện | Thời điểm | Hành động |
-|---|---|---|
+| --- | --- | --- |
 | Ghi tăng TSCĐ | Ngay khi phát sinh | Nhập vào module TSCĐ MiniERP + hệ thống cũ |
 | Ghi tăng CCDC | Ngay khi phát sinh | Tương tự |
 | Tính lương tháng | Đầu tháng tiếp theo | Tính trong MiniERP + hệ thống cũ, đối chiếu trước khi duyệt |
@@ -73,7 +73,7 @@
 > Các module chưa có trong MiniERP — kế toán nhập vào hệ thống cũ như bình thường, sau đó tổng kết vào MiniERP bằng PK1 (phiếu tổng hợp).
 
 | Nghiệp vụ | Cách xử lý trong MiniERP |
-|---|---|
+| --- | --- |
 | Đề nghị mua / PO / Nhập kho | PK1 tổng hợp cuối ngày: Nợ 152/153/156 / Có 331 |
 | Hóa đơn bán hàng | PK1 tổng hợp: Nợ 131 / Có 511+3331 và Nợ 632 / Có 155 |
 | Xuất kho / COGS | Bao gồm trong PK1 bán hàng |
@@ -86,7 +86,7 @@
 ### 4.1 Đối chiếu HÀNG NGÀY (trước 08:30 sáng hôm sau)
 
 | # | Nội dung đối chiếu | Công cụ MiniERP | Ngưỡng cảnh báo |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | D-01 | **Tổng PS Nợ = Tổng PS Có** trong ngày | GET /api/v1/reports/trial-balance (fromDate=toDate=hôm qua) | ≠ 0 → báo ngay |
 | D-02 | **Số dư TK tiền mặt (111)** khớp sổ quỹ | Account Ledger TK 111 | Sai lệch > 0 VND |
 | D-03 | **Số dư TK tiền gửi NH (112)** khớp sao kê NH | Account Ledger TK 112 | Sai lệch > 0 VND |
@@ -102,7 +102,7 @@
 ### 4.2 Đối chiếu HÀNG TUẦN (thứ Sáu 16:00)
 
 | # | Nội dung đối chiếu | Công cụ MiniERP | Ngưỡng cảnh báo |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | W-01 | **Bảng cân đối phát sinh** toàn kỳ đến tuần | CĐPS | Lệch TK bất kỳ |
 | W-02 | **Số dư TK 131** (công nợ phải thu) theo từng KH | Account Ledger 131 | Sai lệch > 1,000 VND |
 | W-03 | **Số dư TK 331** (công nợ phải trả) theo từng NCC | Account Ledger 331 | Sai lệch > 1,000 VND |
@@ -121,7 +121,7 @@
 ### 4.3 Đối chiếu CUỐI KỲ (ngày cuối tháng + 3 ngày làm việc)
 
 | # | Nội dung đối chiếu | Công cụ MiniERP | Tiêu chí pass |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | M-01 | **B01 — Bảng cân đối kế toán** | GET /api/v1/reports/fs?report=B01 | Tổng TS = Tổng NV; khớp hệ thống cũ ≤ 1,000 VND |
 | M-02 | **B02 — Kết quả kinh doanh** | GET /api/v1/reports/fs?report=B02 | Lợi nhuận trước thuế khớp ≤ 1,000 VND |
 | M-03 | **B03 — Lưu chuyển tiền tệ** | GET /api/v1/reports/fs?report=B03 | Tiền cuối kỳ (line 70) = thực tế |
@@ -146,7 +146,7 @@
 ## 5. Phân công trách nhiệm
 
 | Vai trò | Họ tên | Trách nhiệm | Liên hệ |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Kế toán trưởng** | _________________ | Xác nhận mọi sai lệch, ký biên bản cuối kỳ, quyết định kéo dài/kết thúc song song | ________ |
 | **Kế toán tổng hợp** | _________________ | Đối chiếu hàng ngày D-01→D-05, nhập PK1 tổng hợp | ________ |
 | **Kế toán tiền mặt** | _________________ | Nhập PT1/PC1 song song, đối chiếu TK 111 | ________ |
@@ -167,7 +167,7 @@
 ### 6.1 Phân loại sai lệch
 
 | Loại | Định nghĩa | Thời hạn xử lý |
-|---|---|---|
+| --- | --- | --- |
 | **Critical (C)** | Sai lệch tiền mặt/ngân hàng > 0 VND; CĐPS mất cân; B01 mất cân đối | **Trong ngày, dừng nhập nếu cần** |
 | **Major (M)** | Sai lệch công nợ 131/331 > 1,000 VND; lương 334 bất kỳ | **2 ngày làm việc** |
 | **Minor (m)** | Sai lệch làm tròn ≤ 1,000 VND đã giải thích được | **Cuối kỳ trước ký biên bản** |
@@ -197,7 +197,7 @@ Kế toán trưởng ký xác nhận
 ### 6.3 Nguyên nhân sai lệch điển hình và cách xử lý
 
 | Nguyên nhân | Xử lý |
-|---|---|
+| --- | --- |
 | Nhập vào hệ thống cũ nhưng quên nhập MiniERP | Nhập bổ sung MiniERP, ghi rõ lý do delay |
 | Ngày hạch toán khác nhau (ví dụ: nhập trước/sau 24:00) | Điều chỉnh ngày trong MiniERP để khớp |
 | TK sử dụng khác nhau | Xác nhận TK nào đúng nghiệp vụ, cập nhật mapping |
@@ -214,7 +214,7 @@ Kế toán trưởng ký xác nhận
 **MiniERP đủ điều kiện thay thế hệ thống cũ khi ĐẦY ĐỦ các điều kiện sau:**
 
 | # | Điều kiện | Người xác nhận | Chữ ký |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | **Không còn sai lệch tiền, kho, công nợ chưa giải thích** — tất cả sai lệch đã RESOLVED | Kế toán trưởng | _______ |
 | 2 | **Sổ cái cân Nợ/Có** — CĐPS: Tổng PS Nợ = PS Có, Tổng dư Nợ = dư Có | Kế toán trưởng | _______ |
 | 3 | **Số dư chi tiết khớp tổng hợp** — TK 111, 112, 131, 331, 334, 338, 211, 242 | Kế toán trưởng | _______ |
@@ -224,14 +224,14 @@ Kế toán trưởng ký xác nhận
 | 7 | **Người dùng nghiệp vụ ký xác nhận** đã thao tác thành thạo, không cần hỗ trợ liên tục | Từng kế toán viên | _______ |
 | 8 | **Tất cả M-01→M-14** cuối kỳ đều PASS | Kế toán trưởng | _______ |
 
-### 7.2 Kéo dài sang kỳ 2 nếu:
+### 7.2 Kéo dài sang kỳ 2 nếu
 
 - Còn sai lệch Critical chưa giải thích tại ngày cuối kỳ
 - Lỗi P0 mới phát sinh trong kỳ
 - Người dùng chưa thao tác độc lập được sau 3 tuần
 - Kế toán trưởng không ký xác nhận
 
-### 7.3 Dừng khẩn cấp nếu:
+### 7.3 Dừng khẩn cấp nếu
 
 - Phát hiện dữ liệu ct00 bị corrupt
 - Sổ cái mất cân đối và không xác định được nguyên nhân trong 4 giờ
@@ -242,7 +242,7 @@ Kế toán trưởng ký xác nhận
 ## 8. Lịch tổng thể kỳ song song
 
 | Tuần | Hoạt động chính | Mốc quan trọng |
-|---|---|---|
+| --- | --- | --- |
 | **T-2 (trước 2 tuần)** | Kiểm tra điều kiện tiên quyết, nhập số dư đầu kỳ | ✅ Sign-off điều kiện tiên quyết |
 | **T-1 (tuần trước)** | Nhập danh mục, test nghiệm thu cuối, huấn luyện | ✅ Tập huấn xong |
 | **Ngày D** | Bắt đầu kỳ song song, nhập song song từ ngày đầu tiên | ✅ Kick-off meeting |
@@ -257,7 +257,7 @@ Kế toán trưởng ký xác nhận
 ## 9. Rủi ro và phương án dự phòng
 
 | Rủi ro | Xác suất | Ảnh hưởng | Phương án xử lý |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Lỗi P0 mới phát sinh | Thấp | Cao | Dừng song song, fix, restart |
 | Kế toán viên nhập thiếu vào MiniERP | Cao | Trung bình | Checklist cuối ngày, supervisor review |
 | Hệ thống MiniERP chậm giờ cao điểm | Trung bình | Thấp | Tối ưu query, thêm index |
@@ -268,6 +268,7 @@ Kế toán trưởng ký xác nhận
 ---
 
 *Tài liệu liên quan:*
+
 - [RECONCILIATION-TEMPLATE.md](file:///f:/MiniERP/docs/go-live/RECONCILIATION-TEMPLATE.md) — Mẫu ghi nhận sai lệch
 - [GO-LIVE-READINESS.md](file:///f:/MiniERP/docs/project-audit/GO-LIVE-READINESS.md) — Chốt tình trạng sẵn sàng
 - [CHECKPOINT.md](file:///f:/MiniERP/docs/project-audit/CHECKPOINT.md) — Lịch sử audit

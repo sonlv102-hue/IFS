@@ -11,6 +11,7 @@ Chứng từ phát sinh → Hạch toán → Đối chiếu → Khóa sổ → B
 ## 3.1. Trạng thái hiện tại
 
 ### Đã triển khai trong code hiện tại
+
 - Đăng nhập và xác thực bằng JWT.
 - Phân quyền theo permission code như `dashboard.view`, `jv.view`, `reports.view`, `admin.view`, `admin.manage`.
 - Giao diện SPA có sidebar động, render theo quyền người dùng.
@@ -20,6 +21,7 @@ Chứng từ phát sinh → Hạch toán → Đối chiếu → Khóa sổ → B
 - Nhật ký hệ thống: `audit_logs`.
 
 ### Menu đang chạy thực tế
+
 Menu hiện tại được render từ frontend theo quyền, gồm các nhóm chính:
 
 1. Tổng quan
@@ -50,6 +52,7 @@ Menu hiện tại được render từ frontend theo quyền, gồm các nhóm c
 ## 3.2. Cấu trúc menu theo luồng nghiệp vụ
 
 ### A. Chứng từ phát sinh
+
 - Tổng quan kế toán
 - Phiếu kế toán (PK1)
 - Thu chi tiền mặt (PT1/PC1)
@@ -58,22 +61,26 @@ Menu hiện tại được render từ frontend theo quyền, gồm các nhóm c
 - Danh mục khách hàng & đối tác
 
 ### B. Hạch toán
+
 - Ghi sổ chứng từ
 - Hủy ghi sổ
 - Nhật ký chung
 - Sổ cái / sổ chi tiết tài khoản
 
 ### C. Đối chiếu
+
 - Đối chiếu tài khoản ngân hàng / quỹ
 - Đối chiếu công nợ
 - Đối chiếu chứng từ với sổ cái
 
 ### D. Khóa sổ
+
 - Khóa kỳ kế toán
 - Mở lại kỳ kế toán
 - Cảnh báo kỳ chưa khóa
 
 ### E. Báo cáo
+
 - Bảng cân đối phát sinh
 - Sổ quỹ / sổ chi tiết
 - Sổ nhật ký chung
@@ -85,12 +92,14 @@ Menu hiện tại được render từ frontend theo quyền, gồm các nhóm c
 ## 3.3. Ma trận quyền hiện tại
 
 ### Vai trò hiện có
+
 - Admin: toàn quyền hệ thống.
 - Kế toán trưởng: xem và xử lý chứng từ, báo cáo, hủy ghi sổ.
 - Kế toán viên: tạo/sửa/xóa chứng từ, xem báo cáo.
 - Thủ quỹ: chỉ xem dữ liệu quỹ, ngân hàng và dashboard.
 
 ### Permission đang dùng
+
 - `dashboard.view`
 - `accounts.view`
 - `partners.view`
@@ -111,6 +120,7 @@ Menu hiện tại được render từ frontend theo quyền, gồm các nhóm c
 - `admin.manage`
 
 ### Nguyên tắc triển khai tiếp theo
+
 - Menu phải render theo `user.permissions`.
 - Các module mới cần thêm permission riêng thay vì dùng chung toàn hệ thống.
 - Luồng đối chiếu, khóa sổ và báo cáo nên được nhóm thành menu con riêng trong từng phân hệ.

@@ -5,7 +5,7 @@ Ngày lập: 2026-07-05. Trạng thái theo quy tắc DONE/PARTIAL/BROKEN/TODO (
 ## 1. Tổng hợp theo phân hệ
 
 | Phân hệ | UI | API | DB | Hạch toán | Trạng thái tổng | Khoảng trống chính |
-|---------|----|----|----|-----------|-----------------|--------------------|
+| --------- | ---- | ---- | ---- | ----------- | ----------------- | -------------------- |
 | Tổng quan kế toán | 3/12 view | metrics | ct00 | — | PARTIAL | Cảnh báo (mất cân đối, công nợ quá hạn, kỳ chưa khóa), biểu đồ doanh thu/dòng tiền |
 | Quỹ tiền mặt | PT1/PC1 + sổ quỹ | vouchers | ct00 | ✅ | PARTIAL | Tạm ứng/hoàn ứng, đề nghị thanh toán, kiểm kê quỹ, chuyển quỹ, báo cáo ngày |
 | Ngân hàng | BC1/BN1 + sổ | vouchers | ct00 | ✅ | PARTIAL | **UNC, giấy nộp tiền, chuyển nội bộ, vay/trả vay, phí/lãi, sao kê + đối chiếu, hạn mức** |
@@ -26,7 +26,7 @@ Ngày lập: 2026-07-05. Trạng thái theo quy tắc DONE/PARTIAL/BROKEN/TODO (
 ## 2. Phân hệ Ngân hàng — rà soát chi tiết (theo yêu cầu nghiệm thu)
 
 | Chức năng | UI | API | DB | Hạch toán | Trạng thái |
-|-----------|----|----|----|-----------|-----------|
+| ----------- | ---- | ---- | ---- | ----------- | ----------- |
 | Báo Có (BC1) | ✅ (đã sửa nhãn) | ✅ | ✅ ct00 | ✅ | DONE |
 | Báo Nợ (BN1) | ✅ (đã sửa nhãn) | ✅ | ✅ ct00 | ✅ | DONE |
 | Ủy nhiệm chi | placeholder | — | — | — | TODO → **BANK-UNC** |

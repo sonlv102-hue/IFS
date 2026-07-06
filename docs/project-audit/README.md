@@ -12,7 +12,7 @@ Toàn hệ thống: đường cơ sở, feature matrix 241 menu item, database/A
 kế hoạch triển khai theo giai đoạn (G1 nền tảng → GĐ2 Ngân hàng), sổ nghiệm thu.
 
 | File | Nội dung |
-|------|----------|
+| ------ | ---------- |
 | `01-current-state.md` | Đường cơ sở source + DB + kết quả 4 test gốc + 5 lỗi BROKEN đã sửa |
 | `02-feature-matrix.md` | 241 menu item, sinh tự động từ MENU_CONFIG + FEATURE_REGISTRY |
 | `03-database-audit.md` | 34 bảng mới, bảng gốc đọc/ghi, khoảng trống dữ liệu Ngân hàng |
@@ -29,7 +29,7 @@ Cùng phạm vi kiểm kê menu (241 item, khớp số liệu với Track A) nh�
 Track A chưa làm:
 
 | File | Nội dung | Trạng thái |
-|------|----------|-----------|
+| ------ | ---------- | ----------- |
 | `00-project-map.md` | Bản đồ tổng thể dự án | Tham khảo |
 | `01-menu-placeholder-audit.md` | Kiểm kê 241 menu item (độc lập, khớp 55 DONE / 186 TODO với Track A) | Tham khảo |
 | `02-database-audit.md` | **Phát hiện: 612/754 bảng gốc thiếu Primary Key, thiếu Foreign Key vật lý toàn hệ thống** | ⚠ Chưa xử lý — đưa vào backlog |

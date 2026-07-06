@@ -7,7 +7,7 @@ Admin role bypass mọi permission check (theo quyết định 2026-07-04).
 ## 1. Danh mục endpoint (theo nhóm)
 
 | Nhóm | Endpoint | Quyền | Trạng thái |
-|------|----------|-------|-----------|
+| ------ | ---------- | ------- | ----------- |
 | Auth | POST `/auth/login`; GET `/auth/me` | — / token | DONE (test PASS) |
 | Dashboard | GET `/dashboard/metrics` | dashboard.view | DONE |
 | Danh mục | GET `/accounts`, `/accounts/:tk` | accounts.view | DONE |
@@ -36,7 +36,7 @@ Admin role bypass mọi permission check (theo quyết định 2026-07-04).
 ## 2. Phát hiện
 
 | Mã | Phát hiện | Đề xuất |
-|----|-----------|---------|
+| ---- | ----------- | --------- |
 | API-001 | Mutation currencies/exchange-rates chỉ yêu cầu `admin.view` | Nâng lên `admin.manage` (đổi 7 dòng server.js — không ảnh hưởng admin) |
 | API-002 (OBS-001) | `authenticateToken` nhận token qua `req.query.token` (dùng cho print/export popup) — token lộ trong URL | Chuyển popup sang cookie ngắn hạn hoặc POST + blob; xử lý trong GĐ1 kế hoạch |
 | API-003 | Chưa có endpoint cho: UNC, sao kê ngân hàng, đối chiếu, công nợ (aging/đối chiếu), kho, thuế, ngân sách | Theo backlog 07 |

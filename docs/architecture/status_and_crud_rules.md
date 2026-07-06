@@ -29,7 +29,8 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
-### Chi tiết hành động theo từng trạng thái:
+### Chi tiết hành động theo từng trạng thái
+
 - **Trạng thái Bản nháp (Draft - `status = '0'`):**
   - Người lập được quyền sửa đổi nội dung, thêm/bớt dòng chi tiết.
   - Người lập được quyền xóa (soft delete) hoặc hủy bỏ chứng từ.
@@ -46,17 +47,20 @@ stateDiagram-v2
 ## 4.2. Quy tắc Thao tác Dữ liệu (CRUD Safety Rules)
 
 ### 1. Quy tắc Tạo mới (Create)
+
 - **Validation đầu vào:** Kiểm tra định dạng ngày hạch toán, số tiền không được âm.
 - **Tính toàn vẹn khóa:** Kiểm tra tài khoản hạch toán (`tk_i`) phải tồn tại trong `dmtk` và ở trạng thái đang hoạt động. Mã khách hàng (`ma_kh_i`) phải tồn tại trong `dmkh` (nếu tài khoản yêu cầu theo dõi công nợ).
 - **Tính cân đối kế toán:** Tổng số tiền phát sinh Nợ phải bằng tổng số tiền phát sinh Có đối với Phiếu kế toán (`PK1`).
 - **Trạng thái mặc định:** Luôn khởi tạo chứng từ ở trạng thái Bản nháp (`status = '0'`).
 
 ### 2. Quy tắc Chỉnh sửa (Update)
+
 - **Kiểm tra trạng thái:** Chỉ cho phép sửa khi chứng từ ở trạng thái Bản nháp (`status = '0'`).
 - **Kiểm tra đồng thời (Concurrency):** So khớp trường `updated_at` trong database với request. Nếu dữ liệu đã bị thay đổi bởi phiên làm việc khác trước đó, từ chối cập nhật.
 - **Khóa chỉnh sửa trường khóa:** Không cho phép sửa đổi mã giao dịch gốc `stt_rec` và các trường do hệ thống tự sinh.
 
 ### 3. Quy tắc Xóa (Delete)
+
 - **Ưu tiên Hủy & Ngừng sử dụng:** Đối với danh mục (`dmtk`, `dmkh`), cấm xóa cứng (hard delete) nếu đã phát sinh bất kỳ giao dịch nào trong sổ cái `ct00`. Bắt buộc chuyển trạng thái sang ngừng sử dụng.
 - **Xóa chứng từ (Soft Delete):** Khi xóa chứng từ ở trạng thái nháp, hệ thống di chuyển dữ liệu sang bảng lưu trữ lịch sử tương ứng (`x_phXX` và `x_ctXX`) để phục vụ đối soát, không xóa mất dấu vết vật lý.
 - **Xóa trong Transaction:** Việc xóa chứng từ và thu hồi các bản ghi liên quan (sổ cái, nhật ký chung) phải chạy trong một Transaction duy nhất.
@@ -67,7 +71,8 @@ stateDiagram-v2
 
 Hệ thống mới sẽ bổ sung bảng lưu nhật ký thao tác `audit_logs` ở cơ sở dữ liệu phát triển `MiniERP_DEV` để theo dõi toàn bộ hành vi người dùng.
 
-### Cấu trúc bảng `audit_logs` đề xuất:
+### Cấu trúc bảng `audit_logs` đề xuất
+
 ```sql
 CREATE TABLE audit_logs (
     id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
