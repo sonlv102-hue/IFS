@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 15 — NAV-T03: mapping voucherType Tiền mặt & Ngân hàng)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 17 · Migration cao nhất: 012**
+Ngày cập nhật: 2026-07-06 (Checkpoint 16 — AUTH-T01: rà soát fail-open phân quyền backend)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 18 · Migration cao nhất: 012**
 
 **Tài liệu chính:**
 
@@ -282,3 +282,35 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   liệu test) + `npm test` toàn bộ 18 bộ PASS, exit code 0. Playwright thật: 18/18 checks PASS, 0 console
   error (click, F5, Back/Forward cho cash-receipt/cash-payment/bank-credit/bank-debit + hồi quy jv/
   accounts/dashboard/bank-transfer-order).
+
+## 16. AUTH-T01 — Rà soát fail-open trong phân quyền backend — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [SECURITY-PERMISSION-MATRIX.md](file:///f:/MiniERP/docs/project-audit/SECURITY-PERMISSION-MATRIX.md),
+  [acceptance/AUTH-T01-PERMISSION-FAIL-CLOSED.md](file:///f:/MiniERP/docs/project-audit/acceptance/AUTH-T01-PERMISSION-FAIL-CLOSED.md)
+- **Bối cảnh:** sau khi NAV-T03 phát hiện `requireVoucherPermission()` fail-open (so khớp voucherType
+  phân biệt hoa/thường), rà soát toàn bộ middleware xác thực/phân quyền để tìm mẫu lỗi tương tự. Xác
+  nhận `src/middlewares/authMiddleware.js` là **middleware phân quyền duy nhất** trong repo (grep toàn
+  bộ `src/`); `authenticateToken` và `requirePermission` fail-closed đúng chuẩn; `requireVoucherPermission`
+  đã sửa từ trước, xác nhận lại không còn lỗ hổng.
+- **2 phát hiện mới, cả hai đã sửa (không migration):**
+  1. **MISSING_GUARD (P0):** `GET /api/v1/print/:type/:id` chỉ có `authenticateToken`, thiếu
+     `requireVoucherPermission` — bất kỳ user đã đăng nhập nào (bất kể role) xem được toàn bộ nội dung
+     tài chính của MỌI loại chứng từ qua HTML in. Xác nhận thật: `treasurer` (không có `jv.view`) bị
+     chặn 403 ở API JSON nhưng lấy được 200 + nội dung đầy đủ ở route in trước khi sửa. Đã thêm
+     `requireVoucherPermission('view')` vào route.
+  2. **Thiếu kiểm tra khóa tài khoản khi refresh token (P1):** `refreshMe()` (`GET /auth/me`, gọi ở mọi
+     lần khởi động app) không tra `users.status` — JWT cũ của user vừa bị khóa vẫn refresh được bình
+     thường (do JWT stateless, `authenticateToken` không tra DB). Xác nhận thật: khóa tài khoản
+     `thuquy` giữa phiên, token cũ vẫn refresh 200 trước khi sửa. Đã thêm kiểm tra `status !== '1'` →
+     403 `USER_INACTIVE` vào đầu `refreshMe()`.
+- **Ma trận route–permission đầy đủ:** ~110 route, 1 MISSING_GUARD (đã sửa), 0 FAIL_OPEN/CASE_BYPASS
+  còn tồn đọng, 4 route "reference data" (serials/branches/exchange-rates-current/periods-check) cố ý
+  không gắn permission — đã ghi chú rõ lý do, không phải sơ suất.
+- **Phát hiện phụ, ghi ticket riêng (không sửa — đổi kiến trúc lớn, cần quyết định thiết kế):**
+  `AUTH-T02` (P1) — không có scope theo `ma_dvcs`/chi nhánh trong toàn bộ mô hình phân quyền;
+  `AUTH-T03` (P2, PARTIAL) — JWT không có revocation tức thời cho mọi request (đã giảm thiểu một phần
+  qua fix #2 ở trên, chưa triệt để).
+- **Test:** `testAuthT01PermissionFailClosed.js` mới (33/33 PASS — dùng API thật + role thật `admin`/
+  `treasurer`, không mock middleware; bao phủ 401/403/200 theo 8 module ưu tiên, 2 ca tái hiện lỗ hổng
+  đã sửa, dọn dẹp trạng thái khóa trong khối `finally`) + `npm test` toàn bộ 20 bộ PASS, exit code 0.

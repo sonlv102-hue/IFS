@@ -53,6 +53,21 @@
 
 ## 🟠 P1 — Phải sửa trước PRODUCTION READY
 
+### AUTH-T02 — Không có scope theo ma_dvcs/chi nhánh trong mô hình phân quyền
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| **Mã** | AUTH-T02 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | TODO |
+| **Phạm vi** | JWT payload (`src/controllers/authController.js`) và toàn bộ `role_permissions` hiện là quyền toàn cục — không có `ma_dvcs`. User có `cash.view` xem được phiếu thu/chi của MỌI đơn vị, không riêng đơn vị được giao. Cần quyết định thiết kế: thêm cột `ma_dvcs` vào bảng phân quyền, hay bảng ánh xạ user↔chi nhánh riêng, rồi lọc ở mọi query liên quan |
+| **Phụ thuộc** | Định hướng đa chi nhánh (`docs/architecture/lo_trinh_erp_detmay.md`) |
+| **Migration** | Có khả năng cần (tuỳ phương án) — phải trình phương án + migration + rollback trước khi làm |
+| **Độ phức tạp** | L — ảnh hưởng rộng toàn bộ API đọc dữ liệu theo chứng từ/tài sản/lương |
+| **Bằng chứng** | `docs/project-audit/acceptance/AUTH-T01-PERMISSION-FAIL-CLOSED.md` mục 4 (AUTH-T02), `SECURITY-PERMISSION-MATRIX.md` mục 4 |
+
+---
+
 ### INFRA-T01 — Thêm testP0Fixes.js vào npm test
 
 | Thuộc tính | Giá trị |
@@ -283,6 +298,20 @@
 ---
 
 ## 🟡 P2 — Cần trước PRODUCTION READY
+
+### AUTH-T03 — JWT không có revocation tức thời khi khóa tài khoản
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| **Mã** | AUTH-T03 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | PARTIAL (đã giảm thiểu một phần qua `refreshMe()`, chưa triệt để) |
+| **Phạm vi** | JWT stateless — `authenticateToken` chỉ verify chữ ký/hạn, không tra `users.status`. Token đã phát hành trước khi bị khóa vẫn hợp lệ tới khi hết hạn (8h). AUTH-T01 đã thêm kiểm tra status vào `refreshMe()` (gọi ở mọi lần khởi động app) — thu hẹp cửa sổ rủi ro nhưng không chặn được request khác trong cùng phiên trước lần refresh tiếp theo |
+| **Phương án đầy đủ** | (a) Tra `users.status` ở `authenticateToken` cho mọi request — đổi hiệu năng (thêm 1 query DB/request); hoặc (b) bảng blacklist/revocation token — cần migration + dọn token hết hạn định kỳ |
+| **Độ phức tạp** | M |
+| **Bằng chứng** | `docs/project-audit/acceptance/AUTH-T01-PERMISSION-FAIL-CLOSED.md` mục 4.2 và mục 4 (AUTH-T03) |
+
+---
 
 ### PAY-PAYMENT-T01 — Thanh toán lương (Nợ 334 / Có 111/112)
 

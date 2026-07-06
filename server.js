@@ -271,7 +271,14 @@ app.post('/api/v1/reports/fx-revalue/post',    authenticateToken, requirePermiss
 app.post('/api/v1/reports/fx-revalue/unpost',  authenticateToken, requirePermission('jv.cancel'),   unpostFxRevalueHandler);
 
 // In chứng từ — Print Voucher (HTML popup, auth via token query param hoặc cookie)
-app.get('/api/v1/print/:type/:id',             authenticateToken, printVoucher);
+// AUTH-T01: trước đây route này CHỈ có authenticateToken — bất kỳ user đã đăng
+// nhập nào (bất kể role/permission) đều xem được toàn bộ nội dung chứng từ
+// (đối tác, TK, số tiền) của MỌI loại (PK1/PT1/PC1/BC1/BN1) qua HTML in, kể cả
+// khi API JSON tương ứng (/vouchers/:type/:id) đã chặn đúng bằng
+// requireVoucherPermission('view'). Đã xác nhận bằng test thật: treasurer
+// (không có jv.view) bị chặn 403 ở /vouchers/PK1 nhưng vẫn xem được 200 ở
+// /print/PK1/:id trước khi sửa.
+app.get('/api/v1/print/:type/:id',             authenticateToken, requireVoucherPermission('view'), printVoucher);
 
 // Kết chuyển cuối kỳ (Closing Entries)
 app.get('/api/v1/closing/:periodId/preview',   authenticateToken, requirePermission('admin.view'),    getClosingPreview);
