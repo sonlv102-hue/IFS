@@ -157,11 +157,17 @@ async function runStabilityTests() {
       throw new Error(`Offset mapping verification failed. Expected ${expectedMatchCount} lines, got ${matches.length}`);
     }
 
-    // Clean up: Unpost and Delete
+    // Clean up: Unpost and Delete — mỗi bước phải kiểm tra kết quả, lỗi cleanup phải làm test
+    // fail (không được nuốt lỗi im lặng — xem docs/project-audit/acceptance/APK10079281-DATA-REMEDIATION.md
+    // để biết hậu quả khi bước dọn dẹp gọi API mà không kiểm tra response).
     console.log('    - Cleaning up: Unposting and Deleting test voucher...');
-    await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}/unpost`, { method: 'POST', headers });
-    await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}`, { method: 'DELETE', headers });
-    console.log('    ✓ Clean up successful.');
+    const unpostCleanup = await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}/unpost`, { method: 'POST', headers });
+    if (!unpostCleanup.ok) throw new Error(`Cleanup TEST 3 thất bại ở bước unpost (status ${unpostCleanup.status}) — dữ liệu có thể còn sót trong ct00.`);
+    const deleteCleanup = await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}`, { method: 'DELETE', headers });
+    if (!deleteCleanup.ok) throw new Error(`Cleanup TEST 3 thất bại ở bước delete (status ${deleteCleanup.status}) — chứng từ nháp có thể còn sót lại.`);
+    const rereadCleanup = await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}`, { headers });
+    if (rereadCleanup.status !== 404) throw new Error(`Cleanup TEST 3 không xác nhận được — chứng từ ${stt_rec} vẫn còn tồn tại sau khi xóa (status ${rereadCleanup.status}).`);
+    console.log('    ✓ Clean up successful (đã xác nhận xóa hẳn).');
 
 
     // --- TEST 4: CONCURRENT LOAD & CONNECTION POOL RESILIENCE ---

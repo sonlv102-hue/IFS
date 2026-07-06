@@ -38,16 +38,24 @@ function matchPrefix(tk, prefixCsv) {
 }
 
 export async function validateDetailAccount(tk, transaction) {
-  // TK hợp lệ để ghi sổ = tồn tại trong dmtk và KHÔNG có TK con
-  // (sổ cái thực tế ghi cả vào TK như 141 dù cờ tk_sc='1', nên không dùng tk_sc)
+  // TK hợp lệ để ghi sổ:
+  //   1. Phải tồn tại trong dmtk.
+  //   2. Không được là TK tổng hợp (có TK con).
+  //   3. Không được ở trạng thái ngừng sử dụng (status = '0').
   const rs = await new sql.Request(transaction)
     .input('tk', sql.VarChar, tk)
     .query(`SELECT
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk) AS found,
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%') AS children`);
-  if (!rs.recordset[0].found) throw new Error(`Tài khoản ${tk} không tồn tại trong hệ thống tài khoản`);
+              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk)                                    AS found,
+              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%')     AS children,
+              (SELECT TOP 1 ISNULL(RTRIM(status), '1') FROM dmtk WHERE RTRIM(tk) = @tk)            AS tk_status`);
+  if (!rs.recordset[0].found) {
+    throw new Error(`Tài khoản '${tk}' không tồn tại trong hệ thống tài khoản`);
+  }
   if (rs.recordset[0].children > 0) {
-    throw new Error(`Tài khoản ${tk} là tài khoản tổng hợp (có TK con), phải ghi vào tài khoản chi tiết`);
+    throw new Error(`Tài khoản '${tk}' là tài khoản tổng hợp (có TK con) — phải hạch toán vào tài khoản chi tiết`);
+  }
+  if (rs.recordset[0].tk_status === '0') {
+    throw new Error(`Tài khoản '${tk}' đã ngừng sử dụng (status = 0) — không được hạch toán`);
   }
 }
 
@@ -143,7 +151,7 @@ export class PostingEngine {
   /**
    * Hoàn tác một sự kiện: xóa dòng ct00 (trigger tự backup sang ct00history), đánh dấu event.
    */
-  static async reverseEvent(eventId, username, transaction) {
+  static async reverseEvent(eventId, username, transaction, reason) {
     const rs = await new sql.Request(transaction)
       .input('id', sql.Int, eventId)
       .query("SELECT id, stt_rec, status FROM acc_events WHERE id = @id");
@@ -153,6 +161,18 @@ export class PostingEngine {
     await new sql.Request(transaction)
       .input('stt_rec', sql.VarChar, rs.recordset[0].stt_rec)
       .query('DELETE FROM ct00 WHERE stt_rec = @stt_rec');
+
+    // Cùng cơ chế với VoucherService.unpostVoucher — ct00history vốn chỉ có HOST_NAME(),
+    // gán unposted_by/unpost_reason thật ngay sau, trong cùng transaction.
+    if (username) {
+      await new sql.Request(transaction)
+        .input('stt_rec', sql.VarChar, rs.recordset[0].stt_rec)
+        .input('by', sql.VarChar, username)
+        .input('reason', sql.NVarChar, reason || null)
+        .query(`UPDATE ct00history SET unposted_by = @by, unpost_reason = @reason
+                WHERE stt_rec = @stt_rec AND unposted_by IS NULL`);
+    }
+
     await new sql.Request(transaction)
       .input('id', sql.Int, eventId)
       .input('uid', sql.VarChar, username || null)

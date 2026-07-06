@@ -88,19 +88,26 @@ function validateVoucherPayload(type, header, details) {
 // 1. GET ALL VOUCHERS
 export async function getVouchers(req, res) {
   const { type } = req.params; // PK1, PC1, PT1, BC1, BN1
-  const { search, page = 1, limit = 20 } = req.query;
+  const { search, page = 1, limit = 20, status } = req.query;
   const offset = (parseInt(page) - 1) * parseInt(limit);
+
 
   try {
     const headerTable = getHeaderTableName(type);
     const pool = await poolPromise;
     const request = new sql.Request(pool);
 
-    let whereClause = '';
+    const whereParts = [];
     if (search) {
-      whereClause = ' WHERE so_ct LIKE @search OR dien_giai LIKE @search ';
+      whereParts.push('(so_ct LIKE @search OR dien_giai LIKE @search)');
       request.input('search', sql.NVarChar, `%${search}%`);
     }
+    if (status !== undefined && status !== '') {
+      whereParts.push('RTRIM(status) = @statusFilter');
+      request.input('statusFilter', sql.VarChar, String(status));
+    }
+    const whereClause = whereParts.length ? ' WHERE ' + whereParts.join(' AND ') : '';
+
 
     const countResult = await request.query(`SELECT COUNT(*) AS total FROM ${headerTable} ${whereClause}`);
     const totalCount = countResult.recordset[0].total;
@@ -143,6 +150,122 @@ export async function getVouchers(req, res) {
     });
   }
 }
+
+// 1b. GET APPROVAL-PENDING VOUCHERS
+// Chỉ chứng từ có workflow phê duyệt thật — hiện tại: UNC đang ở status 'pending' hoặc 'approved'
+// ('pending' = chờ duyệt; 'approved' = đã duyệt nhưng chưa gửi NH — vẫn cần hành động tiếp)
+export async function getApprovalPendingVouchers(req, res) {
+  const { search, limit = 200 } = req.query;
+  try {
+    const pool = await poolPromise;
+    const rq = pool.request();
+    rq.input('lim', sql.Int, Math.min(parseInt(limit), 500));
+
+    let where = `WHERE o.status IN ('pending', 'approved')`;
+    if (search) {
+      rq.input('srch', sql.NVarChar, `%${search}%`);
+      where += ` AND (o.so_unc LIKE @srch OR o.beneficiary_name LIKE @srch OR o.noi_dung LIKE @srch)`;
+    }
+
+    const rs = await rq.query(`
+      SELECT TOP (@lim)
+        o.id, o.so_unc, o.ngay_lap, o.ngay_ct, o.ma_dvcs,
+        o.beneficiary_name, o.noi_dung, o.ma_nt, o.so_tien, o.so_tien_qd,
+        o.status, o.nguoi_lap, o.nguoi_kiem_soat, o.nguoi_duyet,
+        o.created_at, o.updated_at,
+        b.bank_name, b.account_no AS bank_account_no, RTRIM(b.tk) AS bank_tk
+      FROM bank_payment_orders o
+      JOIN dm_bank_accounts b ON b.id = o.bank_account_id
+      ${where}
+      ORDER BY o.ngay_ct DESC, o.id DESC
+    `);
+
+    return res.json({
+      success: true,
+      data: { total: rs.recordset.length, items: rs.recordset }
+    });
+  } catch (err) {
+    console.error('Error in getApprovalPendingVouchers:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Lấy danh sách UNC chờ duyệt thất bại.' }
+    });
+  }
+}
+
+// 1c. GET UNPOSTED VOUCHERS
+// Chứng từ kế toán chưa ghi sổ: PK1/PT1/PC1/BC1/BN1 có status='0'
+// Loại trừ: status rỗng/null (dữ liệu hỏng) — không loại trừ theo tên vì không có cột cancelled riêng
+// Ghi chú schema: status='0'=nháp, status='2'=đã ghi sổ; không có status cancelled cho nhóm này
+export async function getUnpostedVouchers(req, res) {
+  const { search, type_filter, limit = 200 } = req.query;
+  const VOUCHER_TYPES = [
+    // Ghi chú: ph11/ph41/ph46/ph51/ph56 KHÔNG có cột nguoi_lap — dùng NULL AS placeholder
+    { ma_ct: 'PK1', table: 'ph11', label: 'Phiếu kế toán', extra: `NULL AS ma_kh, NULL AS tk, NULL AS nguoi_lap` },
+    { ma_ct: 'PT1', table: 'ph41', label: 'Phiếu thu',     extra: `ma_kh, tk, NULL AS nguoi_lap` },
+    { ma_ct: 'PC1', table: 'ph46', label: 'Phiếu chi',     extra: `ma_kh, tk, NULL AS nguoi_lap` },
+    { ma_ct: 'BC1', table: 'ph51', label: 'Báo Có (NH)',   extra: `ma_kh, tk, NULL AS nguoi_lap` },
+    { ma_ct: 'BN1', table: 'ph56', label: 'Báo Nợ (NH)',   extra: `ma_kh, tk, NULL AS nguoi_lap` },
+  ];
+
+
+  // Lọc theo loại nếu có query param type_filter=PK1,PT1,...
+  const allowedTypes = type_filter
+    ? type_filter.split(',').map(s => s.trim().toUpperCase()).filter(s => VOUCHER_TYPES.find(v => v.ma_ct === s))
+    : null;
+  const types = allowedTypes
+    ? VOUCHER_TYPES.filter(v => allowedTypes.includes(v.ma_ct))
+    : VOUCHER_TYPES;
+
+  try {
+    const pool = await poolPromise;
+    const searchLike = search ? `%${search}%` : null;
+    let allRows = [];
+
+    for (const t of types) {
+      const r2 = new sql.Request(pool);
+      // status='0' = nháp = chưa ghi sổ. Loại trừ status rỗng/null (dữ liệu hỏng).
+      let where = `WHERE RTRIM(ISNULL(status,'')) = '0'`;
+      if (searchLike) {
+        r2.input('srch', sql.NVarChar, searchLike);
+        where += ` AND (so_ct LIKE @srch OR dien_giai LIKE @srch)`;
+      }
+      r2.input('lim', sql.Int, Math.min(parseInt(limit), 500));
+
+      const rs = await r2.query(`
+        SELECT TOP (@lim)
+          stt_rec, ma_ct, ngay_ct, so_ct,
+          t_tien, dien_giai, RTRIM(status) AS status,
+          ${t.extra}
+        FROM dbo.${t.table}
+        ${where}
+        ORDER BY ngay_ct DESC, so_ct DESC
+      `);
+      rs.recordset.forEach(r => {
+        r._typeLabel = t.label;
+        r._typeMaCt  = t.ma_ct;
+      });
+      allRows = allRows.concat(rs.recordset);
+    }
+
+    allRows.sort((a, b) => {
+      const diff = new Date(b.ngay_ct) - new Date(a.ngay_ct);
+      return diff !== 0 ? diff : String(b.so_ct).localeCompare(String(a.so_ct));
+    });
+
+    return res.json({
+      success: true,
+      data: { total: allRows.length, items: allRows.slice(0, parseInt(limit)) }
+    });
+  } catch (err) {
+    console.error('Error in getUnpostedVouchers:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Lấy danh sách chứng từ chưa ghi sổ thất bại.' }
+    });
+  }
+}
+
 
 // 2. GET VOUCHER DETAILS BY ID
 export async function getVoucherById(req, res) {
@@ -687,7 +810,8 @@ export async function unpostVoucher(req, res) {
     await transaction.begin();
 
     try {
-      await VoucherService.unpostVoucher(id, type, transaction);
+      const reason = req.body && typeof req.body.reason === 'string' ? req.body.reason.trim().slice(0, 255) : null;
+      await VoucherService.unpostVoucher(id, type, transaction, req.user.username, reason);
 
       // Log Audit
       await logAudit(req.user.username, 'UNPOST', headerTable, id, { status: '2' }, { status: '0' }, req.ip);

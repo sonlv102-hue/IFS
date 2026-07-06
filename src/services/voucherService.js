@@ -228,12 +228,26 @@ export class VoucherService {
    * @param {string} stt_rec Mã giao dịch duy nhất
    * @param {string} ma_ct Loại chứng từ
    * @param {object} transaction SQL Server Transaction object
+   * @param {string} [username] Người thực hiện hủy ghi sổ — ghi vào ct00history.unposted_by
+   * @param {string} [reason] Lý do hủy ghi sổ — ghi vào ct00history.unpost_reason
    */
-  static async unpostVoucher(stt_rec, ma_ct, transaction) {
+  static async unpostVoucher(stt_rec, ma_ct, transaction, username, reason) {
     // 1. Delete lines in GL (ct00) - this triggers trg_delete_ct00 to backup to ct00history automatically!
     await new sql.Request(transaction)
       .input('stt_rec', sql.VarChar, stt_rec)
       .query('DELETE FROM ct00 WHERE stt_rec = @stt_rec');
+
+    // 1b. trg_delete_ct00 không có ngữ cảnh người dùng ứng dụng (chỉ ghi HOST_NAME()) — gán
+    // unposted_by/unpost_reason ngay sau, trong CÙNG transaction, khớp theo stt_rec + còn NULL
+    // (an toàn hơn SESSION_CONTEXT vì không phụ thuộc connection pooling giữa các transaction).
+    if (username) {
+      await new sql.Request(transaction)
+        .input('stt_rec', sql.VarChar, stt_rec)
+        .input('by', sql.VarChar, username)
+        .input('reason', sql.NVarChar, reason || null)
+        .query(`UPDATE ct00history SET unposted_by = @by, unpost_reason = @reason
+                WHERE stt_rec = @stt_rec AND unposted_by IS NULL`);
+    }
 
     // 2. Set header status back to Draft ('0')
     const headerTable = getHeaderTableName(ma_ct);
