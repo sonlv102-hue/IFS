@@ -140,6 +140,61 @@ export const PRINT_CSS = `
   .badge { display:inline-block; padding:1px 6px; border-radius:3px; font-size:9pt; font-weight:600; }
   .badge-posted { background:#d1fae5; color:#065f46; border:1px solid #6ee7b7; }
   .badge-draft  { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+  .text-center { text-align: center; }
+  .text-center-muted { text-align: center; color: #999; }
+  .text-right-bold { text-align: right; font-weight: 700; }
+  .col-w-30 { width: 30px; }
+  .col-w-34 { width: 34px; }
+  .col-w-70 { width: 70px; }
+  .col-w-80 { width: 80px; }
+  .col-w-90 { width: 90px; }
+  .col-w-100 { width: 100px; }
+  .col-w-110 { width: 110px; }
+  .col-w-120 { width: 120px; }
+  .print-toolbar {
+    background: #1a1a2e;
+    color: #e2e8f0;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    border-radius: 0 0 8px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 99;
+  }
+  .print-btn-primary {
+    background: #6366f1;
+    color: white;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .print-btn-secondary {
+    background: transparent;
+    color: #94a3b8;
+    border: 1px solid #475569;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .print-hint {
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .mt-6 {
+    margin-top: 6px;
+  }
+  .print-accounting-hint {
+    margin-top: 6px;
+    font-size: 10pt;
+    color: #444;
+  }
 
   @media print {
     body { padding: 0; }
@@ -159,7 +214,7 @@ function renderPhieuThuChi(h, details, label, companyName, companyAddress) {
     <tr>
       <td class="num">${i + 1}</td>
       <td>${safeStr(d.dien_giaii) || safeStr(h.dien_giai)}</td>
-      <td style="text-align:center;">${safeStr(d.tk_i)}</td>
+      <td class="text-center">${safeStr(d.tk_i)}</td>
       <td class="num">${fmtMoney(d.tien)}</td>
       ${isNT ? `<td class="num">${fmtMoneyNT(d.tien_nt)}</td>` : ''}
     </tr>`).join('');
@@ -210,19 +265,19 @@ function renderPhieuThuChi(h, details, label, companyName, companyAddress) {
     <table class="detail-table">
       <thead>
         <tr>
-          <th style="width:30px;">STT</th>
+          <th class="col-w-30">STT</th>
           <th>Diễn giải</th>
-          <th style="width:80px;">TK đối ứng</th>
-          <th style="width:100px;">Số tiền (VND)</th>
-          ${isNT ? `<th style="width:90px;">Số NT (${safeStr(h.ma_nt)})</th>` : ''}
+          <th class="col-w-80">TK đối ứng</th>
+          <th class="col-w-100">Số tiền (VND)</th>
+          ${isNT ? `<th class="col-w-90">Số NT (${safeStr(h.ma_nt)})</th>` : ''}
         </tr>
       </thead>
       <tbody>
-        ${detailRows || `<tr><td colspan="${isNT ? 5 : 4}" style="text-align:center;color:#999;">— Không có dòng chi tiết —</td></tr>`}
+        ${detailRows || `<tr><td colspan="${isNT ? 5 : 4}" class="text-center-muted">— Không có dòng chi tiết —</td></tr>`}
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="${isNT ? 3 : 3}" style="text-align:right; font-weight:700;">Tổng cộng:</td>
+          <td colspan="${isNT ? 3 : 3}" class="text-right-bold">Tổng cộng:</td>
           <td class="num">${fmtMoney(tTien)}</td>
           ${isNT ? `<td class="num">${fmtMoneyNT(tTienNT)}</td>` : ''}
         </tr>
@@ -271,8 +326,8 @@ function renderPhieuKeToan(h, details, companyName, companyAddress) {
     <tr>
       <td class="num">${i + 1}</td>
       <td>${safeStr(d.dien_giaii) || safeStr(h.dien_giai)}</td>
-      <td style="text-align:center;">${safeStr(d.tk_i)}</td>
-      <td style="text-align:center;">${safeStr(d.tk_doi_ung) || ''}</td>
+      <td class="text-center">${safeStr(d.tk_i)}</td>
+      <td class="text-center">${safeStr(d.tk_doi_ung) || ''}</td>
       <td class="num">${parseFloat(d.ps_no || 0) > 0 ? fmtMoney(d.ps_no) : ''}</td>
       <td class="num">${parseFloat(d.ps_co || 0) > 0 ? fmtMoney(d.ps_co) : ''}</td>
     </tr>`).join('');
@@ -320,20 +375,20 @@ function renderPhieuKeToan(h, details, companyName, companyAddress) {
     <table class="detail-table">
       <thead>
         <tr>
-          <th style="width:30px;">STT</th>
+          <th class="col-w-30">STT</th>
           <th>Diễn giải</th>
-          <th style="width:70px;">TK Nợ</th>
-          <th style="width:70px;">TK Có</th>
-          <th style="width:110px;">Số tiền Nợ</th>
-          <th style="width:110px;">Số tiền Có</th>
+          <th class="col-w-70">TK Nợ</th>
+          <th class="col-w-70">TK Có</th>
+          <th class="col-w-110">Số tiền Nợ</th>
+          <th class="col-w-110">Số tiền Có</th>
         </tr>
       </thead>
       <tbody>
-        ${rows || '<tr><td colspan="6" style="text-align:center;color:#999;">— Không có dòng chi tiết —</td></tr>'}
+        ${rows || '<tr><td colspan="6" class="text-center-muted">— Không có dòng chi tiết —</td></tr>'}
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="4" style="text-align:right; font-weight:700;">Tổng cộng:</td>
+          <td colspan="4" class="text-right-bold">Tổng cộng:</td>
           <td class="num">${fmtMoney(tNo)}</td>
           <td class="num">${fmtMoney(tCo)}</td>
         </tr>
@@ -425,14 +480,14 @@ export async function printVoucher(req, res) {
   <style>${PRINT_CSS}</style>
 </head>
 <body>
-  <div class="no-print" style="background:#1a1a2e;color:#e2e8f0;padding:10px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px;border-radius:0 0 8px 8px;position:sticky;top:0;z-index:99;">
-    <button onclick="window.print()" style="background:#6366f1;color:white;border:none;padding:8px 18px;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600;">
+  <div class="no-print print-toolbar">
+    <button onclick="window.print()" class="print-btn-primary">
       🖨️ In chứng từ
     </button>
-    <button onclick="window.close()" style="background:transparent;color:#94a3b8;border:1px solid #475569;padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;">
+    <button onclick="window.close()" class="print-btn-secondary">
       ✕ Đóng
     </button>
-    <span style="font-size:12px;color:#94a3b8;">Nhấn <strong>Ctrl+P</strong> hoặc nút In để in / lưu PDF</span>
+    <span class="print-hint">Nhấn <strong>Ctrl+P</strong> hoặc nút In để in / lưu PDF</span>
   </div>
   <div class="voucher">
     ${bodyContent}

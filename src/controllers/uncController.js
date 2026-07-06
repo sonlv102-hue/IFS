@@ -138,9 +138,9 @@ export async function printUnc(req, res) {
   </style>
 </head>
 <body>
-  <div class="no-print" style="background:#1a1a2e;color:#e2e8f0;padding:10px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px;border-radius:0 0 8px 8px;position:sticky;top:0;z-index:99;">
-    <button onclick="window.print()" style="background:#6366f1;color:white;border:none;padding:8px 18px;border-radius:6px;font-size:13px;cursor:pointer;font-weight:600;">🖨️ In UNC</button>
-    <button onclick="window.close()" style="background:transparent;color:#94a3b8;border:1px solid #475569;padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;">✕ Đóng</button>
+  <div class="no-print print-toolbar">
+    <button onclick="window.print()" class="print-btn-primary">🖨️ In UNC</button>
+    <button onclick="window.close()" class="print-btn-secondary">✕ Đóng</button>
   </div>
   <div class="voucher">
     <div class="header-row">
@@ -183,18 +183,18 @@ export async function printUnc(req, res) {
         <div><span class="lbl">Số tiền (${esc(h.ma_nt)}):</span> <strong>${fmt(h.so_tien)}</strong></div>
         <div><span class="lbl">Tỷ giá:</span> ${parseFloat(h.ty_gia).toLocaleString('vi-VN')} — <span class="lbl">Quy đổi:</span> <strong>${fmt(h.so_tien_qd)} VND</strong></div>
       </div>
-      <div style="margin-top:6px;"><span class="lbl">Nội dung:</span> ${esc(h.noi_dung)}</div>
-      <div class="words-row" style="margin-top:6px;">
+      <div class="mt-6"><span class="lbl">Nội dung:</span> ${esc(h.noi_dung)}</div>
+      <div class="words-row mt-6">
         <span class="words-label">Số tiền bằng chữ:</span>
         <em>${numberToWords(h.so_tien_qd)}</em>
       </div>
-      <div style="margin-top:6px;font-size:10pt;color:#444;">Định khoản: Nợ ${esc(String(h.tk_no).trim())} / Có ${esc(h.bank_tk)}</div>
+      <div class="print-accounting-hint">Định khoản: Nợ ${esc(String(h.tk_no).trim())} / Có ${esc(h.bank_tk)}</div>
     </div>
 
     ${refs.length ? `
     <table class="detail-table">
       <thead>
-        <tr><th style="width:34px;">STT</th><th style="width:110px;">Loại</th><th>Số chứng từ nguồn</th><th style="width:120px;">Số tiền</th><th>Ghi chú</th></tr>
+        <tr><th class="col-w-34">STT</th><th class="col-w-110">Loại</th><th>Số chứng từ nguồn</th><th class="col-w-120">Số tiền</th><th>Ghi chú</th></tr>
       </thead>
       <tbody>${refRows}</tbody>
     </table>` : ''}
