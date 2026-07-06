@@ -10,7 +10,7 @@
 ## Quy ước trạng thái
 
 | Ký hiệu | Ý nghĩa |
-|---|---|
+| --- | --- |
 | ✅ DONE | Triển khai + nghiệm thu đủ điều kiện |
 | ⚠️ PARTIAL | Có nhưng chưa đủ điều kiện nghiệm thu |
 | 📋 TODO | Chưa triển khai |
@@ -23,16 +23,17 @@
 ## Giai đoạn 1 — Lỗi nền tảng & hợp thức hóa
 
 | Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | G1-01 | Sửa BUG-001…005 (nhãn Báo Nợ/Có, voucherType, accounting-flow, company route, FEATURE_REGISTRY) | ✅ DONE | — | `testStability.js` | `accounting-core-fixes.md` | — |
 | G1-02 | Migration `009_company_settings`: hợp thức hóa bảng + seed 18 key | ✅ DONE | 009 | `testStability.js` (GET /company) | Migration runner output 2026-07-05 | — |
 | G1-03 | Nâng quyền mutation currencies/exchange-rates lên `admin.manage` | ✅ DONE | — | `testStability.js` | `server.js` line 229-233 | — |
 | G1-04 | Bỏ token qua query string cho print/export (dùng fetch + blob) | ⚠️ PARTIAL | — | Chưa có test | Chưa có biên bản | Vẫn còn `window.open?token=` ở một số nơi trong UI |
 | G1-05 | `npm test` gộp tất cả bộ test | ✅ DONE | — | `package.json` | `accounting-core-fixes.md` — "10 bộ PASS, exit 0" | `testP0Fixes.js` chưa được thêm vào `package.json` |
 | G1-06 | UI-001: dropdown TK/đối tác có tìm kiếm trong modal chứng từ | 📋 TODO | — | — | — | Cần UX design trước |
-| G1-07 | Kiến trúc Navigation: registry điều hướng tập trung + routing thật (URL) + active-state đúng theo item.id, toàn bộ 247 menu | ✅ DONE | — | `testNavigationRegistry.js` (10/10), Playwright thật 26/26 | `acceptance/NAVIGATION-ARCHITECTURE-FIX.md` | 16 menu (Tiền lương/BHXH/Cash/Bank) còn dùng chung view — xem NAV-T01..T03 trong ACTIVE-BACKLOG.md |
+| G1-07 | Kiến trúc Navigation: registry điều hướng tập trung + routing thật (URL) + active-state đúng theo item.id, toàn bộ 247 menu | ✅ DONE | — | `testNavigationRegistry.js` (10/10), Playwright thật 26/26 | `acceptance/NAVIGATION-ARCHITECTURE-FIX.md` | 12 menu (Tiền lương/BHXH) còn dùng chung view — xem NAV-T01/NAV-T02 trong ACTIVE-BACKLOG.md. Cash/Bank (NAV-T03) đã DONE 2026-07-06 — xem `acceptance/NAV-T03-VOUCHER-TYPE-MAPPING.md` |
 
 ### Lưu ý G1-05
+
 `testP0Fixes.js` (26 test cases, tạo 2026-07-05) **chưa có trong `package.json`**. Cần thêm vào danh sách `npm test` — xem ACTIVE-BACKLOG.md ticket `INFRA-T01`.
 
 ---
@@ -52,7 +53,7 @@
 ### 2B. BANK-UNC — Ủy nhiệm chi
 
 | Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | BK-UNC-core | Vòng đời 6 trạng thái + API + hạch toán qua PostingEngine | ✅ DONE | 011 | `testBankUncWorkflow.js` PASS | [COMMIT-38e2098](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) | Chưa có test nghiệm thu riêng cho tất cả edge case |
 | BK-T04 | Test tích hợp UNC đầy đủ 6 trạng thái | ⚠️ PARTIAL | — | Có workflow test, thiếu edge cases | Chưa có biên bản BK-T04.md | Cần nghiệm thu riêng |
 
@@ -96,7 +97,7 @@
 ### 2E. Lõi hạch toán — P0/P1 fixes
 
 | Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | ACC-P0-01 | Period Lock: assertPeriodOpen trong update/delete/post/unpost | ✅ DONE | — | 8/26 test trong `testP0Fixes.js` | [CORE-P0-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/CORE-P0-FIX.md) | — |
 | ACC-P0-02 | Admin không bypass Period Lock | ✅ DONE | — | 4/26 test trong `testP0Fixes.js` | [CORE-P0-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/CORE-P0-FIX.md) | — |
 | ACC-P0-03 | validateDetailAccount: TK tổng hợp + TK rác + TK inactive | ✅ DONE | — | `testP0Fixes.js` + `testAccountingCoreFixes.js` | [CORE-P0-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/CORE-P0-FIX.md) | — |
@@ -112,7 +113,7 @@
 ### 2F. AR/AP cốt lõi
 
 | Mã | Chức năng | Trạng thái | Ghi chú |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | AR-sổ | Sổ chi tiết công nợ phải thu theo đối tác (131) | 📋 TODO | Đọc từ ct00, chưa có UI riêng |
 | AP-sổ | Sổ chi tiết công nợ phải trả theo đối tác (331) | 📋 TODO | Tương tự AR |
 | AR-AP-bù | Bù trừ công nợ AR/AP | 📋 TODO | Cần migration 016 |
@@ -123,7 +124,7 @@
 ## Giai đoạn 3 — Tài sản & chi phí (FA/CCDC)
 
 | Mã | Chức năng | Trạng thái | Ghi chú |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FA-khấu-hao | Khấu hao tự động theo kỳ | ✅ DONE | migration 004, `testAccountingCoreFixes.js` |
 | FA-ghi-tăng | Ghi tăng TS từ mua sắm | ⚠️ PARTIAL | API có, UI cơ bản có, thiếu luồng từ PO |
 | FA-nâng-cấp | Ghi nâng cấp/sửa chữa lớn TS | 📋 TODO | — |
@@ -145,7 +146,7 @@
 > Lý do: suy đoán nghiệp vụ dệt-may dẫn đến thiết kế sai và phải làm lại.
 
 | Module | Trạng thái | Điều kiện mở khóa |
-|---|---|---|
+| --- | --- | --- |
 | Mua hàng (PR→PO→GRN→Invoice) | 🔴 BLOCKED | Blueprint Mua hàng ký duyệt |
 | Bán hàng (SO→Delivery→Invoice→AR) | 🔴 BLOCKED | Blueprint Bán hàng ký duyệt |
 | Kho (nhập/xuất/tồn/kiểm kê) | 🔴 BLOCKED | Blueprint Kho ký duyệt + chốt phương pháp tính giá xuất |
@@ -158,7 +159,7 @@
 ## Giai đoạn 5 — Nhân sự & lương nâng cao
 
 | Mã | Chức năng | Trạng thái | Ghi chú |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | PAY-core | Tính lương, BHXH, Công đoàn, duyệt, hạch toán | ✅ DONE | migration 005-006, testAccountingCoreFixes |
 | PAY-import | Import chấm công từ Excel thật | 🔴 BLOCKED | Chờ file mẫu chấm công từ phòng nhân sự |
 | PAY-adj | Điều chỉnh công trên UI | 📋 TODO | Schema có, API không có, UI không có |
@@ -172,7 +173,7 @@
 ## Giai đoạn 6 — Báo cáo TT99 & nghiệm thu
 
 | Mã | Chức năng | Trạng thái | Ghi chú |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | RPT-B01 | Bảng CĐKT (B01-DN) | ✅ DONE | Template, API, UI, Excel |
 | RPT-B02 | KQKD (B02-DN) | ⚠️ PARTIAL | API có, thiếu view giao diện riêng |
 | RPT-B03 | LCTT (B03-DN) | ⚠️ PARTIAL | API có, thiếu view giao diện riêng |

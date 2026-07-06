@@ -1,6 +1,6 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 14 — API lịch sử điều chuyển/nhập đầu kỳ TSCĐ & CCDC)
+Ngày cập nhật: 2026-07-06 (Checkpoint 15 — NAV-T03: mapping voucherType Tiền mặt & Ngân hàng)
 Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 17 · Migration cao nhất: 012**
 
 **Tài liệu chính:**
@@ -248,3 +248,37 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   2 `tool_movements`) + `npm test` toàn bộ 17 bộ PASS, exit code 0. Playwright thật: 9/9 checks PASS,
   0 console error (lịch sử hiển thị đúng trong cả màn nhập đầu kỳ lẫn modal nghiệp vụ); hồi quy
   FA/CCDC (26/26) và NAV-T04 (10/10) vẫn PASS.
+
+## 15. NAV-T03 — Mapping menu/route/voucherType Tiền mặt & Ngân hàng — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [acceptance/NAV-T03-VOUCHER-TYPE-MAPPING.md](file:///f:/MiniERP/docs/project-audit/acceptance/NAV-T03-VOUCHER-TYPE-MAPPING.md)
+- **Nguyên nhân gốc phát hiện (3 lỗi, không phải 1 như mô tả ban đầu trong ACTIVE-BACKLOG.md):**
+  1. **Crash gốc (frontend):** `renderViewContent()` gọi `getTypeName(voucherType)` — hàm này **chưa
+     từng tồn tại** trong `public/app.js` (chỉ có `getVoucherName()` khai báo ở dòng ~4706 làm đúng việc
+     này). Mọi lượt click vào Phiếu thu/Phiếu chi/Báo Có/Báo Nợ/Phiếu kế toán đều ném `ReferenceError`
+     ngay tại dòng này — dừng lại trước khi gọi `loadVouchersView()` — URL đổi đúng nhưng nội dung/
+     heading vẫn giữ nguyên màn hình cũ (thường là dashboard), lỗi chỉ thấy qua console.
+  2. **F5/Back/Forward hiển thị nhầm loại chứng từ (frontend):** `voucherType` chỉ tồn tại trong
+     `MENU_CONFIG` item, không có trong `NAVIGATION_REGISTRY` — nguồn mà `activateFromLocation()`
+     (F5) và `popstate` handler (Back/Forward) tra cứu. Cả hai đường này không truyền được
+     `voucherType`, rơi vào "defaults" cứng trong `renderViewContent()` (`cash→PC1`, `bank→BN1`) —
+     F5 tại `/cash/cash-receipt` (Phiếu thu) từng hiển thị nhầm Phiếu chi.
+  3. **Lỗ hổng phân quyền (backend):** `requireVoucherPermission()` (`src/middlewares/authMiddleware.js`)
+     so khớp `type === 'PK1'` phân biệt hoa/thường (không giống `getHeaderTableName()` vốn có
+     `.toUpperCase()`); type không khớp (vd chữ thường `pk1`, chuỗi lạ) khiến `requiredPerm` rỗng và
+     **request lọt qua kiểm tra quyền hoàn toàn**. Xác nhận bằng vai trò `treasurer` (`thuquy`, không có
+     bất kỳ quyền `jv.*` nào) — trước khi sửa, `GET /vouchers/pk1` trả về 200; sau khi sửa, trả 403.
+- **Đã sửa (thuần code, không migration):**
+  - `public/app.js`: `getTypeName` → `getVoucherName` (đúng hàm đã có sẵn).
+  - `public/navigationConfig.js`: `NAVIGATION_REGISTRY` mang chính `voucherType` (sinh từ
+    `MENU_CONFIG.item.voucherType`) — route quyết định loại chứng từ, không phải lượt click.
+  - `public/app.js`: `navigateTo()`/`popstate` đọc `entry.voucherType`; bỏ "defaults" âm thầm trong
+    `renderViewContent()`, thay bằng lỗi tường minh (console.error + alert) nếu thiếu/sai.
+  - `src/middlewares/authMiddleware.js`: `requireVoucherPermission()` chuẩn hoá `.toUpperCase()` và từ
+    chối 400 rõ ràng khi `type` ngoài whitelist PK1/PT1/PC1/BC1/BN1 (trước đây lọt qua im lặng).
+- **Test:** `testNavT03VoucherTypeMapping.js` mới (41/41 PASS — registry mapping, lọc đúng loại chứng
+  từ, whitelist/permission kể cả ca tái hiện lỗ hổng, luồng tạo mới PT1 lưu đúng `ma_ct`, dọn dẹp dữ
+  liệu test) + `npm test` toàn bộ 18 bộ PASS, exit code 0. Playwright thật: 18/18 checks PASS, 0 console
+  error (click, F5, Back/Forward cho cash-receipt/cash-payment/bank-credit/bank-debit + hồi quy jv/
+  accounts/dashboard/bank-transfer-order).

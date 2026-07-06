@@ -249,19 +249,6 @@
 
 ---
 
-### NAV-T03 — Rà soát active-state Quỹ tiền mặt (cash) & Ngân hàng (bank) theo voucherType
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | NAV-T03 |
-| **Ưu tiên** | P2 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | `cash-receipt`/`cash-payment` và `bank-credit`/`bank-debit` đã phân biệt đúng nội dung qua `voucherType` (PT1/PC1, BC1/BN1) — không phải lỗi nội dung. Cần xác nhận UI không còn tình huống hiển thị sai `voucherType` mặc định khi vào thẳng URL (vd `/cash/cash-payment` mở đúng PC1, không rơi về PT1) |
-| **Độ phức tạp** | S |
-| **Bằng chứng** | `docs/project-audit/NAVIGATION-MATRIX.md` mục 4 |
-
----
-
 ### NAV-T05 — Race condition: fetch dashboard chậm ghi đè nội dung view mới khi chuyển tab nhanh
 
 | Thuộc tính | Giá trị |

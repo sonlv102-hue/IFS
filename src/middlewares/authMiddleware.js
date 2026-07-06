@@ -67,7 +67,11 @@ export function requirePermission(permissionCode) {
 
 export function requireVoucherPermission(action) {
   return (req, res, next) => {
-    const { type } = req.params;
+    // NAV-T03: chuẩn hoá hoa/thường giống getHeaderTableName()/getDetailTableName()
+    // (voucherService.js) — trước đây so khớp phân biệt hoa/thường bên dưới khiến
+    // một type không khớp whitelist (vd chữ thường, hoặc chuỗi lạ) rơi vào nhánh
+    // không gán requiredPerm, và request bị lọt qua kiểm tra quyền hoàn toàn.
+    const type = (req.params.type || '').toUpperCase();
     if (!req.user) {
       return res.status(403).json({
         success: false,
@@ -100,6 +104,15 @@ export function requireVoucherPermission(action) {
     } else if (type === 'BC1' || type === 'BN1') {
       if (action === 'view') requiredPerm = 'bank.view';
       else requiredPerm = 'bank.create';
+    } else {
+      // NAV-T03: loại chứng từ ngoài whitelist — từ chối rõ ràng thay vì để
+      // requiredPerm rỗng lọt qua kiểm tra bên dưới (đây chính là lỗ hổng cũ:
+      // role không có bất kỳ quyền jv/cash/bank nào vẫn gọi được API nếu type
+      // không khớp so sánh phân biệt hoa/thường).
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_VOUCHER_TYPE', message: `Loại chứng từ '${req.params.type}' không được hỗ trợ.` }
+      });
     }
 
     if (requiredPerm && !permissions.includes(requiredPerm)) {

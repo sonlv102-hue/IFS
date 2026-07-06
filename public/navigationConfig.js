@@ -291,7 +291,7 @@ export const MENU_CONFIG = [
     id: 'general-ledger', label: 'Kế toán tổng hợp', icon: 'fa-solid fa-book',
     permission: 'jv.view',
     children: [
-      { id: 'jv',                 label: 'Phiếu kế toán (PK1)',               icon: 'fa-solid fa-file-invoice-dollar', permission: 'jv.view', tabTarget: 'jv' },
+      { id: 'jv',                 label: 'Phiếu kế toán (PK1)',               icon: 'fa-solid fa-file-invoice-dollar', permission: 'jv.view', tabTarget: 'jv', voucherType: 'PK1' },
       { id: 'general-journal',    label: 'Sổ nhật ký chung',                  icon: 'fa-solid fa-journal-whills',   permission: 'reports.view', tabTarget: 'general-journal' },
       { id: 'accounts',           label: 'Danh mục tài khoản',                icon: 'fa-solid fa-list-ol',          permission: 'accounts.view', tabTarget: 'accounts' },
       { id: 'opening-balance',    label: 'Số dư đầu kỳ',                      icon: 'fa-solid fa-circle-info',      permission: 'reports.view' },
@@ -441,6 +441,12 @@ function buildNavigationRegistry() {
         const entry = override
           ? { ...override }
           : { route: `/${group.id}/${item.id}`, view: item.tabTarget || item.id, mode: null };
+        // NAV-T03: voucherType (loại chứng từ) phải là thuộc tính của ROUTE, không
+        // phải của lượt click — đưa vào registry để F5/Back/Forward (vốn tra cứu
+        // qua route, không qua opts truyền tay lúc click) vẫn xác định đúng loại
+        // chứng từ. Trước đây chỉ MENU_CONFIG.item.voucherType có giá trị này,
+        // và activateFromLocation()/popstate không truyền lại được nó.
+        if (item.voucherType && entry.voucherType === undefined) entry.voucherType = item.voucherType;
         entry.featureKey = item.id;
         registry[item.id] = entry;
       }

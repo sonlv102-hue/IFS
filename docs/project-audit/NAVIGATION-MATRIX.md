@@ -18,6 +18,18 @@ Phạm vi: rà soát kiến trúc menu/route/view/tab toàn bộ MiniERP (247 me
 > đã cập nhật). `fa-disposal`/`tool-disposal` **vẫn `partial`** — phát hiện phụ: modal Thanh lý thiếu
 > ô nhập giá bán/chi phí thanh lý dù schema đã hỗ trợ — xem ticket `NAV-T06` trong `ACTIVE-BACKLOG.md`.
 
+> **Cập nhật NAV-T03 (2026-07-06):** `cash-receipt`/`cash-payment`/`bank-credit`/`bank-debit` được
+> phân loại lại từ `SHARED_VIEW_DEFERRED` → `VALID`. Khảo sát cho thấy đây **không cùng loại lỗi** với
+> payroll/insurance (view dùng chung nhưng KHÔNG phân biệt nội dung) — cash/bank dùng `voucherType`
+> làm tham số phân biệt nội dung thật (giống cơ chế `mode` của TSCĐ/CCDC), nên về bản chất đã đúng
+> kiến trúc. Tuy nhiên phát hiện **3 lỗi thật cần sửa**, xem
+> `acceptance/NAV-T03-VOUCHER-TYPE-MAPPING.md`: (1) `renderViewContent()` gọi hàm `getTypeName()` chưa
+> từng tồn tại → mọi lượt click vào 4 menu này đều crash (`ReferenceError`), URL đổi nhưng nội dung/
+> heading giữ nguyên màn hình cũ; (2) `voucherType` không có trong `NAVIGATION_REGISTRY` nên F5/Back/
+> Forward (tra theo route) rơi vào "defaults" cứng, có thể hiển thị nhầm loại chứng từ; (3) backend
+> `requireVoucherPermission()` so khớp phân biệt hoa/thường, khiến type lạ/biến thể chữ thường lọt qua
+> kiểm tra quyền hoàn toàn. Cả 3 đã sửa, không migration.
+
 ---
 
 ## 1. Nguyên nhân gốc (đã xác nhận bằng bằng chứng)
@@ -58,9 +70,11 @@ Theo đúng chỉ định gốc ("sửa kiến trúc dùng chung + TSCĐ trướ
 | --- | --- | --- |
 | `payroll` | payroll-employees, payroll-import, payroll-timesheet, payroll-calculate, payroll-sheet, payroll-post | 6 |
 | `insurance` | ins-rate, ins-run, ins-reconcile, ins-post | 4 |
-| `cash` | cash-receipt, cash-payment | 2 *(khác biệt một phần qua `voucherType` — PT1 vs PC1)* |
-| `bank` | bank-credit, bank-debit | 2 *(khác biệt một phần qua `voucherType` — BC1 vs BN1)* |
 | `partners` | ar-customers, ap-vendors | 2 *(cùng danh sách đối tác, lọc theo loại KH/NCC)* |
+
+`cash` (cash-receipt/cash-payment) và `bank` (bank-credit/bank-debit) đã được rà soát riêng ở NAV-T03
+(2026-07-06) và chuyển sang `VALID` — xem ghi chú cập nhật đầu file. Đây không phải "view dùng chung
+không phân biệt nội dung" như payroll/insurance, mà là 1 view được tham số hoá đúng theo `voucherType`.
 
 → Đã ghi ticket backlog cho từng nhóm tại `docs/project-audit/ACTIVE-BACKLOG.md`.
 
@@ -86,14 +100,14 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Tổng quan kế toán | pending-vouchers | UNC chờ duyệt | | /overview/pending-vouchers | pending-vouchers | | Có | done | VALID |
 | Tổng quan kế toán | unposted-vouchers | Chứng từ chưa ghi sổ | | /overview/unposted-vouchers | unposted-vouchers | | Có | done | VALID |
 | Tổng quan kế toán | balance-alert..quick-access | *(7 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Quỹ tiền mặt | cash-receipt | Phiếu thu | | /cash/cash-receipt | cash | | Có | done | SHARED_VIEW_DEFERRED |
-| Quỹ tiền mặt | cash-payment | Phiếu chi | | /cash/cash-payment | cash | | Có | done | SHARED_VIEW_DEFERRED |
+| Quỹ tiền mặt | cash-receipt | Phiếu thu | | /cash/cash-receipt | cash | | Có | done | VALID |
+| Quỹ tiền mặt | cash-payment | Phiếu chi | | /cash/cash-payment | cash | | Có | done | VALID |
 | Quỹ tiền mặt | cash-receipt-other..cash-reconcile | *(8 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Quỹ tiền mặt | cash-ledger | Sổ quỹ tiền mặt | | /cash/cash-ledger | cash-ledger | | Có | done | ALIAS_OK |
 | Quỹ tiền mặt | cash-daily-report | Báo cáo thu chi theo ngày | | /cash/cash-daily-report | cash-daily-report | | Không | todo | TODO |
 | Quỹ tiền mặt | cash-balance-report | Số dư quỹ theo loại tiền & đơn vị | | /cash/cash-balance-report | cash-balance-report | | Không | todo | TODO |
-| Ngân hàng | bank-credit | Báo Có | | /bank/bank-credit | bank | | Có | done | SHARED_VIEW_DEFERRED |
-| Ngân hàng | bank-debit | Báo Nợ | | /bank/bank-debit | bank | | Có | done | SHARED_VIEW_DEFERRED |
+| Ngân hàng | bank-credit | Báo Có | | /bank/bank-credit | bank | | Có | done | VALID |
+| Ngân hàng | bank-debit | Báo Nợ | | /bank/bank-debit | bank | | Có | done | VALID |
 | Ngân hàng | bank-accounts | Danh mục TK ngân hàng | | /bank/bank-accounts | bank-accounts | | Có | done | VALID |
 | Ngân hàng | bank-transfer-order | Ủy nhiệm chi | | /bank/bank-transfer-order | bank-unc | | Có | done | VALID |
 | Ngân hàng | bank-deposit-slip..bank-ledger | *(9 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
@@ -179,9 +193,9 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 
 | Kết quả | Số lượng | Ghi chú |
 | --- | --- | --- |
-| VALID | 40 | gồm 15 màn hình TSCĐ+CCDC mới tách |
+| VALID | 44 | gồm 15 màn hình TSCĐ+CCDC mới tách + 4 màn hình cash/bank (NAV-T03, 2026-07-06) |
 | ALIAS_OK | 10 | 5 cặp alias có chủ đích, không phải lỗi |
-| SHARED_VIEW_DEFERRED | 16 | lỗi cùng loại lỗi gốc, đã ghi backlog, chưa sửa nội dung |
+| SHARED_VIEW_DEFERRED | 12 | lỗi cùng loại lỗi gốc (view không phân biệt nội dung), đã ghi backlog, chưa sửa nội dung |
 | TODO | 181 | chưa triển khai, đã ẩn khỏi luồng thao tác (badge "Trong backlog") |
 | NO_HANDLER | 0 | không phát sinh sau khi sửa |
 | **Tổng** | **247** | |

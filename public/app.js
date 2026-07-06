@@ -441,7 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       div.addEventListener('click', () => {
-        this.setActive(item.id, item.label, item.voucherType);
+        this.setActive(item.id, item.label);
         // Close mobile sidebar
         sidebar.classList.remove('mobile-open');
         const overlay = document.getElementById('sidebar-overlay');
@@ -459,13 +459,16 @@ document.addEventListener('DOMContentLoaded', () => {
     },
 
     // menuId = MENU_CONFIG item.id (khoá duy nhất — KHÔNG dùng tabTarget nữa)
-    setActive(menuId, label, voucherType) {
+    // NAV-T03: không còn nhận voucherType qua tham số — navigateTo() luôn lấy
+    // voucherType từ NAVIGATION_REGISTRY (thuộc tính của route), không phải của
+    // lượt click, nên không có nguồn thứ hai có thể lệch với registry.
+    setActive(menuId, label) {
       // Cập nhật ngay lập tức lớp active trên sidebar (trước khi nội dung
       // load xong) — luôn đúng 1 mục sáng vì menuId là duy nhất theo item.id.
       document.querySelectorAll('.menu-item').forEach(el => {
         el.classList.toggle('active', el.dataset.menuId === menuId);
       });
-      navigateTo(menuId, { label, voucherType });
+      navigateTo(menuId, { label });
     },
 
     renderPinned() {
@@ -490,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <i class="fa-solid fa-xmark pin-remove" title="Bỏ ghim"></i>
           </div>
         `;
-        li.querySelector('.pinned-item').addEventListener('click', () => this.setActive(menuId, p.label, p.voucherType));
+        li.querySelector('.pinned-item').addEventListener('click', () => this.setActive(menuId, p.label));
         li.querySelector('.pin-remove').addEventListener('click', (e) => {
           e.stopPropagation();
           this.togglePin(p);
@@ -525,7 +528,10 @@ document.addEventListener('DOMContentLoaded', () => {
     activeMenuId = menuId;
     if (opts.replace) history.replaceState({ menuId }, '', entry.route);
     else history.pushState({ menuId }, '', entry.route);
-    renderViewContent(entry.view, { mode: entry.mode, label: opts.label, voucherType: opts.voucherType, menuId });
+    // NAV-T03: voucherType luôn lấy từ NAVIGATION_REGISTRY (thuộc tính của route),
+    // không lấy từ opts truyền tay lúc click — để F5/Back/Forward (chỉ có menuId
+    // từ route, không có opts của lượt click gốc) vẫn xác định đúng loại chứng từ.
+    renderViewContent(entry.view, { mode: entry.mode, label: opts.label, voucherType: entry.voucherType, menuId });
   }
 
   // Khôi phục màn hình từ URL hiện tại (F5 / mở link sâu) — dùng khi khởi
@@ -542,7 +548,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const entry = resolveEntry(menuId);
     if (!entry) return;
     activeMenuId = menuId;
-    renderViewContent(entry.view, { mode: entry.mode, menuId });
+    renderViewContent(entry.view, { mode: entry.mode, voucherType: entry.voucherType, menuId });
     MenuManager.render();
   });
 
@@ -623,13 +629,25 @@ document.addEventListener('DOMContentLoaded', () => {
       pageSubtitle.innerText = 'Khách hàng, nhà cung cấp, và nhân viên nội bộ';
       loadPartnersView();
     } else if (['jv', 'cash', 'bank'].includes(tabId)) {
-      // Loại chứng từ hợp lệ theo tab — voucherType từ menu quyết định danh sách mở ra
+      // NAV-T03: loại chứng từ (voucherType) do NAVIGATION_REGISTRY của route quyết
+      // định (xem navigateTo/popstate) — không còn "defaults" âm thầm ở đây. Nếu
+      // thiếu/sai (lỗi cấu hình registry), báo lỗi rõ thay vì hiển thị nhầm loại
+      // chứng từ khác (trước đây cash thiếu voucherType sẽ tự rơi về PC1, bank rơi
+      // về BN1 dù URL đang là Phiếu thu/Báo Có).
       const validTypes = { jv: ['PK1'], cash: ['PT1', 'PC1'], bank: ['BC1', 'BN1'] };
-      const defaults   = { jv: 'PK1', cash: 'PC1', bank: 'BN1' };
-      const type = validTypes[tabId].includes(voucherType) ? voucherType : defaults[tabId];
-      pageTitle.innerText = getTypeName(type);
+      if (!validTypes[tabId].includes(voucherType)) {
+        console.error(`[NAVIGATION_REGISTRY] View "${tabId}" thiếu hoặc sai voucherType (nhận: "${voucherType}") — kiểm tra khai báo trong navigationConfig.js.`);
+        tabContent.innerHTML = `<div class="alert alert-danger">Lỗi cấu hình điều hướng: không xác định được loại chứng từ cho màn hình này.</div>`;
+        return;
+      }
+      // NAV-T03: sửa lỗi crash gốc — hàm getTypeName() chưa từng tồn tại (chỉ có
+      // getVoucherName() khai báo ở dưới, xem quanh dòng ~4706); mọi lượt click vào
+      // Phiếu thu/Phiếu chi/Báo Có/Báo Nợ/Phiếu kế toán đều ném ReferenceError tại
+      // đây và dừng lại trước khi gọi loadVouchersView() — màn hình vẫn hiện dashboard
+      // cũ, URL đổi nhưng nội dung/heading không đổi, lỗi chỉ thấy qua console.
+      pageTitle.innerText = getVoucherName(voucherType);
       pageSubtitle.innerText = `Quản trị chứng từ phân hệ ${getTabTitle(tabId).toLowerCase()}`;
-      loadVouchersView(type);
+      loadVouchersView(voucherType);
     } else if (tabId === 'trial-balance') {
       pageTitle.innerText = 'Bảng Cân Đối Phát Sinh Tài Khoản';
       pageSubtitle.innerText = 'Xem tổng phát sinh Nợ/Có và số dư cuối kỳ hệ thống tài khoản';
