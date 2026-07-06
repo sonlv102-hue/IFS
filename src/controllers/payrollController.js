@@ -95,3 +95,42 @@ export const getPayslip = handle(async (req, res) => {
   ok(res, await PayrollService.getPayslip(
     parseInt(req.params.id, 10), parseInt(req.params.empId, 10)));
 });
+
+// ===== Điều chỉnh công =====
+export const listAdjustments = handle(async (req, res) => {
+  ok(res, await PayrollService.listAdjustments({
+    period:   req.query.period   || null,
+    emp_code: req.query.employee_id || null,   // UI gửi mã NV, không phải ID
+  }));
+});
+
+export const createAdjustment = handle(async (req, res) => {
+  const result = await PayrollService.createAdjustment(req.body, req.user.username);
+  await logAudit(req.user.username, 'CREATE', 'hr_attendance_adjustments', String(result.id), null, req.body, req.ip);
+  ok(res, result);
+});
+
+export const updateAdjustment = handle(async (req, res) => {
+  const result = await PayrollService.updateAdjustment(parseInt(req.params.id, 10), req.body, req.user.username);
+  await logAudit(req.user.username, 'UPDATE', 'hr_attendance_adjustments', req.params.id, null, req.body, req.ip);
+  ok(res, result);
+});
+
+export const deleteAdjustment = handle(async (req, res) => {
+  const result = await PayrollService.deleteAdjustment(parseInt(req.params.id, 10));
+  await logAudit(req.user.username, 'DELETE', 'hr_attendance_adjustments', req.params.id, null, {}, req.ip);
+  ok(res, result);
+});
+
+// ===== Phiếu lương =====
+export const listSlips = handle(async (req, res) => {
+  ok(res, await PayrollService.listSlips({
+    period:   req.query.period   || null,
+    emp_code: req.query.employee_id || null,   // UI gửi mã NV
+  }));
+});
+
+export const getSlipDetail = handle(async (req, res) => {
+  ok(res, await PayrollService.getSlipDetail(
+    parseInt(req.params.runId, 10), parseInt(req.params.empId, 10)));
+});

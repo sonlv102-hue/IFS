@@ -478,6 +478,148 @@ export class PayrollService {
     return rs.recordset;
   }
 
+  // ============ ĐIỀU CHỈNH CÔNG (hr_attendance_adjustments) ============
+
+  /** Đảm bảo bảng tồn tại — chạy tự động lần đầu gọi API */
+  static async _ensureAdjTable(pool) {
+    await pool.request().query(`
+      IF OBJECT_ID('hr_attendance_adjustments', 'U') IS NULL
+      CREATE TABLE hr_attendance_adjustments (
+        id          INT IDENTITY(1,1) PRIMARY KEY,
+        period      CHAR(6)       NOT NULL,          -- YYYYMM
+        emp_id      INT           NOT NULL FOREIGN KEY REFERENCES hr_employees(id),
+        adj_type    NVARCHAR(50)  NOT NULL,           -- 'THEM_CONG'|'TRU_CONG'|'THEM_GIO_OT'|'TAM_UNG'|'KHAC'
+        adj_days    NUMERIC(9,3)  NOT NULL DEFAULT 0,
+        note        NVARCHAR(300) NULL,
+        created_by  VARCHAR(64)   NULL,
+        created_at  DATETIME      DEFAULT GETDATE(),
+        updated_at  DATETIME      NULL
+      );`);
+  }
+
+  static async listAdjustments({ period, emp_code }) {
+    const pool = await poolPromise;
+    await this._ensureAdjTable(pool);
+    const rs = await pool.request()
+      .input('period',   sql.Char(6),    period   || null)
+      .input('emp_code', sql.VarChar(50), emp_code || null)
+      .query(`
+        SELECT a.*, e.emp_code, e.full_name, e.dept_code
+        FROM hr_attendance_adjustments a
+        JOIN hr_employees e ON e.id = a.emp_id
+        WHERE (@period   IS NULL OR a.period = @period)
+          AND (@emp_code IS NULL OR RTRIM(e.emp_code) = RTRIM(@emp_code))
+        ORDER BY a.period DESC, e.emp_code, a.created_at DESC`);
+    return rs.recordset;
+  }
+
+  static async createAdjustment({ period, emp_code, adj_type, adj_days, note }, username) {
+    if (!period || !/^\d{6}$/.test(period)) throw new Error('Kỳ sai định dạng YYYYMM');
+    if (!emp_code) throw new Error('Thiếu mã nhân viên');
+    if (!adj_type) throw new Error('Thiếu loại điều chỉnh');
+    const pool = await poolPromise;
+    await this._ensureAdjTable(pool);
+    const emp = (await pool.request().input('c', sql.VarChar, String(emp_code).trim())
+      .query("SELECT id FROM hr_employees WHERE emp_code = @c AND status = '1'")).recordset[0];
+    if (!emp) throw new Error(`Nhân viên ${emp_code} không tồn tại hoặc đã nghỉ`);
+    const rs = await pool.request()
+      .input('period',   sql.Char(6),      period)
+      .input('emp_id',   sql.Int,          emp.id)
+      .input('adj_type', sql.NVarChar(50), adj_type)
+      .input('adj_days', sql.Numeric(9,3), parseFloat(adj_days || 0))
+      .input('note',     sql.NVarChar(300), note || null)
+      .input('user',     sql.VarChar(64),   username)
+      .query(`INSERT INTO hr_attendance_adjustments (period, emp_id, adj_type, adj_days, note, created_by)
+              OUTPUT INSERTED.*
+              VALUES (@period, @emp_id, @adj_type, @adj_days, @note, @user)`);
+    return rs.recordset[0];
+  }
+
+  static async updateAdjustment(id, { adj_type, adj_days, note }, username) {
+    const pool = await poolPromise;
+    await this._ensureAdjTable(pool);
+    const rs = await pool.request()
+      .input('id',       sql.Int,          parseInt(id, 10))
+      .input('adj_type', sql.NVarChar(50), adj_type)
+      .input('adj_days', sql.Numeric(9,3), parseFloat(adj_days || 0))
+      .input('note',     sql.NVarChar(300), note || null)
+      .query(`UPDATE hr_attendance_adjustments
+              SET adj_type = @adj_type, adj_days = @adj_days, note = @note, updated_at = GETDATE()
+              WHERE id = @id;
+              SELECT a.*, e.emp_code, e.full_name FROM hr_attendance_adjustments a
+              JOIN hr_employees e ON e.id = a.emp_id WHERE a.id = @id`);
+    if (!rs.recordset.length) throw new Error('Không tìm thấy bản ghi điều chỉnh');
+    return rs.recordset[0];
+  }
+
+  static async deleteAdjustment(id) {
+    const pool = await poolPromise;
+    await this._ensureAdjTable(pool);
+    await pool.request().input('id', sql.Int, parseInt(id, 10))
+      .query('DELETE FROM hr_attendance_adjustments WHERE id = @id');
+    return { id };
+  }
+
+  // ============ PHIẾU LƯƠNG — LIST + DETAIL ============
+
+  /**
+   * Liệt kê phiếu lương tổng hợp mỗi nhân viên trong kỳ.
+   * Truy vấn từ pr_run_lines + pr_runs, không sửa nghiệp vụ tính lương.
+   */
+  static async listSlips({ period, emp_code }) {
+    const pool = await poolPromise;
+    let whereRun = 'WHERE 1=1';
+    const req = pool.request();
+    if (period) {
+      whereRun += ' AND r.period = @period';
+      req.input('period', sql.Char(6), period);
+    }
+    if (emp_code) {
+      whereRun += ' AND RTRIM(e.emp_code) = RTRIM(@emp_code)';
+      req.input('emp_code', sql.VarChar(50), emp_code);
+    }
+    const rs = await req.query(`
+      SELECT
+        r.id           AS run_id,
+        r.period,
+        r.status       AS run_status,
+        e.id           AS emp_id,
+        e.emp_code,
+        e.full_name,
+        e.dept_code,
+        e.salary       AS base_salary,
+        e.allowance,
+        SUM(CASE WHEN l.comp_type = 'EARNING'   THEN l.amount + ISNULL(l.adjustment,0) ELSE 0 END) AS total_earning,
+        SUM(CASE WHEN l.comp_type = 'DEDUCTION' THEN l.amount + ISNULL(l.adjustment,0) ELSE 0 END) AS total_deduction,
+        SUM(CASE WHEN l.comp_type = 'EARNING'   THEN l.amount + ISNULL(l.adjustment,0) ELSE 0 END)
+        - SUM(CASE WHEN l.comp_type = 'DEDUCTION' THEN l.amount + ISNULL(l.adjustment,0) ELSE 0 END) AS net_pay
+      FROM pr_run_lines l
+      JOIN pr_runs     r ON r.id = l.run_id
+      JOIN hr_employees e ON e.id = l.emp_id
+      ${whereRun}
+      GROUP BY r.id, r.period, r.status, e.id, e.emp_code, e.full_name, e.dept_code, e.salary, e.allowance
+      ORDER BY r.period DESC, e.emp_code`);
+    return rs.recordset;
+  }
+
+  /**
+   * Chi tiết 1 phiếu lương (run_id + emp_id) — alias của getPayslip hiện có.
+   * Hỗ trợ thêm tổng hợp EARNING / DEDUCTION.
+   */
+  static async getSlipDetail(runId, empId) {
+    const pool = await poolPromise;
+    const lines = await this.getPayslip(runId, empId);
+    if (!lines.length) throw new Error('Không tìm thấy phiếu lương');
+    const emp = { emp_code: lines[0].emp_code, full_name: lines[0].full_name,
+                  dept_code: lines[0].dept_code, position: lines[0].position,
+                  period: lines[0].period, std_workdays: lines[0].std_workdays };
+    const earnings   = lines.filter(l => l.comp_type === 'EARNING');
+    const deductions = lines.filter(l => l.comp_type === 'DEDUCTION');
+    const totalEarning   = earnings.reduce((s, l) => s + parseFloat(l.amount) + parseFloat(l.adjustment || 0), 0);
+    const totalDeduction = deductions.reduce((s, l) => s + parseFloat(l.amount) + parseFloat(l.adjustment || 0), 0);
+    return { emp, earnings, deductions, totalEarning, totalDeduction, netPay: totalEarning - totalDeduction };
+  }
+
   /** Đối chiếu bảng lương (TK 334 theo tk_334) với sổ cái (ma_ct='LG1') trong kỳ. */
   static async reconcile(period, branch) {
     const pool = await poolPromise;
