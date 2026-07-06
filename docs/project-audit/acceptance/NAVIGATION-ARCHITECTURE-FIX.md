@@ -8,7 +8,7 @@ Kết quả: **✅ DONE** (phần kiến trúc dùng chung — nội dung các p
 ## 1. Thông tin Ticket
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | Phạm vi | Sửa kiến trúc điều hướng dùng chung toàn hệ thống: nguồn cấu hình duy nhất, routing thật (URL), active-state đúng theo từng menu id |
 | Nguyên nhân gốc | `MENU_CONFIG.tabTarget` dùng làm cả khoá active lẫn khoá dispatch nội dung — nhiều menu con cùng `tabTarget` thì cùng active + cùng mở 1 view. Không có URL routing (F5 luôn về dashboard). |
 | Migration | Không có — thuần frontend, không đổi schema/dữ liệu |
@@ -19,7 +19,7 @@ Kết quả: **✅ DONE** (phần kiến trúc dùng chung — nội dung các p
 ## 2. Ma trận Tiêu chí Nghiệm thu
 
 | # | Tiêu chí | Áp dụng | Kết quả | Ghi chú |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | Luồng tạo mới | ⬜ N/A | — | Không phải nghiệp vụ CRUD |
 | 2 | Luồng sửa | ⬜ N/A | — | |
 | 3 | Luồng xóa / hủy | ⬜ N/A | — | |
@@ -48,7 +48,7 @@ Kết quả: 10/10 PASS — quét 247/247 menu item
 ```
 
 | # | Test case | Kết quả |
-|---|---|---|
+| --- | --- | --- |
 | 1 | Không có `id` trùng trong toàn bộ 247 menu item | ✅ |
 | 2 | Mọi menu id có entry trong NAVIGATION_REGISTRY | ✅ |
 | 3 | Mọi entry có `route` hợp lệ | ✅ |
@@ -96,9 +96,23 @@ Chi tiết đầy đủ + phân loại từng mục: `docs/project-audit/NAVIGAT
 ## 5. Files đã thay đổi
 
 | File | Thay đổi |
-|---|---|
+| --- | --- |
 | `public/navigationConfig.js` | **Mới** — MENU_CONFIG + NAVIGATION_REGISTRY (247 entry) + FEATURE_REGISTRY, nguồn duy nhất dùng chung app.js + test |
 | `public/index.html` | `<script>`/`<link>` đổi sang đường dẫn tuyệt đối; `type="module"` |
 | `public/app.js` | Xoá MENU_CONFIG/FEATURE_REGISTRY inline; thêm `navigateTo`/`activateFromLocation`/popstate (routing thật); `MenuManager` active-state theo `item.id`; tổng quát hoá `renderSubledgerView`/`loadFaView`/`loadCcdcView` theo mode |
 | `package.json` | Thêm 3 test mới vào script `test` |
 | `src/config/testNavigationRegistry.js` | **Mới** |
+
+---
+
+## 6. Bổ sung — NAV-T04 (2026-07-06)
+
+Trong lúc kiểm thử ban đầu, 4 view loader (`pending-vouchers`, `unposted-vouchers`,
+`payroll-adjustment`, `payroll-slip`) đã bị đánh dấu `VALID`/`done` mà **chưa thực sự kiểm chứng
+bằng cách click qua trình duyệt** — thực tế các hàm loader này bị khai báo sai lexical scope trong
+`app.js` (ngoài closure `DOMContentLoaded`) nên crash `ReferenceError` khi mở. Lỗi này được phát hiện
+và sửa dứt điểm ở ticket riêng NAV-T04 — xem
+`docs/project-audit/acceptance/NAV-T04-VIEW-SCOPE-FIX.md`. Bài học: "route/active-state đúng" (kiểm
+tra được bằng cấu trúc dữ liệu) không đồng nghĩa "nội dung mở được" (chỉ kiểm chứng được bằng cách
+thực sự chạy trong trình duyệt) — từ NAV-T04 trở đi, mọi tuyên bố `done` cho 1 view đều đi kèm bằng
+chứng Playwright thật, không chỉ dựa vào việc dispatcher có nhánh xử lý.

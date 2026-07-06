@@ -17,7 +17,7 @@
 ### ACC-015-T01 — Fix acc_events UNIQUE: nhúng ma_dvcs vào source_ref FA/TOOL
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | ACC-015-T01 |
 | **Ưu tiên** | P0 |
 | **Trạng thái** | TODO |
@@ -38,7 +38,7 @@
 ### ACC-DATA-T01 — Dọn orphan data: PK1 APK10079281 TK tổng hợp 152
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | ACC-DATA-T01 |
 | **Ưu tiên** | P0 |
 | **Trạng thái** | TODO |
@@ -56,7 +56,7 @@
 ### INFRA-T01 — Thêm testP0Fixes.js vào npm test
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | INFRA-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -70,7 +70,7 @@
 ### ACC-P1-T03 — unpostVoucher lưu audit trail (reversed_by / reason)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | ACC-P1-T03 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -88,7 +88,7 @@
 ### BK-T04 — Nghiệm thu tích hợp UNC đầy đủ 6 trạng thái
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BK-T04 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | PARTIAL |
@@ -103,7 +103,7 @@
 ### BK-STMT-T01 — BANK-STMT: nhập sao kê ngân hàng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BK-STMT-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -122,7 +122,7 @@
 ### BK-RECON-T01 — BANK-RECON: đối chiếu sao kê
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BK-RECON-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | 🔴 BLOCKED (chờ BK-STMT-T01) |
@@ -136,7 +136,7 @@
 ### RPT-B02-T01 — B02 KQKD: tạo view giao diện riêng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | RPT-B02-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -149,7 +149,7 @@
 ### RPT-B03-T01 — B03 LCTT: tạo view giao diện riêng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | RPT-B03-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -161,7 +161,7 @@
 ### RPT-B05-T01 — Thuyết minh BCTC (B05-DN) — bắt buộc TT99
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | RPT-B05-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -174,7 +174,7 @@
 ### RPT-SoCN-T01 — Sổ chi tiết công nợ phải thu (131) theo đối tác
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | RPT-SoCN-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -187,7 +187,7 @@
 ### RPT-SoCN-T02 — Sổ chi tiết công nợ phải trả (331) theo đối tác
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | RPT-SoCN-T02 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -199,7 +199,7 @@
 ### PAY-ADJ-T01 — Điều chỉnh công: API + UI
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | PAY-ADJ-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -212,7 +212,7 @@
 ### PAY-SLIP-T01 — Phiếu lương: UI + in
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | PAY-SLIP-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | PARTIAL |
@@ -224,7 +224,7 @@
 ### NAV-T01 — Tách 6 màn hình Tiền lương thành route/mode riêng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | NAV-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -239,7 +239,7 @@
 ### NAV-T02 — Tách 4 màn hình BHXH & Công đoàn thành route/mode riêng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | NAV-T02 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | TODO |
@@ -252,7 +252,7 @@
 ### NAV-T03 — Rà soát active-state Quỹ tiền mặt (cash) & Ngân hàng (bank) theo voucherType
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | NAV-T03 |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | TODO |
@@ -262,18 +262,18 @@
 
 ---
 
-### NAV-T04 — Sửa loadPayAdjView()/loadPaySlipView() khai báo ngoài closure DOMContentLoaded
+### NAV-T05 — Race condition: fetch dashboard chậm ghi đè nội dung view mới khi chuyển tab nhanh
 
 | Thuộc tính | Giá trị |
 |---|---|
-| **Mã** | NAV-T04 |
-| **Ưu tiên** | P1 |
+| **Mã** | NAV-T05 |
+| **Ưu tiên** | P2 |
 | **Trạng thái** | TODO |
-| **Phạm vi** | `loadApprovalPendingView`, `loadUnpostedVouchersView`, `loadPayAdjView`, `loadPaySlipView` trong `public/app.js` được khai báo SAU dấu đóng `});` của `document.addEventListener('DOMContentLoaded', ...)` — khi chạy, các hàm này tham chiếu `tabContent`/`apiCall`/`showToast`/`menuNav` vốn chỉ tồn tại trong scope closure, không phải biến toàn cục → `ReferenceError` khi mở các màn hình "UNC chờ duyệt", "Chứng từ chưa ghi sổ", "Điều chỉnh công", "Phiếu lương cá nhân". `showToast` còn không được định nghĩa ở bất kỳ đâu trong file. Phát hiện trong lúc rà soát kiến trúc navigation — không sửa vì ngoài phạm vi (không phải lỗi menu/route, là lỗi runtime của các hàm nghiệp vụ) |
+| **Phạm vi** | `loadDashboardView()` (và có thể các view loader async khác) không kiểm tra "view này còn đang active không" trước khi ghi `tabContent.innerHTML` sau khi fetch resolve. Nếu người dùng chuyển sang menu khác trong lúc fetch dashboard (chậm — truy vấn tổng hợp SQL) còn đang chạy, nội dung dashboard cũ ghi đè lên view mới khi fetch xong. Phát hiện khi kiểm thử NAV-T04 bằng Playwright (click nhanh ngay sau đăng nhập, trước khi dashboard tải xong) — không xảy ra khi thao tác bình thường (đợi dashboard tải xong rồi mới chuyển tab). Không sửa vì cần thêm cơ chế "generation counter"/hủy fetch cho TẤT CẢ view loader async, vượt phạm vi NAV-T04 (chỉ 4 hàm cụ thể) |
 | **Phụ thuộc** | Không |
 | **Migration** | Không |
-| **Độ phức tạp** | S — di chuyển 4 hàm vào trong closure, hoặc expose `tabContent`/`apiCall`/`showToast`/`MenuManager` ra `window`, và định nghĩa `showToast` (hiện chưa tồn tại) |
-| **Bằng chứng** | `public/app.js` — 4 hàm nằm sau dòng đóng closure; `grep -n "function showToast" public/app.js` → không có kết quả |
+| **Độ phức tạp** | M — cần 1 cơ chế chung (vd biến đếm thế hệ điều hướng, kiểm tra trước khi ghi tabContent), áp dụng nhất quán cho mọi view loader async, không phải sửa từng nơi |
+| **Bằng chứng** | Tái hiện bằng Playwright: click `unposted-vouchers` ngay sau đăng nhập (trước khi `.metrics-grid` render) → nội dung hiển thị là dashboard, không phải bảng chứng từ; đợi dashboard tải xong rồi mới click → đúng như kỳ vọng |
 
 ---
 
@@ -282,7 +282,7 @@
 ### PAY-PAYMENT-T01 — Thanh toán lương (Nợ 334 / Có 111/112)
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | PAY-PAYMENT-T01 |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | TODO |
@@ -295,7 +295,7 @@
 ### PAY-REPORT-T01 — Báo cáo lương/BHXH tháng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | PAY-REPORT-T01 |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | TODO |
@@ -307,7 +307,7 @@
 ### DB-AUDIT-T01 — Audit orphan data ct00 trước khi thêm FK vật lý
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | DB-AUDIT-T01 |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | TODO |
@@ -321,7 +321,7 @@
 ### G1-04-T01 — Bỏ token qua query string cho print/export
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | G1-04-T01 |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | PARTIAL |
@@ -335,7 +335,7 @@
 ### G1-06-T01 — Dropdown TK/đối tác có tìm kiếm trong modal chứng từ
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | G1-06-T01 |
 | **Ưu tiên** | P3 |
 | **Trạng thái** | TODO |
@@ -347,7 +347,7 @@
 ### BLUEPRINT-MUA — Blueprint phân hệ Mua hàng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BLUEPRINT-MUA |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | 🔴 BLOCKED (chờ khảo sát nghiệp vụ) |
@@ -359,7 +359,7 @@
 ### BLUEPRINT-BAN — Blueprint phân hệ Bán hàng
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BLUEPRINT-BAN |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | 🔴 BLOCKED |
@@ -370,7 +370,7 @@
 ### BLUEPRINT-KHO — Blueprint phân hệ Kho
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BLUEPRINT-KHO |
 | **Ưu tiên** | P2 |
 | **Trạng thái** | 🔴 BLOCKED |
@@ -381,7 +381,7 @@
 ### BLUEPRINT-SX — Blueprint phân hệ Sản xuất/Giá thành
 
 | Thuộc tính | Giá trị |
-|---|---|
+| --- | --- |
 | **Mã** | BLUEPRINT-SX |
 | **Ưu tiên** | P3 |
 | **Trạng thái** | 🔴 BLOCKED |
@@ -392,7 +392,7 @@
 ## Thứ tự ưu tiên thực hiện (top 5)
 
 | # | Ticket | Lý do |
-|---|---|---|
+| --- | --- | --- |
 | 1 | **ACC-DATA-T01** | Orphan data `APK10079281` trong production DB — cần dọn trước mọi UAT |
 | 2 | **INFRA-T01** | `testP0Fixes.js` chưa trong `npm test` — 26 test P0 không tự động chạy |
 | 3 | **ACC-015-T01** | Migration 012 có bug tiềm ẩn với multi-branch — chặn thêm chi nhánh mới |

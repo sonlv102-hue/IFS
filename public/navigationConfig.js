@@ -522,11 +522,17 @@ export const FEATURE_REGISTRY = {
   'payroll-calculate':  'done',
   'payroll-sheet':      'done',
   'payroll-post':       'done',
-  // payroll-adjustment/payroll-slip: KHÔNG đánh 'done' — loadPayAdjView()/loadPaySlipView()
-  // (app.js) được khai báo ngoài closure DOMContentLoaded, tham chiếu tabContent/apiCall/
-  // showToast không tồn tại ở scope đó → lỗi runtime khi mở. Khớp với backlog đã ghi nhận
-  // từ trước (PAY-ADJ-T01=TODO, PAY-SLIP-T01=PARTIAL trong ACTIVE-BACKLOG.md) — phát hiện
-  // lại trong lúc rà soát navigation, KHÔNG sửa (ngoài phạm vi kiến trúc menu/route).
+  // NAV-T04 (2026-07-06): loadPayAdjView()/loadPaySlipView() đã sửa lỗi scope
+  // (trước đây khai báo ngoài closure DOMContentLoaded → ReferenceError khi
+  // mở). Đã kiểm chứng bằng Playwright thật: cả 2 mở đúng, hiển thị dữ liệu/
+  // trạng thái rỗng chính xác, không crash. Vẫn để 'partial' (không 'done')
+  // vì: (1) payroll-adjustment — test tạo mới thật qua UI trả lỗi validate
+  // "nhân viên không tồn tại hoặc đã nghỉ" cho dữ liệu mẫu hiện có trong
+  // MinERP_DEV, chưa xác nhận được luồng tạo mới thành công đầu-cuối; (2)
+  // payroll-slip chỉ xác nhận được trạng thái rỗng (chưa có kỳ lương nào đã
+  // tính), chưa xác nhận với dữ liệu thật. Khớp với ACTIVE-BACKLOG.md
+  // (PAY-ADJ-T01, PAY-SLIP-T01) — không tự nâng lên 'done' chỉ vì mở được.
+  'payroll-adjustment': 'partial',
   'payroll-slip':       'partial',
   // BHXH & Công đoàn (4 id cùng dùng view 'insurance' — SHARED_VIEW_DEFERRED)
   'ins-rate':      'done',
@@ -566,4 +572,27 @@ export function getFeatureStatus(menuId) {
 export function isFeatureUsable(menuId) {
   const status = getFeatureStatus(menuId);
   return status === 'done' || status === 'partial';
+}
+
+// =====================================================
+//  NAV-T04 — Feature status theo môi trường
+//  Không có bundler/build step trong dự án này (public/ phục vụ tĩnh qua
+//  Express), nên đây là 1 cờ cấu hình tường minh thay vì biến môi trường
+//  build-time. Mặc định TRUE để KHÔNG đổi hành vi hiện tại của 247 menu
+//  item (todo vẫn hiện "Sắp có", partial vẫn hiện "Đang hoàn thiện" và
+//  dùng được — đúng như đã kiểm thử/nghiệm thu trước NAV-T04). Đổi thành
+//  false khi triển khai production nghiêm ngặt muốn ẩn hẳn mọi chức năng
+//  chưa "done" — đây là quyết định vận hành, không phải quyết định trong
+//  phạm vi NAV-T04.
+// =====================================================
+export const SHOW_DEVELOPMENT_FEATURES = true;
+
+// status 'broken'/'hidden' luôn ẩn bất kể cờ. 'todo'/'partial' ẩn khi cờ tắt.
+// Tham số showDevFeatures thứ 2 (mặc định = cờ thật) chỉ để test có thể kiểm
+// tra quy tắc ẩn/hiện mà không cần mutate module-level const.
+export function isMenuVisible(menuId, showDevFeatures = SHOW_DEVELOPMENT_FEATURES) {
+  const status = getFeatureStatus(menuId);
+  if (status === 'broken' || status === 'hidden') return false;
+  if ((status === 'todo' || status === 'partial') && !showDevFeatures) return false;
+  return true;
 }

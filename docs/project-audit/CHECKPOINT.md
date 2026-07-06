@@ -1,18 +1,20 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 12 — sửa kiến trúc Navigation)
+Ngày cập nhật: 2026-07-06 (Checkpoint 13 — sửa NAV-T04, 4 view loader sai scope)
 Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 17 · Migration cao nhất: 012**
 
 **Tài liệu chính:**
+
 - [ACTIVE-BACKLOG.md](file:///f:/MiniERP/docs/project-audit/ACTIVE-BACKLOG.md) — backlog đang hoạt động
 - [NAVIGATION-MATRIX.md](file:///f:/MiniERP/docs/project-audit/NAVIGATION-MATRIX.md) — ma trận điều hướng 247 menu item
 - [MIGRATION-REGISTRY.md](file:///f:/MiniERP/docs/database/MIGRATION-REGISTRY.md) — registry migration đầy đủ
 - [07-implementation-plan.md](file:///f:/MiniERP/docs/project-audit/07-implementation-plan.md) — kế hoạch đồng bộ với source
 - [GO-LIVE-READINESS.md](file:///f:/MiniERP/docs/project-audit/GO-LIVE-READINESS.md) — đánh giá sẵn sàng vận hành
 
-
 ## 1. Xác nhận Quy tắc Token & Quy trình
+
 Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy tắc tiết kiệm token bắt buộc:
+
 - Không đọc toàn bộ repository.
 - Chỉ mở và sửa các file liên quan trực tiếp đến nhiệm vụ được giao.
 - Không in lại toàn bộ code, chỉ dùng file list và diff.
@@ -22,6 +24,7 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - Không sửa code khi chỉ yêu cầu rà soát.
 
 ## 2. Kết quả kiểm kê Menu và Placeholder
+
 - Đã lập báo cáo chi tiết tại [01-menu-placeholder-audit.md](file:///f:/MiniERP/docs/project-audit/01-menu-placeholder-audit.md).
 - **Tổng số menu đã kiểm tra:** 241 mục.
 - **Số chức năng DONE:** 55 mục.
@@ -30,10 +33,12 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Số chức năng TODO:** 186 mục.
 
 ## 3. Kết quả rà soát cấu trúc Database
+
 - Đã lập báo cáo chi tiết tại [02-database-audit.md](file:///f:/MiniERP/docs/project-audit/02-database-audit.md).
 - Báo cáo chỉ ra rủi ro hệ thống thiếu Khóa chính ở 612/754 bảng gốc và thiếu Khóa ngoại vật lý trên toàn bộ cơ sở dữ liệu.
 
 ## 4. Kết quả rà soát Lõi Hạch toán Kế toán
+
 - Đã lập báo cáo chi tiết tại [03-accounting-core-audit.md](file:///f:/MiniERP/docs/project-audit/03-accounting-core-audit.md).
 - **Top 5 Lỗi Nghiêm trọng nhất phát hiện được:**
   1. **Thiếu kiểm tra khóa kỳ khi Sửa/Xóa/Post/Unpost chứng từ:** API cho phép sửa đổi dữ liệu đã khóa.
@@ -43,6 +48,7 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   5. **Cơ chế hoàn tác bằng cách xóa trực tiếp sổ cái:** Làm mất lịch sử hạch toán.
 
 ## 5. Kết quả rà soát phân hệ Ngân hàng & Ủy nhiệm chi (ngan-hang)
+
 - Đã lập báo cáo chi tiết tại [modules/ngan-hang.md](file:///f:/MiniERP/docs/project-audit/modules/ngan-hang.md).
 - **Số chức năng kiểm tra:** 4 chức năng.
 - **Số DONE:** 0 mục.
@@ -54,6 +60,7 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   3. **Mã nguồn chưa được commit:** Dễ gây xung đột do nằm ngoài danh mục quản lý của git (untracked).
 
 ## 6. Ticket BK-T01: Chạy migration DB phân hệ Ngân hàng — ✅ DONE
+
 - **Ngày hoàn thành:** 2026-07-05
 - **Nghiệm thu:** ✅ PASS — 2026-07-05 — [Biên bản](file:///f:/MiniERP/docs/project-audit/acceptance/BK-T01.md)
 - **Migration đã chạy:** `010_bank_accounts_up.sql`, `011_unc_up.sql`
@@ -67,6 +74,7 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Tổng test:** **43/43 PASS** (16 schema + 27 acceptance)
 
 ## 7. Làm sạch menu phân hệ Ngân hàng — ✅ DONE
+
 - **Ngày:** 2026-07-05
 - **Thay đổi FEATURE_REGISTRY:**
   - `bank-accounts`: `'done'` → `'partial'` (thiếu test BK-T03)
@@ -80,6 +88,7 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Test:** `node src/config/testBankMenu.js` — **50/50 PASS**
 
 ## 8. Rà soát Báo cáo Tài chính & Sổ kế toán TT99 — ✅ DONE
+
 - **Ngày:** 2026-07-05
 - **Tài liệu:** [report-tt99.md](file:///f:/MiniERP/docs/project-audit/modules/report-tt99.md)
 - **Phạm vi:** 13 mục kiểm tra (CĐPS, Sổ cái, NKC, B01-DN, B02-DN, B03-DN, B05-DN, AR, AP, Tiền mặt/TGNH, TSCĐ, CCDC, Giá thành)
@@ -91,6 +100,7 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Điểm yếu chính:** Thiếu Excel export cho sổ kế toán, thiếu view giao diện cho B02/B03/B05, thiếu sổ chi tiết theo đối tác, thiếu các sổ phụ trợ (TSCĐ, CCDC, giá thành)
 
 ## 9. Kiểm thử Tích hợp — 4 Chu trình Nghiệp vụ — ✅ DONE
+
 - **Ngày:** 2026-07-05
 - **Tài liệu:**
   - [purchase-cycle.md](file:///f:/MiniERP/docs/project-audit/integration/purchase-cycle.md) — Chu trình Mua hàng
@@ -98,22 +108,24 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   - [payroll-cycle.md](file:///f:/MiniERP/docs/project-audit/integration/payroll-cycle.md) — Chu trình Tiền lương
   - [production-cycle.md](file:///f:/MiniERP/docs/project-audit/integration/production-cycle.md) — Chu trình Sản xuất
 
-### Kết quả tổng hợp:
+### Kết quả tổng hợp
 
 | Chu trình | Bước EXISTS | Bước PARTIAL | Bước TODO | Đánh giá |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Mua hàng (10 bước) | 3 | 3 | 4 | ⚠️ Bước 1-4 chưa triển khai |
 | Bán hàng (9 bước) | 3 | 3 | 3 | ⚠️ Bước 1-3 chưa triển khai |
 | Tiền lương (10 bước) | 6 | 2 | 2 | ✅ Chu trình hoàn chỉnh nhất |
 | Sản xuất (10 bước) | 1 | 3 | 6 | 🔴 8/10 bước TODO |
 
-### Phát hiện chính:
+### Phát hiện chính
+
 - **MiniERP là accounting-first** — GL, voucher, posting, BCTC hoạt động tốt. Các module vận hành (mua/bán/sản xuất/tồn kho) chờ Blueprint ERP dệt-may.
 - **Lương là chu trình mạnh nhất** — 6/10 bước EXISTS, posting 4 event codes đầy đủ, chỉ thiếu thanh toán + phiếu lương UI + báo cáo.
 - **Mua/Bán chỉ có phần thanh toán** — UNC, BN1, BC1 hoạt động; nhưng không có PO, SO, invoice, inventory.
 - **Sản xuất = 39 menu placeholder** — closing engine sẵn sàng nhưng module nguồn chưa tồn tại.
 
 ## 10. Chốt tình trạng Go-Live — ⚠️ PILOT READY
+
 - **Ngày cập nhật:** 2026-07-05 (lần 2)
 - **Tài liệu:** [GO-LIVE-READINESS.md](file:///f:/MiniERP/docs/project-audit/GO-LIVE-READINESS.md) · [CORE-P0-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/CORE-P0-FIX.md)
 - **Kết luận:** **PILOT READY** — 3 lỗi P0 đã sửa và nghiệm thu (26/26 test PASS)
@@ -121,8 +133,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Ước lượng đến PRODUCTION READY:** ~20 ngày (P1 + nghiệm thu voucher + BCTC)
 
 ### P0 fixes — DONE 2026-07-05
+
 | Lỗi | Trạng thái | File sửa |
-|---|---|---|
+| --- | --- | --- |
 | P0-01: Period Lock vô hiệu (update/delete/unpost) | ✅ VERIFIED | `voucherController.js` (code đã đúng, đã có test chứng minh) |
 | P0-02: Admin bypass khóa kỳ | ✅ VERIFIED | `voucherController.js` (không có bypass, test xác nhận) |
 | P0-03: Thiếu validate TK inactive | ✅ FIXED | `src/services/postingEngine.js` — thêm check `dmtk.status='0'` |
@@ -182,3 +195,31 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   BHXH 4, Quỹ tiền mặt 2, Ngân hàng 2) vẫn dùng chung 1 view cho nhiều chức năng khác nhau — route/
   active-state đã đúng, nội dung chưa tách. Xem `NAVIGATION-MATRIX.md` mục 4 và `ACTIVE-BACKLOG.md`.
 
+## 13. NAV-T04 — Sửa 4 view loader khai báo sai scope (crash khi mở) — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [acceptance/NAV-T04-VIEW-SCOPE-FIX.md](file:///f:/MiniERP/docs/project-audit/acceptance/NAV-T04-VIEW-SCOPE-FIX.md)
+- **Nguyên nhân gốc:** `loadApprovalPendingView`, `loadUnpostedVouchersView`, `loadPayAdjView`,
+  `loadPaySlipView` được khai báo SAU dấu đóng closure `document.addEventListener('DOMContentLoaded', ...)`
+  trong `public/app.js` — khi chạy, các hàm này tham chiếu `tabContent`/`apiCall`/`showToast`/`menuNav`
+  vốn chỉ tồn tại trong scope closure (lexical scoping theo nơi khai báo, không phải nơi gọi) →
+  `ReferenceError`. `showToast` còn chưa từng được định nghĩa ở bất kỳ đâu trong file (39 lệnh gọi
+  trên toàn app.js, không riêng 4 hàm này).
+- **Đã sửa:** di chuyển cả 4 hàm vào trong closure; thêm hàm `showToast()` (tiện ích UI nhỏ, không
+  phải API mới); sửa `menuNav.setActive(...)` (biến không tồn tại) → `MenuManager.setActive(...)`;
+  sửa 3 chỗ truyền menu id không hợp lệ (`'bank-unc'`, `tab:'cash'`, `tab:'bank'` — không phải id
+  leaf thật) → `'bank-transfer-order'`, `'cash-payment'`, `'bank-credit'`.
+- **Chuẩn hoá:** thêm `VIEW_LOADERS` (registry nhỏ, chỉ 4 entry — không refactor 35 nhánh còn lại của
+  `renderViewContent`) + `SHOW_DEVELOPMENT_FEATURES` (cờ cấu hình, mặc định `true` để giữ nguyên hành
+  vi hiện tại của toàn bộ 247 menu) + `isMenuVisible()` dùng chung trong `navigationConfig.js`.
+- **Feature status sau khi kiểm chứng thật (Playwright):** `pending-vouchers`/`unposted-vouchers` giữ
+  `done` (nay thật sự đúng — có dữ liệu thật, 13 chứng từ chưa ghi sổ hiển thị đúng).
+  `payroll-adjustment`/`payroll-slip` hạ xuống `partial` (đã cập nhật `NAVIGATION-MATRIX.md`) — mở
+  đúng, không crash, nhưng chưa xác nhận được luồng tạo mới đầu-cuối (test tạo điều chỉnh công thật
+  qua UI trả lỗi validate nghiệp vụ có sẵn, không phải lỗi kỹ thuật của NAV-T04) — không tự đánh DONE
+  chỉ vì mở được, đúng yêu cầu của ticket.
+- **Phát hiện phụ (ghi backlog NAV-T05, không sửa — ngoài phạm vi):** race condition — fetch dashboard
+  chậm có thể ghi đè nội dung view mới nếu người dùng chuyển tab trước khi dashboard tải xong.
+- **Test:** `testNavT04ViewLoaders.js` (31/31 PASS, phủ đủ 12 yêu cầu kiểm thử của ticket) + `npm test`
+  toàn bộ (16 bộ) PASS, exit code 0. Playwright thật: 10/10 checks (bao gồm F5, Back, Forward) PASS,
+  0 console error — kể cả khi cố tình test race condition NAV-T05 để xác nhận nó không liên quan.

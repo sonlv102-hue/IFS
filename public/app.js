@@ -6,7 +6,7 @@
 
 import {
   MENU_CONFIG, NAVIGATION_REGISTRY, ROUTE_INDEX, FEATURE_REGISTRY,
-  resolveEntry, menuIdForRoute, getFeatureStatus, isFeatureUsable
+  resolveEntry, menuIdForRoute, getFeatureStatus, isFeatureUsable, isMenuVisible
 } from './navigationConfig.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -66,6 +66,45 @@ document.addEventListener('DOMContentLoaded', () => {
   modalContainer.addEventListener('click', (e) => {
     if (e.target === modalContainer) closeModal();
   });
+
+  // Toast thông báo ngắn (thành công/lỗi) — được gọi ở nhiều view (kể cả các
+  // view sửa trong NAV-T04) nhưng trước đây chưa từng được định nghĩa ở đâu
+  // trong file, nên mọi lệnh gọi showToast() đều ném ReferenceError. Đây là
+  // 1 hàm tiện ích UI nhỏ, không phải API mới, không đổi nghiệp vụ.
+  function showToast(message, type = 'info') {
+    if (!document.getElementById('toast-style')) {
+      const style = document.createElement('style');
+      style.id = 'toast-style';
+      style.textContent = `
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+          display: flex; flex-direction: column; gap: 8px; }
+        .toast-item { padding: 10px 16px; border-radius: var(--radius-sm, 6px);
+          background: var(--bg-card, #1f2430); color: var(--text-main, #fff);
+          border: 1px solid var(--border-color, #333); font-size: 13px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.25); opacity: 0; transform: translateY(8px);
+          transition: opacity .2s ease, transform .2s ease; max-width: 360px; }
+        .toast-item.show { opacity: 1; transform: translateY(0); }
+        .toast-item.success { border-color: var(--success, #22c55e); }
+        .toast-item.error { border-color: var(--danger, #ef4444); }
+      `;
+      document.head.appendChild(style);
+    }
+    let container = document.getElementById('toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'toast-container';
+      document.body.appendChild(container);
+    }
+    const item = document.createElement('div');
+    item.className = `toast-item ${type}`;
+    item.textContent = message;
+    container.appendChild(item);
+    requestAnimationFrame(() => item.classList.add('show'));
+    setTimeout(() => {
+      item.classList.remove('show');
+      setTimeout(() => item.remove(), 250);
+    }, 3000);
+  }
 
   // Check existing login session on load
   // Sau khi khởi động, gọi /api/v1/auth/me để lấy permissions mới nhất từ DB.
@@ -378,6 +417,9 @@ document.addEventListener('DOMContentLoaded', () => {
         console.error(`[NAVIGATION_REGISTRY] Thiếu entry cho menu id: "${item.id}" — item bị ẩn khỏi sidebar.`);
         return null;
       }
+      // NAV-T04 — status 'broken'/'hidden' luôn ẩn; 'todo'/'partial' ẩn khi
+      // SHOW_DEVELOPMENT_FEATURES=false (xem navigationConfig.js).
+      if (!isMenuVisible(item.id)) return null;
       const isActive = item.id === activeMenuId;
       // Trạng thái đọc từ FEATURE_REGISTRY — key LUÔN LUÔN là item.id
       const status = getFeatureStatus(item.id);
@@ -504,10 +546,61 @@ document.addEventListener('DOMContentLoaded', () => {
     MenuManager.render();
   });
 
+  // NAV-T04 — registry tường minh cho các view loader độc lập (không dùng
+  // chung khung renderSubledgerView/loadVouchersView). Thay cho if/else rời
+  // rạc: mỗi view có tiêu đề/mô tả/loader function riêng, tra cứu qua
+  // NAVIGATION_REGISTRY[menuId].view. Không chuyển toàn bộ ~35 nhánh còn
+  // lại sang registry này trong đợt này (ngoài phạm vi NAV-T04).
+  const VIEW_LOADERS = {
+    'payroll-adjustment': {
+      title: 'Điều chỉnh công',
+      subtitle: 'Thêm / sửa / xóa các bản ghi điều chỉnh ngày công, giờ tăng ca và tạm ứng cho từng nhân viên',
+      fn: loadPayAdjView,
+    },
+    'payroll-slip': {
+      title: 'Phiếu lương',
+      subtitle: 'Xem và in phiếu lương cá nhân theo kỳ — chi tiết từng khoản thu nhập và khấu trừ',
+      fn: loadPaySlipView,
+    },
+    'pending-vouchers': {
+      title: 'UNC chờ duyệt',
+      subtitle: 'Ủy nhiệm chi đang chờ phê duyệt hoặc chờ gửi ngân hàng',
+      fn: loadApprovalPendingView,
+    },
+    'unposted-vouchers': {
+      title: 'Chứng từ chưa ghi sổ',
+      subtitle: 'PK1 · PT1 · PC1 · BC1 · BN1 chưa ghi sổ (status=0)',
+      fn: loadUnpostedVouchersView,
+    },
+  };
+
   // Render nội dung theo "view" (khoá dispatch cũ = tabTarget) + "mode"
   // (chỉ khác null với TSCĐ/CCDC — 2 phân hệ đã tách màn hình riêng).
   function renderViewContent(tabId, { mode, label, voucherType, menuId } = {}) {
     currentPage = 1;
+
+    if (VIEW_LOADERS[tabId]) {
+      const loader = VIEW_LOADERS[tabId];
+      if (typeof loader.fn !== 'function') {
+        console.error(`[VIEW_LOADERS] Loader không hợp lệ cho view "${tabId}" — kiểm tra khai báo VIEW_LOADERS.`);
+        return;
+      }
+      pageTitle.innerText = loader.title;
+      pageSubtitle.innerText = loader.subtitle;
+      try {
+        const p = loader.fn();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            console.error(`[VIEW_LOADERS] Lỗi khi tải view "${tabId}":`, err);
+            tabContent.innerHTML = `<div class="alert alert-danger">Lỗi tải màn hình: ${err.message}</div>`;
+          });
+        }
+      } catch (err) {
+        console.error(`[VIEW_LOADERS] Lỗi khi tải view "${tabId}":`, err);
+        tabContent.innerHTML = `<div class="alert alert-danger">Lỗi tải màn hình: ${err.message}</div>`;
+      }
+      return;
+    }
 
     if (tabId === 'dashboard') {
       pageTitle.innerText = 'Trang Tổng Quan';
@@ -561,14 +654,6 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Chấm công – Tiền lương';
       pageSubtitle.innerText = 'Hồ sơ nhân viên, bảng công, tính lương theo công thức cấu hình, duyệt và ghi sổ 334';
       loadPayrollView();
-    } else if (tabId === 'payroll-adjustment') {
-      pageTitle.innerText = 'Điều chỉnh công';
-      pageSubtitle.innerText = 'Thêm / sửa / xóa các bản ghi điều chỉnh ngày công, giờ tăng ca và tạm ứng cho từng nhân viên';
-      loadPayAdjView();
-    } else if (tabId === 'payroll-slip') {
-      pageTitle.innerText = 'Phiếu lương';
-      pageSubtitle.innerText = 'Xem và in phiếu lương cá nhân theo kỳ — chi tiết từng khoản thu nhập và khấu trừ';
-      loadPaySlipView();
     } else if (tabId === 'insurance') {
       pageTitle.innerText = 'BHXH & Công đoàn';
       pageSubtitle.innerText = 'Phiên tính bảo hiểm tháng theo mức đóng có phiên bản, đối chiếu bảng lương, ghi sổ 338x';
@@ -617,14 +702,6 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Ủy nhiệm chi';
       pageSubtitle.innerText = 'Lập, duyệt, gửi ngân hàng và ghi sổ UNC — bút toán qua Posting Engine, chống thanh toán trùng';
       loadUncView();
-    } else if (tabId === 'pending-vouchers') {
-      pageTitle.innerText = 'UNC chờ duyệt';
-      pageSubtitle.innerText = 'Ủy nhiệm chi đang chờ phê duyệt hoặc chờ gửi ngân hàng';
-      loadApprovalPendingView();
-    } else if (tabId === 'unposted-vouchers') {
-      pageTitle.innerText = 'Chứng từ chưa ghi sổ';
-      pageSubtitle.innerText = 'PK1 · PT1 · PC1 · BC1 · BN1 chưa ghi sổ (status=0)';
-      loadUnpostedVouchersView();
     } else if (tabId === 'bctc-b02') {
       pageTitle.innerText = 'Bảng cân đối kế toán (B02-TT200)';
       pageSubtitle.innerText = 'Tài sản / Nguồn vốn — theo TT200/2014, truy vấn theo kỳ tháng';
@@ -7016,12 +7093,13 @@ async function loadApLedgerView() {
   await loadArApLedgerView('331', 'Sổ chi tiết công nợ phải trả (TK 331)');
 }
 
-});
 
-async function loadApprovalPendingView(){var UNC_ST={pending:{label:'Chờ duyệt',cls:'badge bg-warning text-dark'},approved:{label:'Đã duyệt',cls:'badge bg-info text-dark'}};tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:12px;align-items:center;margin-bottom:16px;"><input id="ap-search" type="text" placeholder="Tìm số UNC..." class="form-control" style="max-width:340px;"><button id="ap-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i> Làm mới</button><span id="ap-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="ap-result"></div>';var se=document.getElementById('ap-search'),re=document.getElementById('ap-result'),ce=document.getElementById('ap-count');async function fetchAndRender(){var q=se.value.trim();re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall('/api/v1/vouchers/approval-pending'+(q?'?search='+encodeURIComponent(q):''));if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' UNC đang chờ xử lý';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có UNC nào đang chờ duyệt</h3><p>Tất cả ủy nhiệm chi đã được xử lý.</p></div>';return;}var rows=items.map(function(v){var st=UNC_ST[v.status]||{label:v.status,cls:'badge bg-secondary'};var ngay=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tien=v.so_tien!=null?Number(v.so_tien).toLocaleString('vi-VN')+' '+(v.ma_nt||'VND'):'';var wD=Math.floor((Date.now()-new Date(v.created_at).getTime())/86400000);var wS=wD>0?wD+' ngày':'Hôm nay';var na=v.status==='pending'?(v.nguoi_kiem_soat?'Chờ: '+v.nguoi_kiem_soat:'Chờ người duyệt'):'Chờ gửi NH';return'<tr><td><span class="'+st.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+st.label+'</span></td><td>'+ngay+'</td><td><code>'+(v.so_unc||'')+'</code></td><td>'+(v.beneficiary_name||'')+'</td><td style="text-align:right;font-weight:500;">'+tien+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+na+'</td><td>'+wS+'</td><td><button class="btn btn-sm btn-outline-primary ap-goto" data-id="'+v.id+'" title="Mở UNC"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>'+(v.status==='pending'?'<button class="btn btn-sm btn-outline-success ap-approve" data-id="'+v.id+'" data-so="'+(v.so_unc||'')+'" title="Duyệt"><i class="fa-solid fa-check"></i></button>':'')+'</td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Trạng thái</th><th>Ngày CT</th><th>Số UNC</th><th>Người thụ hưởng</th><th>Số tiền</th><th>Người xử lý</th><th>Chờ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.ap-goto').forEach(function(b){b.addEventListener('click',function(){menuNav.setActive('bank-unc',null,null);});});re.querySelectorAll('.ap-approve').forEach(function(b){b.addEventListener('click',async function(){var id=b.dataset.id,so=b.dataset.so;if(!confirm('Duyệt UNC "'+so+'"?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/unc/'+id+'/approve',{method:'POST'});showToast('OK '+(r.data&&r.data.message||'Đã duyệt'),'success');fetchAndRender();}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}
+  // --- Di chuyển vào trong closure (NAV-T04) — trước đây khai báo ngoài closure,
+  //     tham chiếu tabContent/apiCall/showToast/menuNav không tồn tại ở scope đó ---
+async function loadApprovalPendingView(){var UNC_ST={pending:{label:'Chờ duyệt',cls:'badge bg-warning text-dark'},approved:{label:'Đã duyệt',cls:'badge bg-info text-dark'}};tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:12px;align-items:center;margin-bottom:16px;"><input id="ap-search" type="text" placeholder="Tìm số UNC..." class="form-control" style="max-width:340px;"><button id="ap-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i> Làm mới</button><span id="ap-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="ap-result"></div>';var se=document.getElementById('ap-search'),re=document.getElementById('ap-result'),ce=document.getElementById('ap-count');async function fetchAndRender(){var q=se.value.trim();re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall('/api/v1/vouchers/approval-pending'+(q?'?search='+encodeURIComponent(q):''));if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' UNC đang chờ xử lý';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có UNC nào đang chờ duyệt</h3><p>Tất cả ủy nhiệm chi đã được xử lý.</p></div>';return;}var rows=items.map(function(v){var st=UNC_ST[v.status]||{label:v.status,cls:'badge bg-secondary'};var ngay=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tien=v.so_tien!=null?Number(v.so_tien).toLocaleString('vi-VN')+' '+(v.ma_nt||'VND'):'';var wD=Math.floor((Date.now()-new Date(v.created_at).getTime())/86400000);var wS=wD>0?wD+' ngày':'Hôm nay';var na=v.status==='pending'?(v.nguoi_kiem_soat?'Chờ: '+v.nguoi_kiem_soat:'Chờ người duyệt'):'Chờ gửi NH';return'<tr><td><span class="'+st.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+st.label+'</span></td><td>'+ngay+'</td><td><code>'+(v.so_unc||'')+'</code></td><td>'+(v.beneficiary_name||'')+'</td><td style="text-align:right;font-weight:500;">'+tien+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+na+'</td><td>'+wS+'</td><td><button class="btn btn-sm btn-outline-primary ap-goto" data-id="'+v.id+'" title="Mở UNC"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>'+(v.status==='pending'?'<button class="btn btn-sm btn-outline-success ap-approve" data-id="'+v.id+'" data-so="'+(v.so_unc||'')+'" title="Duyệt"><i class="fa-solid fa-check"></i></button>':'')+'</td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Trạng thái</th><th>Ngày CT</th><th>Số UNC</th><th>Người thụ hưởng</th><th>Số tiền</th><th>Người xử lý</th><th>Chờ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.ap-goto').forEach(function(b){b.addEventListener('click',function(){MenuManager.setActive('bank-transfer-order',null,null);});});re.querySelectorAll('.ap-approve').forEach(function(b){b.addEventListener('click',async function(){var id=b.dataset.id,so=b.dataset.so;if(!confirm('Duyệt UNC "'+so+'"?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/unc/'+id+'/approve',{method:'POST'});showToast('OK '+(r.data&&r.data.message||'Đã duyệt'),'success');fetchAndRender();}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}
 catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}var apT;se.addEventListener('input',function(){clearTimeout(apT);apT=setTimeout(fetchAndRender,350);});document.getElementById('ap-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
 
-async function loadUnpostedVouchersView(){var TM={PK1:{label:'Phiếu kế toán',cls:'badge bg-secondary',tab:'jv',vt:'PK1'},PT1:{label:'Phiếu thu',cls:'badge bg-success',tab:'cash',vt:'PT1'},PC1:{label:'Phiếu chi',cls:'badge bg-danger',tab:'cash',vt:'PC1'},BC1:{label:'Báo Có (NH)',cls:'badge bg-primary',tab:'bank',vt:'BC1'},BN1:{label:'Báo Nợ (NH)',cls:'badge bg-warning text-dark',tab:'bank',vt:'BN1'}};var AK=Object.keys(TM),af=[];if(!document.getElementById('uv-chip-style')){var cs=document.createElement('style');cs.id='uv-chip-style';cs.textContent='.uv-chip{border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-muted);}.uv-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}';document.head.appendChild(cs);}tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;"><input id="uv-search" type="text" placeholder="Tìm số CT, diễn giải..." class="form-control" style="max-width:300px;"><div id="uv-type-filters" style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm uv-chip active" data-type="">Tất cả</button>'+AK.map(function(t){return'<button class="btn btn-sm uv-chip" data-type="'+t+'">'+TM[t].label+'</button>';}).join('')+'</div><button id="uv-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i></button><span id="uv-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="uv-result"></div>';var se=document.getElementById('uv-search'),re=document.getElementById('uv-result'),ce=document.getElementById('uv-count');async function fetchAndRender(){var q=se.value.trim(),pp=new URLSearchParams();if(q)pp.set('search',q);if(af.length)pp.set('type_filter',af.join(','));var url='/api/v1/vouchers/unposted'+(pp.toString()?'?'+pp.toString():'');re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall(url);if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' chứng từ chưa ghi sổ';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có chứng từ chưa ghi sổ</h3></div>';return;}var rows=items.map(function(v){var mc=String(v._typeMaCt||v.ma_ct||'').trim().toUpperCase(),m=TM[mc]||{label:mc,cls:'badge bg-secondary',tab:'jv',vt:mc};var ng=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tt=v.t_tien!=null?Number(v.t_tien).toLocaleString('vi-VN')+' đ':'';var sr=String(v.stt_rec||'').trim(),sc=String(v.so_ct||'').trim(),dg=String(v.dien_giai||'').trim(),lp=v.nguoi_lap?String(v.nguoi_lap).trim():'';return'<tr><td><span class="'+m.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+m.label+'</span></td><td>'+ng+'</td><td><code>'+sc+'</code></td><td style="text-align:right;font-weight:500;">'+tt+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+dg+'">'+dg+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+lp+'</td><td style="white-space:nowrap;"><button class="btn btn-sm btn-outline-primary uv-open" data-tab="'+m.tab+'" data-vt="'+m.vt+'" title="Mở"><i class="fa-solid fa-arrow-up-right-from-square"></i></button> <button class="btn btn-sm btn-outline-success uv-post" data-type="'+mc+'" data-id="'+sr+'" data-so="'+sc+'" title="Ghi sổ"><i class="fa-solid fa-check"></i></button></td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Loại CT</th><th>Ngày CT</th><th>Số CT</th><th>Số tiền</th><th>Diễn giải</th><th>Người lập</th><th style="width:80px;"></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.uv-open').forEach(function(b){b.addEventListener('click',function(){menuNav.setActive(b.dataset.tab,null,b.dataset.vt);});});re.querySelectorAll('.uv-post').forEach(function(b){b.addEventListener('click',async function(){var t=b.dataset.type,i=b.dataset.id,s=b.dataset.so;if(!confirm('Ghi sổ "'+s+'" ('+t+')?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/vouchers/'+t+'/'+i+'/post',{method:'POST'});if(r.success){showToast('OK Đã ghi sổ '+s,'success');fetchAndRender();}else{showToast('ERR '+(r.error&&r.error.message||'Lỗi'),'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}document.querySelectorAll('.uv-chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('.uv-chip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');af=c.dataset.type?[c.dataset.type]:[];fetchAndRender();});});var uvT;se.addEventListener('input',function(){clearTimeout(uvT);uvT=setTimeout(fetchAndRender,350);});document.getElementById('uv-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
+async function loadUnpostedVouchersView(){var TM={PK1:{label:'Phiếu kế toán',cls:'badge bg-secondary',tab:'jv',vt:'PK1'},PT1:{label:'Phiếu thu',cls:'badge bg-success',tab:'cash-payment',vt:'PT1'},PC1:{label:'Phiếu chi',cls:'badge bg-danger',tab:'cash-payment',vt:'PC1'},BC1:{label:'Báo Có (NH)',cls:'badge bg-primary',tab:'bank-credit',vt:'BC1'},BN1:{label:'Báo Nợ (NH)',cls:'badge bg-warning text-dark',tab:'bank-credit',vt:'BN1'}};var AK=Object.keys(TM),af=[];if(!document.getElementById('uv-chip-style')){var cs=document.createElement('style');cs.id='uv-chip-style';cs.textContent='.uv-chip{border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-muted);}.uv-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}';document.head.appendChild(cs);}tabContent.innerHTML='<div class="view-toolbar" style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;"><input id="uv-search" type="text" placeholder="Tìm số CT, diễn giải..." class="form-control" style="max-width:300px;"><div id="uv-type-filters" style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm uv-chip active" data-type="">Tất cả</button>'+AK.map(function(t){return'<button class="btn btn-sm uv-chip" data-type="'+t+'">'+TM[t].label+'</button>';}).join('')+'</div><button id="uv-refresh" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-rotate-right"></i></button><span id="uv-count" style="margin-left:auto;color:var(--text-muted);font-size:0.85rem;"></span></div><div id="uv-result"></div>';var se=document.getElementById('uv-search'),re=document.getElementById('uv-result'),ce=document.getElementById('uv-count');async function fetchAndRender(){var q=se.value.trim(),pp=new URLSearchParams();if(q)pp.set('search',q);if(af.length)pp.set('type_filter',af.join(','));var url='/api/v1/vouchers/unposted'+(pp.toString()?'?'+pp.toString():'');re.innerHTML='<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';try{var res=await apiCall(url);if(!res.success)throw new Error(res.error&&res.error.message||'Lỗi');var items=res.data&&res.data.items||[];ce.textContent=items.length+' chứng từ chưa ghi sổ';if(!items.length){re.innerHTML='<div class="empty-state" style="text-align:center;padding:60px 20px;"><i class="fa-solid fa-circle-check" style="font-size:3rem;color:var(--success);margin-bottom:16px;display:block;"></i><h3>Không có chứng từ chưa ghi sổ</h3></div>';return;}var rows=items.map(function(v){var mc=String(v._typeMaCt||v.ma_ct||'').trim().toUpperCase(),m=TM[mc]||{label:mc,cls:'badge bg-secondary',tab:'jv',vt:mc};var ng=v.ngay_ct?new Date(v.ngay_ct).toLocaleDateString('vi-VN'):'';var tt=v.t_tien!=null?Number(v.t_tien).toLocaleString('vi-VN')+' đ':'';var sr=String(v.stt_rec||'').trim(),sc=String(v.so_ct||'').trim(),dg=String(v.dien_giai||'').trim(),lp=v.nguoi_lap?String(v.nguoi_lap).trim():'';return'<tr><td><span class="'+m.cls+'" style="font-size:0.78rem;padding:3px 8px;">'+m.label+'</span></td><td>'+ng+'</td><td><code>'+sc+'</code></td><td style="text-align:right;font-weight:500;">'+tt+'</td><td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+dg+'">'+dg+'</td><td style="font-size:0.82rem;color:var(--text-muted);">'+lp+'</td><td style="white-space:nowrap;"><button class="btn btn-sm btn-outline-primary uv-open" data-tab="'+m.tab+'" data-vt="'+m.vt+'" title="Mở"><i class="fa-solid fa-arrow-up-right-from-square"></i></button> <button class="btn btn-sm btn-outline-success uv-post" data-type="'+mc+'" data-id="'+sr+'" data-so="'+sc+'" title="Ghi sổ"><i class="fa-solid fa-check"></i></button></td></tr>';}).join('');re.innerHTML='<div class="table-responsive"><table class="data-table" style="width:100%"><thead><tr><th>Loại CT</th><th>Ngày CT</th><th>Số CT</th><th>Số tiền</th><th>Diễn giải</th><th>Người lập</th><th style="width:80px;"></th></tr></thead><tbody>'+rows+'</tbody></table></div>';re.querySelectorAll('.uv-open').forEach(function(b){b.addEventListener('click',function(){MenuManager.setActive(b.dataset.tab,null,b.dataset.vt);});});re.querySelectorAll('.uv-post').forEach(function(b){b.addEventListener('click',async function(){var t=b.dataset.type,i=b.dataset.id,s=b.dataset.so;if(!confirm('Ghi sổ "'+s+'" ('+t+')?'))return;b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';try{var r=await apiCall('/api/v1/vouchers/'+t+'/'+i+'/post',{method:'POST'});if(r.success){showToast('OK Đã ghi sổ '+s,'success');fetchAndRender();}else{showToast('ERR '+(r.error&&r.error.message||'Lỗi'),'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}}catch(e){showToast('ERR '+e.message,'error');b.disabled=false;b.innerHTML='<i class="fa-solid fa-check"></i>';}});});}catch(err){re.innerHTML='<div class="alert alert-danger">'+err.message+'</div>';}}document.querySelectorAll('.uv-chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('.uv-chip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');af=c.dataset.type?[c.dataset.type]:[];fetchAndRender();});});var uvT;se.addEventListener('input',function(){clearTimeout(uvT);uvT=setTimeout(fetchAndRender,350);});document.getElementById('uv-refresh').addEventListener('click',fetchAndRender);fetchAndRender();}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  PAY-ADJ-T01 — Điều chỉnh công (hr_attendance_adjustments)
@@ -7405,4 +7483,5 @@ async function loadPaySlipView() {
   document.getElementById('slip-emp').addEventListener('keypress', e => { if (e.key === 'Enter') loadSlipTable(); });
   await loadSlipTable();
 }
+});
 

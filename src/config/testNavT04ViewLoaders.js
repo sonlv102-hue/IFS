@@ -1,0 +1,89 @@
+// ============================================================
+// Test NAV-T04 — 4 view loader khai báo sai scope (đã sửa)
+// Kiểm tra cấu trúc: registry entry, feature status, và cờ môi trường
+// SHOW_DEVELOPMENT_FEATURES. Phần hành vi trình duyệt thật (click không
+// crash, URL đổi đúng, F5, Back/Forward, empty/error state, console error)
+// đã kiểm chứng bằng Playwright thật trong phiên sửa — xem
+// docs/project-audit/acceptance/NAV-T04-VIEW-SCOPE-FIX.md mục "Test đã chạy".
+// Chạy: node src/config/testNavT04ViewLoaders.js
+// ============================================================
+import {
+  NAVIGATION_REGISTRY, getFeatureStatus, isMenuVisible, SHOW_DEVELOPMENT_FEATURES,
+} from '../../public/navigationConfig.js';
+
+let passed = 0;
+let failed = 0;
+function assert(label, condition) {
+  if (condition) { console.log(`  OK: ${label}`); passed++; }
+  else { console.error(`  FAIL: ${label}`); failed++; }
+}
+
+console.log('=== Test NAV-T04 — View loader scope fix ===\n');
+
+const TARGET_IDS = ['pending-vouchers', 'unposted-vouchers', 'payroll-adjustment', 'payroll-slip'];
+const EXPECTED_ROUTE = {
+  'pending-vouchers': '/overview/pending-vouchers',
+  'unposted-vouchers': '/overview/unposted-vouchers',
+  'payroll-adjustment': '/payroll/payroll-adjustment',
+  'payroll-slip': '/payroll/payroll-slip',
+};
+const EXPECTED_VIEW = {
+  'pending-vouchers': 'pending-vouchers',
+  'unposted-vouchers': 'unposted-vouchers',
+  'payroll-adjustment': 'payroll-adjustment',
+  'payroll-slip': 'payroll-slip',
+};
+const EXPECTED_STATUS = {
+  'pending-vouchers': 'done',
+  'unposted-vouchers': 'done',
+  'payroll-adjustment': 'partial',
+  'payroll-slip': 'partial',
+};
+
+// 1. Mỗi menu id đích có entry hợp lệ trong NAVIGATION_REGISTRY (loader registered)
+for (const id of TARGET_IDS) {
+  const entry = NAVIGATION_REGISTRY[id];
+  assert(`${id}: entry tồn tại trong NAVIGATION_REGISTRY`, !!entry);
+  if (!entry) continue;
+  assert(`${id}: route = "${EXPECTED_ROUTE[id]}" (got "${entry.route}")`, entry.route === EXPECTED_ROUTE[id]);
+  assert(`${id}: view = "${EXPECTED_VIEW[id]}" (got "${entry.view}")`, entry.view === EXPECTED_VIEW[id]);
+}
+
+// 2. Feature status chính xác — không đánh 'done' chỉ vì màn hình mở được
+for (const id of TARGET_IDS) {
+  assert(`${id}: FEATURE_REGISTRY status = "${EXPECTED_STATUS[id]}" (got "${getFeatureStatus(id)}")`,
+    getFeatureStatus(id) === EXPECTED_STATUS[id]);
+}
+
+// 3. 4 route khác nhau từng đôi một (không còn dùng chung 1 URL)
+const routes = TARGET_IDS.map((id) => NAVIGATION_REGISTRY[id].route);
+assert('4 route khác nhau từng đôi một', new Set(routes).size === 4);
+
+// 4. SHOW_DEVELOPMENT_FEATURES mặc định true — không đổi hành vi hiện tại
+assert('SHOW_DEVELOPMENT_FEATURES mặc định = true (giữ nguyên hành vi hiện tại)', SHOW_DEVELOPMENT_FEATURES === true);
+
+// 5. isMenuVisible: done/partial hiển thị khi cờ bật (mặc định)
+for (const id of TARGET_IDS) {
+  assert(`${id}: isMenuVisible() = true khi SHOW_DEVELOPMENT_FEATURES=true`, isMenuVisible(id) === true);
+}
+
+// 6. Không còn FEATURE_REGISTRY nào set 'done' cho payroll-adjustment/payroll-slip
+//    (rule bắt buộc của NAV-T04: không đánh DONE chỉ vì mở được)
+assert("payroll-adjustment KHÔNG phải 'done'", getFeatureStatus('payroll-adjustment') !== 'done');
+assert("payroll-slip KHÔNG phải 'done'", getFeatureStatus('payroll-slip') !== 'done');
+
+// 7. Menu PARTIAL/TODO bị ẩn khi SHOW_DEVELOPMENT_FEATURES=false (tham số override thứ 2)
+assert("payroll-adjustment (partial) ẩn khi flag=false", isMenuVisible('payroll-adjustment', false) === false);
+assert("payroll-slip (partial) ẩn khi flag=false", isMenuVisible('payroll-slip', false) === false);
+assert("1 menu todo bất kỳ ('opening-balance') ẩn khi flag=false", isMenuVisible('opening-balance', false) === false);
+// 'done' (pending-vouchers/unposted-vouchers) KHÔNG bao giờ bị ẩn bởi cờ này
+assert("pending-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('pending-vouchers', false) === true);
+assert("unposted-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('unposted-vouchers', false) === true);
+
+// 8. Menu được phép xuất hiện trong DEV khi flag=true (đối chứng với mục 7)
+assert("payroll-adjustment hiện khi flag=true", isMenuVisible('payroll-adjustment', true) === true);
+assert("payroll-slip hiện khi flag=true", isMenuVisible('payroll-slip', true) === true);
+
+console.log(`\n=== Results: ${passed} passed, ${failed} failed, ${passed + failed} total ===`);
+if (failed > 0) { console.error('Một số test FAILED.'); process.exit(1); }
+else console.log('Tất cả test NAV-T04 PASSED.');
