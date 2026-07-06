@@ -450,6 +450,151 @@ export async function getAuditLogs(req, res) {
   }
 }
 
+// 5. AR/AP LEDGER — Sổ chi tiết công nợ phải thu (TK 131) / phải trả (TK 331)
+// GET /api/v1/reports/ar-ap-ledger
+// Params: tk (131|331), ma_kh, from_period (YYYYMM), to_period (YYYYMM), ma_dvcs
+export async function getArApLedger(req, res) {
+  const { tk, ma_kh, from_period, to_period, ma_dvcs } = req.query;
+
+  if (!tk || !from_period || !to_period) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Yêu cầu tk (131 hoặc 331), from_period và to_period (định dạng YYYYMM).' }
+    });
+  }
+  if (!['131', '331'].includes(String(tk).substring(0, 3))) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Tham số tk phải bắt đầu bằng 131 hoặc 331.' }
+    });
+  }
+
+  // Chuyển YYYYMM → ngày đầu tháng / cuối tháng
+  const fromYear  = parseInt(from_period.substring(0, 4));
+  const fromMonth = parseInt(from_period.substring(4, 6));
+  const toYear    = parseInt(to_period.substring(0, 4));
+  const toMonth   = parseInt(to_period.substring(4, 6));
+
+  const fromDate = new Date(fromYear, fromMonth - 1, 1);                     // đầu from_period
+  const toDate   = new Date(toYear,   toMonth,       0, 23, 59, 59, 999);    // cuối to_period
+
+  const tkPrefix = String(tk).substring(0, 3); // '131' hoặc '331'
+
+  try {
+    const pool    = await poolPromise;
+    const branch  = ma_dvcs && ma_dvcs.trim() !== '' ? ma_dvcs.trim() : null;
+    const partner = ma_kh   && ma_kh.trim()   !== '' ? ma_kh.trim()   : null;
+
+    // 1. Số dư đầu kỳ = SUM(ps_no - ps_co) trong ct00 WHERE ngay_ct < fromDate
+    //    Tính từ ct00 trực tiếp (cdtk không theo dõi theo đối tác ma_kh)
+    const openReq = new sql.Request(pool)
+      .input('tkPrefix',   sql.VarChar,   tkPrefix + '%')
+      .input('ma_kh',      sql.VarChar,   partner)
+      .input('fromDate',   sql.DateTime,  fromDate)
+      .input('branch',     sql.VarChar,   branch);
+
+    const openResult = await openReq.query(`
+      SELECT COALESCE(SUM(ps_no - ps_co), 0) AS opening_net
+      FROM ct00
+      WHERE tk LIKE @tkPrefix
+        AND (@ma_kh IS NULL OR RTRIM(ma_kh) = @ma_kh)
+        AND ngay_ct < @fromDate
+        AND status = '2'
+        AND (@branch IS NULL OR RTRIM(ma_dvcs) = @branch)
+    `);
+
+    const openingNet = parseFloat(openResult.recordset[0].opening_net) || 0;
+    // TK 131 (phải thu): dư Nợ dương; TK 331 (phải trả): dư Có dương
+    let opening_debit  = 0;
+    let opening_credit = 0;
+    if (openingNet > 0) opening_debit  =  openingNet;
+    else                opening_credit = -openingNet;
+
+    // 2. Phát sinh trong kỳ
+    const entriesReq = new sql.Request(pool)
+      .input('tkPrefix',  sql.VarChar,  tkPrefix + '%')
+      .input('ma_kh',     sql.VarChar,  partner)
+      .input('fromDate',  sql.DateTime, fromDate)
+      .input('toDate',    sql.DateTime, toDate)
+      .input('branch',    sql.VarChar,  branch);
+
+    const entriesResult = await entriesReq.query(`
+      SELECT
+        c.ngay_ct,
+        RTRIM(c.so_ct)    AS so_ct,
+        RTRIM(c.ma_ct)    AS ma_ct,
+        RTRIM(c.tk)       AS tk,
+        RTRIM(c.tk_du)    AS tk_du,
+        c.ps_no,
+        c.ps_co,
+        c.dien_giai,
+        RTRIM(ISNULL(c.ma_kh, ''))  AS ma_kh,
+        ''                          AS ten_kh,
+        RTRIM(c.stt_rec)  AS stt_rec
+      FROM ct00 c
+      WHERE c.tk LIKE @tkPrefix
+        AND (@ma_kh IS NULL OR RTRIM(c.ma_kh) = @ma_kh)
+        AND c.ngay_ct >= @fromDate
+        AND c.ngay_ct <= @toDate
+        AND c.status = '2'
+        AND (@branch IS NULL OR RTRIM(c.ma_dvcs) = @branch)
+      ORDER BY c.ngay_ct, c.so_ct, c.stt_rec, c.stt_rec0
+    `);
+
+    // 3. Tính số dư lũy kế
+    let runningNet = openingNet;
+    const items = entriesResult.recordset.map(row => {
+      const psNo = parseFloat(row.ps_no) || 0;
+      const psCo = parseFloat(row.ps_co) || 0;
+      runningNet += (psNo - psCo);
+
+      let bal_debit  = 0;
+      let bal_credit = 0;
+      if (runningNet > 0) bal_debit  =  runningNet;
+      else                bal_credit = -runningNet;
+
+      return {
+        ngay_ct:    row.ngay_ct,
+        so_ct:      row.so_ct,
+        ma_ct:      row.ma_ct,
+        tk:         row.tk,
+        tk_du:      row.tk_du,
+        ps_no:      psNo,
+        ps_co:      psCo,
+        dien_giai:  row.dien_giai,
+        ma_kh:      row.ma_kh,
+        ten_kh:     row.ten_kh,
+        stt_rec:    row.stt_rec,
+        bal_debit,
+        bal_credit
+      };
+    });
+
+    const closingNet = runningNet;
+    let closing_debit  = 0;
+    let closing_credit = 0;
+    if (closingNet > 0) closing_debit  =  closingNet;
+    else                closing_credit = -closingNet;
+
+    return res.json({
+      success: true,
+      data: {
+        header: { tk: tkPrefix, ma_kh: partner, from_period, to_period, ma_dvcs: branch },
+        opening_balance: { debit: opening_debit, credit: opening_credit },
+        items,
+        closing_balance: { debit: closing_debit, credit: closing_credit }
+      }
+    });
+
+  } catch (err) {
+    console.error('Error in getArApLedger:', err);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Lập sổ chi tiết công nợ thất bại.' }
+    });
+  }
+}
+
 // LỊCH SỬ HẠCH TOÁN ĐÃ HỦY GHI SỔ (đọc ct00history — trigger trg_delete_ct00 tự
 // backup mọi dòng ct00 bị xóa khi hủy ghi sổ). Đáp ứng yêu cầu kiểm toán khắt khe:
 // mọi bút toán từng tồn tại phải truy vết được, kể cả sau khi hủy ghi sổ.
