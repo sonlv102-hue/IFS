@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 16 — AUTH-T01: rà soát fail-open phân quyền backend)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0/3 còn lại) · P1: 18 · Migration cao nhất: 012**
+Ngày cập nhật: 2026-07-06 (Checkpoint 17 — thực hiện 09-fix-completion-plan.md T6-T11 + đồng bộ tài liệu kế hoạch)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 12 (giảm từ 18, gồm 2 mục mới PARTIAL không cần code) · Migration cao nhất: 015**
 
 **Tài liệu chính:**
 
@@ -314,3 +314,45 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Test:** `testAuthT01PermissionFailClosed.js` mới (33/33 PASS — dùng API thật + role thật `admin`/
   `treasurer`, không mock middleware; bao phủ 401/403/200 theo 8 module ưu tiên, 2 ca tái hiện lỗ hổng
   đã sửa, dọn dẹp trạng thái khóa trong khối `finally`) + `npm test` toàn bộ 20 bộ PASS, exit code 0.
+
+## 17. Đồng bộ tài liệu kế hoạch với source thực tế (09-fix-completion-plan.md T6-T11) — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Bối cảnh:** rà soát `07-implementation-plan.md` theo yêu cầu "đọc lại xem còn gì chưa làm" phát
+  hiện 3 tài liệu kế hoạch (`07-implementation-plan.md`, `ACTIVE-BACKLOG.md`,
+  `docs/database/MIGRATION-REGISTRY.md`) không phản ánh 6 commit gần nhất (`c00777b`…`2abb12d`) —
+  nhiều ticket đã DONE trong code nhưng doc vẫn ghi TODO/PARTIAL/BLOCKED.
+- **Đối chiếu code thực tế (grep + đọc trực tiếp), không suy diễn từ commit message:**
+  - `RPT-SoCN-T01`/`T02` (sổ chi tiết công nợ 131/331): **DONE** — `GET /api/v1/reports/ar-ap-ledger`
+    (`reportController.getArApLedger`) + UI `loadArApLedgerView()` wire cho cả AR/AP.
+  - `PAY-ADJ-T01`/`PAY-SLIP-T01`: UI **đã có** (`loadPayAdjView`/`loadPaySlipView`), không còn
+    "API-only" như doc cũ ghi — nhưng `FEATURE_REGISTRY` tự đánh `partial` vì test phát hiện lỗi
+    validate khi tạo điều chỉnh công thật qua UI, và phiếu lương chỉ xác nhận được trạng thái rỗng.
+  - `BK-STMT-T01`/`BK-RECON-T01`: backend **DONE** — migration 014/015 đã chạy trên `MinERP_DEV`
+    (bảng `bank_statements`/`bank_statement_lines`/`bank_import_profiles`/`bank_recon_links`), đủ
+    route + controller (`bankStmtController.js`/`bankReconController.js`). **Nhưng UI hoàn toàn
+    chưa wire** — menu `bank-statement-import`/`bank-reconcile` chỉ là nhãn trong `MENU_CONFIG`,
+    không có entry trong `NAVIGATION_REGISTRY`/`FEATURE_REGISTRY`, không có loader trong `app.js`.
+    Hạ từ TODO/BLOCKED xuống đúng thực chất: **PARTIAL**.
+  - `RPT-B02-T01`/`RPT-B03-T01` (view riêng B02/B03): phát hiện thêm — doc backlog vẫn ghi TODO
+    nhưng `08-acceptance-results.md` (đợt trước) đã ghi DONE và code xác nhận đúng
+    (`loadBctcB02View`/`loadBctcB03View`, `FEATURE_REGISTRY` = done) — doc kế hoạch chưa từng đồng bộ
+    theo. Đã sửa.
+  - `ACC-DATA-T01`, `ACC-015-T01`, `INFRA-T01`, `ACC-P1-T03`: xác nhận đã DONE từ trước, chỉ chưa
+    được xóa khỏi `ACTIVE-BACKLOG.md`.
+- **Đã cập nhật:**
+  - `docs/project-audit/07-implementation-plan.md` — sửa trạng thái 2C/2D (BANK-STMT/RECON), 2F
+    (AR/AP), Giai đoạn 5 (PAY-ADJ/SLIP), Giai đoạn 6 (RPT-B02/B03/SoCN-KH/NCC), ghi chú NAV-FA-CCDC
+    (decision đã duyệt, không còn "chờ duyệt"), G1-05 (testP0Fixes đã trong npm test), BK-T04
+    (test đã đủ, chỉ thiếu biên bản).
+  - `docs/project-audit/ACTIVE-BACKLOG.md` — xóa ticket đã DONE (ACC-DATA-T01, ACC-015-T01,
+    INFRA-T01, ACC-P1-T03, RPT-SoCN-T01/T02, RPT-B02-T01/RPT-B03-T01); sửa BK-STMT-T01/BK-RECON-T01
+    → PARTIAL (không còn BLOCKED); sửa PAY-ADJ-T01 → PARTIAL; cập nhật top-5 ưu tiên.
+  - `docs/database/MIGRATION-REGISTRY.md` — thêm 3 dòng registry cho migration 013/014/015 (thực tế
+    013 = audit trail unpost, không phải kế hoạch cũ dự kiến 013=BANK-STMT); xóa mục "còn trống"
+    013-015 đã dùng.
+- **Không đổi:** không sửa code/schema/dữ liệu trong đợt này — thuần cập nhật tài liệu theo bằng
+  chứng đã xác minh trực tiếp trong source.
+- **Việc thật sự còn lại (không đổi so với trước):** BK-STMT/BK-RECON UI, PAY-ADJ validate bug,
+  BK-T04 biên bản, NAV-T01/T02/T05/T06, AUTH-T02/T03, RPT-B05/BCGT, PAY-PAYMENT/REPORT/import, TNCN,
+  G1-04/G1-06, DB-AUDIT-T01, Giai đoạn 4 (Mua/Bán/Kho/Sản xuất — BLOCKED chờ blueprint), UAT, HDSD.

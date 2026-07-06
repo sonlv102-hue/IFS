@@ -1,7 +1,7 @@
 # MIGRATION REGISTRY — MiniERP
 
 **Nguồn sự thật:** file thực tế trong `scripts/migrations/`
-**Ngày đồng bộ:** 2026-07-05
+**Ngày đồng bộ:** 2026-07-06
 **DB:** `MinERP_DEV` (MSSQL)
 
 ---
@@ -30,6 +30,11 @@
 | 010 | `010_bank_accounts_up.sql` | `010_bank_accounts_down.sql` | Tạo `dm_bank_accounts` — danh mục TK ngân hàng doanh nghiệp | BANK-MASTER | ✅ Đã chạy | BK-T01 DONE |
 | 011 | `011_unc_up.sql` | `011_unc_down.sql` | Tạo `bank_payment_orders`, `bank_payment_order_refs`; seed posting rules `UNC_PAID`, `BANK_FEE` | BANK-UNC | ✅ Đã chạy | UNC 6 trạng thái DONE |
 | 012 | `012_accounting_core_fixes_up.sql` | `012_accounting_core_fixes_down.sql` | ① Filtered UNIQUE index `UX_acc_events_active_source` trên `acc_events(source_module, source_ref) WHERE status='2'` ② Seed posting rule `FX_REVALUE` | PostingEngine / FX | ✅ Đã chạy | **Không phải BANK-RECON** — xem lịch sử mâu thuẫn bên dưới |
+| 013 | `013_ct00history_audit_up.sql` | `013_ct00history_audit_down.sql` | Thêm cột `ct00history.unposted_by`/`unpost_reason` — audit trail khi hủy ghi sổ | PostingEngine | ✅ Đã chạy (2026-07-06) | ACC-P1-T03 DONE |
+| 014 | `014_bank_stmt_up.sql` | `014_bank_stmt_down.sql` | Tạo `bank_statements`, `bank_statement_lines` (+ `UX_stmt_line_hash` chống trùng), `bank_import_profiles`; seed permission `bank.edit` | BANK-STMT | ✅ Đã chạy (2026-07-06) | BK-STMT-T01 — backend DONE, UI chưa wire (xem ACTIVE-BACKLOG) |
+| 015 | `015_bank_recon_up.sql` | `015_bank_recon_down.sql` | Tạo `bank_recon_links` (n-n sao kê ↔ chứng từ) | BANK-RECON | ✅ Đã chạy (2026-07-06) | BK-RECON-T01 — backend DONE, UI chưa wire (xem ACTIVE-BACKLOG) |
+
+**Lưu ý đánh số:** kế hoạch cũ (xem mục "Migration tiếp theo còn trống" bản trước) từng dự kiến 013=BANK-STMT/014=BANK-RECON/015=ma_dvcs fix. Thực tế triển khai: 013 dùng cho ACC-P1-T03 (audit trail, ưu tiên hơn vì đã duyệt trước), 014/015 mới là BANK-STMT/BANK-RECON. Fix `ma_dvcs` trong `source_ref` (ACC-P1-05/ACC-015-T01) được nhúng thẳng trong code (`FixedAssetService`/`ToolService`), **không cần migration DB riêng** — không dùng số 015 cho việc đó.
 
 ---
 
@@ -46,16 +51,12 @@ Kế hoạch `07-implementation-plan.md` cũ gán **migration 011 = BANK-STMT** 
 
 | Số | Dùng cho | Ưu tiên |
 | --- | --- | --- |
-| **013** | BANK-STMT: `bank_statements`, `bank_statement_lines`, `bank_import_profiles` | P1 |
-| **014** | BANK-RECON: `bank_recon_links` | P1 (sau 013) |
-| **015** | acc_events UNIQUE fix: thêm `ma_dvcs` vào `source_ref` của FA/TOOL events (xem rủi ro migration 012) | P0 |
 | **016** | AR/AP bù trừ: `ap_ar_offset_links` | P2 |
-| **017** | DB cleanup: orphan data `ct00` + `unpostVoucher` audit trail | P1 |
 
-> [!WARNING]
-> Migration 015 có độ ưu tiên P0: rủi ro từ migration 012 — khi có ≥ 2 chi nhánh (ma_dvcs) ghi
-> khấu hao/phân bổ CCDC cùng kỳ, toàn bộ `postPeriod` sẽ rollback. Hiện tại MinERP_DEV chỉ có
-> 1 chi nhánh 'CTY' nên chưa phát sinh lỗi. Cần sửa trước khi thêm chi nhánh thứ 2.
+Rủi ro migration 012 (rollback `postPeriod` khi ≥ 2 chi nhánh cùng kỳ) đã được xử lý — xem ghi chú
+đánh số ở bảng registry phía trên (nhúng `ma_dvcs` vào `source_ref` trong code, không cần migration).
+Orphan data `ct00` (`APK10079281`) đã dọn — xem `08-acceptance-results.md`. `unpostVoucher` audit
+trail đã DONE qua migration 013.
 
 ---
 
@@ -79,4 +80,4 @@ GROUP BY source_module, source_ref HAVING COUNT(*) > 1;
 -- Kết quả mong đợi: 0 dòng (với DB 1 chi nhánh hiện tại)
 ```
 
-*Cập nhật: 2026-07-05 | Người cập nhật: Antigravity Agent.*
+*Cập nhật: 2026-07-06 | Người cập nhật: Claude Sonnet 5.*

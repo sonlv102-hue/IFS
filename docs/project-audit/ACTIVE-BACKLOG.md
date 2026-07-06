@@ -14,40 +14,7 @@
 
 ## 🔴 P0 — Chặn triển khai
 
-### ACC-015-T01 — Fix acc_events UNIQUE: nhúng ma_dvcs vào source_ref FA/TOOL
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | ACC-015-T01 |
-| **Ưu tiên** | P0 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | `FixedAssetService.postPeriod` + `ToolService.postPeriod`: đổi `source_ref` từ `DEP:${period}` → `DEP:${period}:${maDvcs}` và tương tự cho ALLOC; rollback migration 012 nếu cần; tạo migration 015 thay thế |
-| **Phụ thuộc** | Migration 012 đã chạy (source of bug) |
-| **Migration** | 015 |
-| **API** | Không đổi API ngoài |
-| **UI** | Không |
-| **Hạch toán** | Không đổi nghiệp vụ |
-| **Test** | Test: 2 chi nhánh post khấu hao cùng kỳ → cả 2 thành công; test idempotency |
-| **Điều kiện nghiệm thu** | postPeriod với ≥ 2 ma_dvcs không còn rollback; UX_acc_events_active_source vẫn có hiệu lực |
-| **Độ phức tạp** | S |
-| **Lý do P0** | Khi thêm chi nhánh thứ 2, toàn bộ khấu hao/phân bổ CCDC cùng kỳ bị rollback, không ghi sổ được |
-| **Bằng chứng** | [COMMIT-38e2098-INDEPENDENT-REVIEW.md](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) mục D |
-
----
-
-### ACC-DATA-T01 — Dọn orphan data: PK1 APK10079281 TK tổng hợp 152
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | ACC-DATA-T01 |
-| **Ưu tiên** | P0 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | Unpost → delete chứng từ `APK10079281` (`so_ct='TEST_SUMMARY'`, ngày 2026-07-05) trong MinERP_DEV qua đúng quy trình UI/API. Không DELETE trực tiếp trong DB. |
-| **Phụ thuộc** | Không |
-| **Migration** | Không |
-| **Điều kiện nghiệm thu** | `SELECT * FROM ct00 WHERE stt_rec='APK10079281'` → 0 dòng; `SELECT * FROM ph11 WHERE stt_rec='APK10079281'` → 0 dòng |
-| **Độ phức tạp** | S |
-| **Bằng chứng** | [COMMIT-38e2098-INDEPENDENT-REVIEW.md](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) mục C.6 |
+*Không còn ticket P0 mở — `ACC-015-T01` và `ACC-DATA-T01` đã DONE (xem `08-acceptance-results.md` đợt 09-fix-completion-plan, `07-implementation-plan.md` ACC-P0-04/ACC-P1-04/ACC-P1-05).*
 
 ---
 
@@ -68,35 +35,7 @@
 
 ---
 
-### INFRA-T01 — Thêm testP0Fixes.js vào npm test
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | INFRA-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | `package.json`: thêm `testP0Fixes.js` vào danh sách `npm test` |
-| **File** | `package.json` |
-| **Độ phức tạp** | S |
-| **Điều kiện nghiệm thu** | `npm test` chạy 11 bộ (từ 10), exit 0 |
-
----
-
-### ACC-P1-T03 — unpostVoucher lưu audit trail (reversed_by / reason)
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | ACC-P1-T03 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | `VoucherService.unpostVoucher`: lưu `reversed_by` (username), `reversed_at`, `reverse_reason` vào header table khi hủy ghi sổ |
-| **File** | `src/services/voucherService.js`, headers ph11/ph41/ph46/ph51/ph56 (ALTER TABLE thêm cột nếu chưa có) |
-| **Migration** | Không bắt buộc nếu header tables đã có cột; nếu không: migration 017 |
-| **Hạch toán** | Không |
-| **Test** | Unpost → kiểm tra header có reversed_by và reversed_at |
-| **Điều kiện nghiệm thu** | Sau unpost: `SELECT reversed_by, reversed_at FROM ph11 WHERE stt_rec=X` → có giá trị |
-| **Độ phức tạp** | S |
-| **Bằng chứng** | [COMMIT-38e2098](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) mục B |
+**INFRA-T01 và ACC-P1-T03 đã DONE** — `package.json` `npm test` hiện chạy 20 bộ (gồm `testP0Fixes.js`); audit trail unpost đã có qua migration 013. Đã xóa khỏi backlog.
 
 ---
 
@@ -108,10 +47,11 @@
 | **Ưu tiên** | P1 |
 | **Trạng thái** | PARTIAL |
 | **Phạm vi** | Test đầy đủ vòng đời UNC: draft → pending → approved → sent → paid → posted; test hủy; test Period Lock; test phí NH; kiểm tra sổ 112/331 |
-| **File** | `src/config/testBankUncWorkflow.js` (mở rộng) |
+| **File** | `src/config/testBankUncWorkflow.js` (16 case) + `src/config/testBankUncWorkflowExtended.js` (24 edge case, mới) |
 | **Hạch toán** | UNC_PAID: Nợ 331/6xx → Có 112x; BANK_FEE: Nợ 635 → Có 112x |
 | **Điều kiện nghiệm thu** | Biên bản BK-T04.md với kết quả test pass |
-| **Độ phức tạp** | M |
+| **Còn thiếu** | Chỉ còn thiếu **biên bản nghiệm thu** (test đã đủ và PASS) — không cần thêm code/test |
+| **Độ phức tạp** | S (chỉ còn viết biên bản) |
 
 ---
 
@@ -121,16 +61,16 @@
 | --- | --- |
 | **Mã** | BK-STMT-T01 |
 | **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
+| **Trạng thái** | ⚠️ PARTIAL |
 | **Phạm vi** | Bảng `bank_statements` + `bank_statement_lines` + `bank_import_profiles`; import Excel/CSV; chống trùng hash(ngày+ref+amount); cấu hình mẫu cột per-bank |
 | **Phụ thuộc** | BK-T01 (DONE) |
-| **Migration** | **013** |
-| **API** | POST /bank/statements/import; GET /bank/statements; GET /bank/statements/:id/lines |
-| **UI** | Trang import; danh sách sao kê; chi tiết dòng |
+| **Migration** | **014** — đã chạy trên MinERP_DEV (2026-07-06) |
+| **API** | Đã có: `POST /bank/statements/import`, `GET /bank/statements`, `GET /bank/statements/:id/lines`, `POST /bank/statements/:id/confirm` (`src/controllers/bankStmtController.js`) |
+| **UI** | **Chưa có** — menu `bank-statement-import` chỉ là nhãn trong `MENU_CONFIG`, không có route/view/mode trong `NAVIGATION_REGISTRY`/`FEATURE_REGISTRY`, không có loader trong `app.js` |
 | **Hạch toán** | Không tự hạch toán — chỉ lưu raw data để đối chiếu |
-| **Test** | Import 2 lần cùng file → không tạo trùng; nhận diện đủ cột; báo lỗi format sai |
-| **Điều kiện nghiệm thu** | Import file mẫu 3 ngân hàng khác nhau; chống trùng pass; menu trỏ đúng |
-| **Độ phức tạp** | M |
+| **Test** | Chưa có test riêng cho import/chống trùng (chưa kiểm chứng bằng file thật) |
+| **Điều kiện nghiệm thu còn lại** | Viết UI trang import + danh sách + chi tiết dòng; viết test import 2 lần cùng file → không trùng |
+| **Độ phức tạp** | M (chỉ còn phần UI + test) |
 
 ---
 
@@ -140,36 +80,13 @@
 | --- | --- |
 | **Mã** | BK-RECON-T01 |
 | **Ưu tiên** | P1 |
-| **Trạng thái** | 🔴 BLOCKED (chờ BK-STMT-T01) |
-| **Phụ thuộc** | **BK-STMT-T01 phải DONE trước** |
-| **Migration** | **014** |
-| **Phạm vi** | `bank_recon_links` (n-n sao kê ↔ chứng từ); gợi ý tự động; khớp tay/tách/gộp; báo cáo chênh lệch |
-| **Độ phức tạp** | L |
-
----
-
-### RPT-B02-T01 — B02 KQKD: tạo view giao diện riêng
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | RPT-B02-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | UI: tab/trang riêng cho KQKD B02; hiện tại dùng tab chung |
-| **Hạch toán** | API đã có |
-| **Độ phức tạp** | S |
-
----
-
-### RPT-B03-T01 — B03 LCTT: tạo view giao diện riêng
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | RPT-B03-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | UI: tab/trang riêng cho LCTT B03 |
-| **Độ phức tạp** | S |
+| **Trạng thái** | ⚠️ PARTIAL (không còn BLOCKED — BK-STMT-T01 đã có backend) |
+| **Phụ thuộc** | BK-STMT-T01 (backend DONE, UI còn thiếu) |
+| **Migration** | **015** — đã chạy trên MinERP_DEV (2026-07-06) |
+| **API** | Đã có: `GET /bank/recon/suggest`, `POST /bank/recon/link`, `DELETE /bank/recon/link/:id`, `GET /bank/recon/report` (`src/controllers/bankReconController.js`) |
+| **UI** | **Chưa có** — cùng tình trạng BK-STMT-T01 |
+| **Phạm vi còn lại** | UI đối chiếu (gợi ý tự động, khớp tay/tách/gộp, báo cáo chênh lệch) + test |
+| **Độ phức tạp** | M (chỉ còn phần UI + test) |
 
 ---
 
@@ -186,28 +103,7 @@
 
 ---
 
-### RPT-SoCN-T01 — Sổ chi tiết công nợ phải thu (131) theo đối tác
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | RPT-SoCN-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | API + UI: sổ chi tiết TK 131 filter theo ma_kh; số dư đầu kỳ, phát sinh, số dư cuối kỳ |
-| **Migration** | Không |
-| **Độ phức tạp** | M |
-
----
-
-### RPT-SoCN-T02 — Sổ chi tiết công nợ phải trả (331) theo đối tác
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | RPT-SoCN-T02 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Độ phức tạp** | M |
-| **Phạm vi** | Tương tự RPT-SoCN-T01 nhưng cho TK 331/NCC |
+**RPT-SoCN-T01 và RPT-SoCN-T02 đã DONE** — `GET /api/v1/reports/ar-ap-ledger?tk=131|331` + `loadArApLedgerView()` wire cho cả hai. Đã xóa khỏi backlog.
 
 ---
 
@@ -217,10 +113,11 @@
 | --- | --- |
 | **Mã** | PAY-ADJ-T01 |
 | **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | Schema `attendance_adjustments` có sẵn; thiếu API CRUD + UI quản lý điều chỉnh công |
+| **Trạng thái** | ⚠️ PARTIAL |
+| **Phạm vi** | API CRUD đầy đủ (`GET/POST/PUT/DELETE /api/v1/payroll/adjustments`) + UI (`loadPayAdjView`) đã có |
+| **Còn thiếu** | Test tạo điều chỉnh công thật qua UI trả lỗi validate nghiệp vụ (chưa xác nhận luồng tạo mới đầu-cuối) — cần điều tra lỗi validate cụ thể, không phải viết thêm code mới |
 | **Migration** | Không (schema đã có) |
-| **Độ phức tạp** | M |
+| **Độ phức tạp** | S (điều tra + sửa lỗi validate) |
 
 ---
 
@@ -231,7 +128,8 @@
 | **Mã** | PAY-SLIP-T01 |
 | **Ưu tiên** | P1 |
 | **Trạng thái** | PARTIAL |
-| **Phạm vi** | API phiếu lương đã có; thiếu UI trang xem phiếu lương + nút in PDF |
+| **Phạm vi** | API (`/api/v1/payroll/slips`) + UI (`loadPaySlipView`, modal xem + in) đã có |
+| **Còn thiếu** | Chỉ xác nhận được trạng thái danh sách rỗng — chưa có kỳ lương nào đã chạy để xác nhận hiển thị chi tiết thật + in |
 | **Độ phức tạp** | S |
 
 ---
@@ -427,14 +325,14 @@
 
 | # | Ticket | Lý do |
 | --- | --- | --- |
-| 1 | **ACC-DATA-T01** | Orphan data `APK10079281` trong production DB — cần dọn trước mọi UAT |
-| 2 | **INFRA-T01** | `testP0Fixes.js` chưa trong `npm test` — 26 test P0 không tự động chạy |
-| 3 | **ACC-015-T01** | Migration 012 có bug tiềm ẩn với multi-branch — chặn thêm chi nhánh mới |
-| 4 | **BK-T04** | Nghiệm thu UNC đầy đủ — prerequisite cho chu trình ngân hàng |
-| 5 | **BK-STMT-T01** | BANK-STMT — prerequisite cho BANK-RECON và UAT chu trình ngân hàng |
+| 1 | **BK-T04** | Chỉ còn thiếu biên bản nghiệm thu (test đã đủ, đã PASS) — nhanh, đóng dứt điểm chu trình ngân hàng |
+| 2 | **PAY-ADJ-T01** | Điều tra lỗi validate khi tạo điều chỉnh công thật qua UI — phạm vi nhỏ, đã có API/UI |
+| 3 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
+| 4 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
+| 5 | **NAV-T01 / NAV-T02** | Tách màn hình Lương/BHXH dùng chung view — cùng mẫu lỗi đã sửa cho TSCĐ/CCDC, rủi ro thấp |
 
-**Ticket đề xuất thực hiện tiếp theo:** `ACC-DATA-T01` — dọn orphan data, không cần migration, phạm vi nhỏ, điều kiện nghiệm thu rõ ràng, không có rủi ro regression.
+**Ticket đề xuất thực hiện tiếp theo:** `BK-T04` — chỉ cần lập biên bản nghiệm thu từ kết quả test đã có (`testBankUncWorkflow.js` + `testBankUncWorkflowExtended.js`, tổng 40 case PASS), không cần code mới, không có rủi ro regression.
 
 ---
 
-*Cập nhật: 2026-07-05 | Antigravity Agent.*
+*Cập nhật: 2026-07-06 | Claude Sonnet 5.*

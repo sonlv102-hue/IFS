@@ -1,7 +1,7 @@
 # 07 — Kế hoạch hoàn thiện (Implementation Plan)
 
 **Ngày lập:** 2026-07-05
-**Ngày đồng bộ lần cuối:** 2026-07-05 (Checkpoint 5)
+**Ngày đồng bộ lần cuối:** 2026-07-06 (Checkpoint 17)
 **Nguồn sự thật:** source code + migration registry + biên bản nghiệm thu
 **Tài liệu liên quan:** [MIGRATION-REGISTRY.md](file:///f:/MiniERP/docs/database/MIGRATION-REGISTRY.md) · [ACTIVE-BACKLOG.md](file:///f:/MiniERP/docs/project-audit/ACTIVE-BACKLOG.md) · [CHECKPOINT.md](file:///f:/MiniERP/docs/project-audit/CHECKPOINT.md)
 
@@ -28,13 +28,9 @@
 | G1-02 | Migration `009_company_settings`: hợp thức hóa bảng + seed 18 key | ✅ DONE | 009 | `testStability.js` (GET /company) | Migration runner output 2026-07-05 | — |
 | G1-03 | Nâng quyền mutation currencies/exchange-rates lên `admin.manage` | ✅ DONE | — | `testStability.js` | `server.js` line 229-233 | — |
 | G1-04 | Bỏ token qua query string cho print/export (dùng fetch + blob) | ⚠️ PARTIAL | — | Chưa có test | Chưa có biên bản | Vẫn còn `window.open?token=` ở một số nơi trong UI |
-| G1-05 | `npm test` gộp tất cả bộ test | ✅ DONE | — | `package.json` | `accounting-core-fixes.md` — "10 bộ PASS, exit 0" | `testP0Fixes.js` chưa được thêm vào `package.json` |
+| G1-05 | `npm test` gộp tất cả bộ test | ✅ DONE | — | `package.json` | `npm test` chạy 20 bộ, exit 0 (tính đến Checkpoint 16) | — |
 | G1-06 | UI-001: dropdown TK/đối tác có tìm kiếm trong modal chứng từ | 📋 TODO | — | — | — | Cần UX design trước |
 | G1-07 | Kiến trúc Navigation: registry điều hướng tập trung + routing thật (URL) + active-state đúng theo item.id, toàn bộ 247 menu | ✅ DONE | — | `testNavigationRegistry.js` (10/10), Playwright thật 26/26 | `acceptance/NAVIGATION-ARCHITECTURE-FIX.md` | 12 menu (Tiền lương/BHXH) còn dùng chung view — xem NAV-T01/NAV-T02 trong ACTIVE-BACKLOG.md. Cash/Bank (NAV-T03) đã DONE 2026-07-06 — xem `acceptance/NAV-T03-VOUCHER-TYPE-MAPPING.md` |
-
-### Lưu ý G1-05
-
-`testP0Fixes.js` (26 test cases, tạo 2026-07-05) **chưa có trong `package.json`**. Cần thêm vào danh sách `npm test` — xem ACTIVE-BACKLOG.md ticket `INFRA-T01`.
 
 ---
 
@@ -55,7 +51,7 @@
 | Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
 | --- | --- | --- | --- | --- | --- | --- |
 | BK-UNC-core | Vòng đời 6 trạng thái + API + hạch toán qua PostingEngine | ✅ DONE | 011 | `testBankUncWorkflow.js` PASS | [COMMIT-38e2098](file:///f:/MiniERP/docs/project-audit/acceptance/COMMIT-38e2098-INDEPENDENT-REVIEW.md) | Chưa có test nghiệm thu riêng cho tất cả edge case |
-| BK-T04 | Test tích hợp UNC đầy đủ 6 trạng thái | ⚠️ PARTIAL | — | Có workflow test, thiếu edge cases | Chưa có biên bản BK-T04.md | Cần nghiệm thu riêng |
+| BK-T04 | Test tích hợp UNC đầy đủ 6 trạng thái | ⚠️ PARTIAL | — | `testBankUncWorkflow.js` (16 case) + `testBankUncWorkflowExtended.js` (24 edge case) — cả hai PASS | Vẫn chưa có biên bản nghiệm thu `BK-T04.md` riêng dù test đã đủ | Cần lập biên bản, không phải thêm test |
 
 **Posting rules đã seed:** `UNC_PAID`, `BANK_FEE` (migration 011).
 **ma_ct:** `UN1`
@@ -64,33 +60,24 @@
 
 ### 2C. BANK-STMT — Nhập sao kê ngân hàng
 
-> [!IMPORTANT]
-> **Chưa có migration.** Số migration dự kiến: **013**.
-> Không được nhầm với migration 011 (mô tả cũ trong 07-plan là sai — đã sửa).
+| Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
+|---|---|---|---|---|---|---|
+| BK-STMT | Import Excel/CSV sao kê; chống trùng hash; cấu hình mẫu cột per-bank | ⚠️ PARTIAL | 014 | Chưa có test riêng | `bank_statements`/`bank_statement_lines`/`bank_import_profiles` đã tạo trên MinERP_DEV; route `POST /bank/statements/import`, `GET /bank/statements`, `GET /bank/statements/:id/lines`, `POST /bank/statements/:id/confirm` đã có (`src/controllers/bankStmtController.js`) | **Backend xong, UI chưa wire** — menu `bank-statement-import` chỉ là nhãn trong `MENU_CONFIG`, không có entry nào trong `NAVIGATION_REGISTRY`/`FEATURE_REGISTRY`, `app.js` không có view loader nào cho id này |
 
-| Mã | Chức năng | Trạng thái | Migration | Phụ thuộc |
-|---|---|---|---|---|
-| BK-STMT | Import Excel/CSV sao kê; chống trùng hash; cấu hình mẫu cột per-bank | 📋 TODO | 013 (chưa tạo) | BK-T01 (DONE) |
-
-**Bảng dự kiến:** `bank_statements`, `bank_statement_lines`, `bank_import_profiles`
-**Chống trùng:** hash(ngày+tham chiếu+số tiền)
-**Xem ticket:** ACTIVE-BACKLOG.md → `BK-STMT-T01`
+**Bảng đã tạo:** `bank_statements`, `bank_statement_lines` (+ `UX_stmt_line_hash`), `bank_import_profiles`
+**Chống trùng:** hash(ngày+tham chiếu+số tiền), UNIQUE INDEX
+**Xem ticket:** ACTIVE-BACKLOG.md → `BK-STMT-T01` (đã hạ P1, còn phần UI)
 
 ---
 
 ### 2D. BANK-RECON — Đối chiếu sao kê
 
-> [!IMPORTANT]
-> **Chưa có migration.** Số migration dự kiến: **014**.
-> Không được nhầm với migration 012 (mô tả cũ trong 07-plan là sai — đã sửa).
-> **BLOCKED** cho đến khi BANK-STMT hoàn thành.
+| Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
+|---|---|---|---|---|---|---|
+| BK-RECON | n-n sao kê ↔ chứng từ; gợi ý tự động; khớp tay; báo cáo chênh lệch | ⚠️ PARTIAL | 015 | Chưa có test riêng | `bank_recon_links` đã tạo; route `GET /bank/recon/suggest`, `POST /bank/recon/link`, `DELETE /bank/recon/link/:id`, `GET /bank/recon/report` đã có (`src/controllers/bankReconController.js`) | **Backend xong, UI chưa wire** — cùng tình trạng BK-STMT ở trên; không còn BLOCKED vì BK-STMT đã DONE phần backend |
 
-| Mã | Chức năng | Trạng thái | Migration | Phụ thuộc |
-|---|---|---|---|---|
-| BK-RECON | n-n sao kê ↔ chứng từ; gợi ý tự động; khớp tay; báo cáo chênh lệch | 🔴 BLOCKED | 014 (chưa tạo) | BK-STMT (TODO) |
-
-**Bảng dự kiến:** `bank_recon_links`
-**Xem ticket:** ACTIVE-BACKLOG.md → `BK-RECON-T01`
+**Bảng đã tạo:** `bank_recon_links`
+**Xem ticket:** ACTIVE-BACKLOG.md → `BK-RECON-T01` (đã hạ P1, còn phần UI)
 
 ---
 
@@ -114,8 +101,8 @@
 
 | Mã | Chức năng | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
-| AR-sổ | Sổ chi tiết công nợ phải thu theo đối tác (131) | 📋 TODO | Đọc từ ct00, chưa có UI riêng |
-| AP-sổ | Sổ chi tiết công nợ phải trả theo đối tác (331) | 📋 TODO | Tương tự AR |
+| AR-sổ | Sổ chi tiết công nợ phải thu theo đối tác (131) | ✅ DONE | `GET /api/v1/reports/ar-ap-ledger` (`reportController.getArApLedger`) + UI `loadArApLedgerView('131', ...)` — xem RPT-SoCN-T01 |
+| AP-sổ | Sổ chi tiết công nợ phải trả theo đối tác (331) | ✅ DONE | Cùng API/view, tham số `tk=331` — xem RPT-SoCN-T02 |
 | AR-AP-bù | Bù trừ công nợ AR/AP | 📋 TODO | Cần migration 016 |
 | AR-AP-tuổi | Báo cáo tuổi nợ | 📋 TODO | Có thể làm từ ct00 + dmkh, không cần migration mới |
 
@@ -134,7 +121,7 @@
 | CCDC-phân-bổ | Phân bổ CCDC tự động | ✅ DONE | Cùng engine FA, migration 004 |
 | CCDC-ghi-tăng | Ghi tăng CCDC | ⚠️ PARTIAL | Tương tự FA |
 | PP-242 | Chi phí trả trước (242) dùng engine phân bổ chung | ✅ DONE | Phân bổ tháng từ CCDC engine |
-| NAV-FA-CCDC | Tách 7 màn hình TSCĐ + 8 màn hình CCDC thành route/mode riêng (sửa lỗi "nhiều menu mở cùng 1 màn hình") | ✅ DONE | 2026-07-06, xem `acceptance/FIXED-ASSETS-NAVIGATION.md`; 3/7 và 4/8 màn hình còn ⚠️ PARTIAL do thiếu API lịch sử — chờ duyệt `docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md` |
+| NAV-FA-CCDC | Tách 7 màn hình TSCĐ + 8 màn hình CCDC thành route/mode riêng (sửa lỗi "nhiều menu mở cùng 1 màn hình") | ✅ DONE | 2026-07-06, xem `acceptance/FIXED-ASSETS-NAVIGATION.md`. Decision `docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md` đã **duyệt + triển khai** (Checkpoint 14) — 5/8 màn hình từng PARTIAL nay `done`; chỉ còn `fa-disposal`/`tool-disposal` PARTIAL do thiếu ô giá bán/chi phí thanh lý trong modal — xem NAV-T06 |
 
 ---
 
@@ -162,8 +149,8 @@
 | --- | --- | --- | --- |
 | PAY-core | Tính lương, BHXH, Công đoàn, duyệt, hạch toán | ✅ DONE | migration 005-006, testAccountingCoreFixes |
 | PAY-import | Import chấm công từ Excel thật | 🔴 BLOCKED | Chờ file mẫu chấm công từ phòng nhân sự |
-| PAY-adj | Điều chỉnh công trên UI | 📋 TODO | Schema có, API không có, UI không có |
-| PAY-slip | Phiếu lương UI + print | ⚠️ PARTIAL | API có, UI không có |
+| PAY-adj | Điều chỉnh công trên UI | ⚠️ PARTIAL | API CRUD đầy đủ (`/payroll/adjustments`) + UI (`loadPayAdjView`) đã wire; `FEATURE_REGISTRY` giữ `partial` vì tạo mới thật qua UI còn vướng lỗi validate nghiệp vụ — xem PAY-ADJ-T01 |
+| PAY-slip | Phiếu lương UI + print | ⚠️ PARTIAL | API + UI (`loadPaySlipView`) đã wire; chỉ mới xác nhận được trạng thái danh sách rỗng (chưa có kỳ lương nào đã chạy để xem chi tiết thật) — xem PAY-SLIP-T01 |
 | PAY-report | Báo cáo lương/BHXH tháng | 📋 TODO | — |
 | PAY-payment | Thanh toán lương (Nợ 334 / Có 111/112) | 📋 TODO | Workaround: PC1/BN1 thủ công |
 | TNCN | Thuế TNCN tự động (biểu lũy tiến) | 📋 TODO | Chờ file mẫu + xác nhận khoản khấu trừ |
@@ -175,15 +162,15 @@
 | Mã | Chức năng | Trạng thái | Ghi chú |
 | --- | --- | --- | --- |
 | RPT-B01 | Bảng CĐKT (B01-DN) | ✅ DONE | Template, API, UI, Excel |
-| RPT-B02 | KQKD (B02-DN) | ⚠️ PARTIAL | API có, thiếu view giao diện riêng |
-| RPT-B03 | LCTT (B03-DN) | ⚠️ PARTIAL | API có, thiếu view giao diện riêng |
+| RPT-B02 | KQKD (B02-DN) | ✅ DONE | View riêng `loadBctcB02View()`, menu `bctc-b02`, `FEATURE_REGISTRY` = done |
+| RPT-B03 | LCTT (B03-DN) | ✅ DONE | View riêng `loadBctcB03View()`, menu `bctc-b03`, `FEATURE_REGISTRY` = done |
 | RPT-B05 | Thuyết minh BCTC (B05-DN) | 📋 TODO | Bắt buộc TT99 |
 | RPT-CDPS | Bảng CĐPS | ✅ DONE | — |
 | RPT-NKC | Nhật ký chung | ✅ DONE | — |
 | RPT-SoCai | Sổ cái tài khoản | ✅ DONE | — |
 | RPT-SoCT | Sổ chi tiết TK | ✅ DONE | — |
-| RPT-SoCN-KH | Sổ chi tiết CN phải thu (KH) | 📋 TODO | — |
-| RPT-SoCN-NCC | Sổ chi tiết CN phải trả (NCC) | 📋 TODO | — |
+| RPT-SoCN-KH | Sổ chi tiết CN phải thu (KH) | ✅ DONE | `GET /api/v1/reports/ar-ap-ledger?tk=131` + `loadArApLedgerView` |
+| RPT-SoCN-NCC | Sổ chi tiết CN phải trả (NCC) | ✅ DONE | `GET /api/v1/reports/ar-ap-ledger?tk=331` + `loadArApLedgerView` |
 | RPT-Excel | Excel export Sổ cái, NKC | ⚠️ PARTIAL | Thiếu một số mẫu |
 | RPT-BCGT | BCLCTT gián tiếp | 📋 TODO | — |
 | UAT | UAT từng phân hệ + ký biên bản | 📋 TODO | Sau khi PILOT READY |
