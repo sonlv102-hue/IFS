@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-07 (Checkpoint 21 — BK-STMT-T01 + BK-RECON-T01 DONE)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 1 (AUTH-T02, cần quyết định thiết kế) · Migration cao nhất: 015**
+Ngày cập nhật: 2026-07-07 (Checkpoint 22 — AUTH-T02: trình phương án, chờ duyệt)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định của người phụ trách, không phải nợ kỹ thuật) · Migration cao nhất: 015**
 
 **Tài liệu chính:**
 
@@ -448,3 +448,27 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Cập nhật:** đóng ticket BK-STMT-T01, BK-RECON-T01 trong `ACTIVE-BACKLOG.md`; cập nhật
   `07-implementation-plan.md` 2C/2D và `MIGRATION-REGISTRY.md` 014/015. **Không còn ticket P1 nào
   ngoài AUTH-T02** (cần quyết định thiết kế, không phải thiếu code).
+
+## 22. AUTH-T02 — Scope theo ma_dvcs trong phân quyền — 🟡 ĐÃ TRÌNH PHƯƠNG ÁN, CHỜ DUYỆT
+
+- **Ngày:** 2026-07-07
+- **Tài liệu:** [decisions/2026-07-07_auth-t02-branch-scope-decision.md](file:///f:/MiniERP/docs/decisions/2026-07-07_auth-t02-branch-scope-decision.md)
+- **Không code trong đợt này** — đúng theo ghi chú của chính ticket ("phải trình phương án + migration
+  + rollback trước khi làm") và CLAUDE.md §5 (chờ duyệt nếu thay đổi schema/dữ liệu).
+- **Xác minh hiện trạng trực tiếp trong source** (không suy đoán): JWT payload
+  (`authController.js:99-105,200-206`) không có trường chi nhánh; `requirePermission`/
+  `requireVoucherPermission` không so khớp `ma_dvcs`; `ma_dvcs` trong 22+ file luôn lấy từ body
+  request (dữ liệu nghiệp vụ), không bao giờ đối chiếu với người dùng đăng nhập; không có bảng
+  ánh xạ user↔chi nhánh; `users` không có cột chi nhánh; `GET /branches` chỉ là danh mục tham chiếu.
+- **3 phương án trình bày:** (A) bảng `user_branches` + enforce lọc đầy đủ mọi API đọc — đóng triệt
+  để lỗ hổng nhưng khối lượng sửa lớn (L), rủi ro cao; (B) chỉ thêm `default_branch` cho UX nhập
+  liệu, không enforce đọc — rủi ro thấp nhưng **không đóng được lỗ hổng thật**; (C) hoãn có chủ đích
+  tới khi có chi nhánh thứ 2 hoạt động thật (hiện `MinERP_DEV` chỉ có `CTY`).
+- **Khuyến nghị:** Phương án C cho hiện tại, quay lại chọn Phương án A khi có ≥2 chi nhánh thật để
+  kiểm chứng thiết kế bằng dữ liệu thật (đúng nguyên tắc CLAUDE.md §1).
+- **Cập nhật:** `ACTIVE-BACKLOG.md` AUTH-T02 chuyển từ TODO sang "🟡 CHỜ DUYỆT"; xóa khỏi danh sách
+  "top 5 ưu tiên thực hiện" vì không còn là việc kỹ thuật tồn đọng chờ code — chờ quyết định của
+  người phụ trách dự án.
+- **Kết quả tổng đợt 5 ticket (BK-T04, NAV-T01/T02, PAY-ADJ-T01, BK-STMT/RECON-T01, AUTH-T02):**
+  4/5 ticket DONE với code+test thật; AUTH-T02 dừng đúng ở bước "trình phương án" theo yêu cầu của
+  chính ticket. `npm test` 24 bộ PASS, exit code 0. Không còn nợ P1 nào cần code ngay.

@@ -26,11 +26,12 @@
 | --- | --- |
 | **Mã** | AUTH-T02 |
 | **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | JWT payload (`src/controllers/authController.js`) và toàn bộ `role_permissions` hiện là quyền toàn cục — không có `ma_dvcs`. User có `cash.view` xem được phiếu thu/chi của MỌI đơn vị, không riêng đơn vị được giao. Cần quyết định thiết kế: thêm cột `ma_dvcs` vào bảng phân quyền, hay bảng ánh xạ user↔chi nhánh riêng, rồi lọc ở mọi query liên quan |
-| **Phụ thuộc** | Định hướng đa chi nhánh (`docs/architecture/lo_trinh_erp_detmay.md`) |
+| **Trạng thái** | 🟡 CHỜ DUYỆT — đã trình 3 phương án, chưa code |
+| **Phạm vi** | JWT payload (`src/controllers/authController.js`) và toàn bộ `role_permissions` hiện là quyền toàn cục — không có `ma_dvcs`. User có `cash.view` xem được phiếu thu/chi của MỌI đơn vị, không riêng đơn vị được giao |
+| **Phụ thuộc** | Định hướng đa chi nhánh (`docs/architecture/lo_trinh_erp_detmay.md`) — hiện MinERP_DEV chỉ có 1 chi nhánh hoạt động (CTY) |
 | **Migration** | Có khả năng cần (tuỳ phương án) — phải trình phương án + migration + rollback trước khi làm |
 | **Độ phức tạp** | L — ảnh hưởng rộng toàn bộ API đọc dữ liệu theo chứng từ/tài sản/lương |
+| **Quyết định** | [2026-07-07_auth-t02-branch-scope-decision.md](file:///f:/MiniERP/docs/decisions/2026-07-07_auth-t02-branch-scope-decision.md) — 3 phương án (A: bảng ánh xạ user↔chi nhánh + enforce đầy đủ; B: chỉ default_branch, chưa enforce đọc; C: hoãn có chủ đích tới khi có chi nhánh thứ 2 thật). Khuyến nghị: **Phương án C** hiện tại, quay lại chọn A khi có ≥2 chi nhánh hoạt động thật |
 | **Bằng chứng** | `docs/project-audit/acceptance/AUTH-T01-PERMISSION-FAIL-CLOSED.md` mục 4 (AUTH-T02), `SECURITY-PERMISSION-MATRIX.md` mục 4 |
 
 ---
@@ -266,11 +267,17 @@ tổng quát hoá theo `mode` (`PAYROLL_MODE_OVERRIDES`/`INSURANCE_MODE_OVERRIDE
 
 ## Thứ tự ưu tiên thực hiện (top 5)
 
-| # | Ticket | Lý do |
-| --- | --- | --- |
-| 1 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
+*Không còn ticket P1 nào sẵn sàng code ngay.* `AUTH-T02` đã trình 3 phương án
+(`docs/decisions/2026-07-07_auth-t02-branch-scope-decision.md`), đang **chờ người phụ trách dự án
+chọn hướng** — không phải việc kỹ thuật còn tồn đọng. Các mục còn lại trong backlog là P2/P3 (không
+chặn PRODUCTION READY) hoặc BLOCKED chờ blueprint nghiệp vụ (Mua/Bán/Kho/Sản xuất).
 
-**Ticket đề xuất thực hiện tiếp theo:** `AUTH-T02` — cần trình phương án thiết kế (không code ngay) để người phụ trách chọn hướng trước khi triển khai.
+**Việc tiếp theo phụ thuộc quyết định của người phụ trách:**
+
+- Nếu duyệt Phương án C (khuyến nghị) cho AUTH-T02 → không có việc code nào cần làm ngay, quay lại
+  khi có chi nhánh thứ 2 thật.
+- Nếu muốn triển khai luôn Phương án A/B → cần lập kế hoạch chi tiết riêng theo đúng quy trình 8 bước
+  CLAUDE.md §5 trước khi code.
 
 ---
 
