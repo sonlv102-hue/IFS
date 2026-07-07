@@ -36,7 +36,11 @@ const EXPECTED_VIEW = {
 const EXPECTED_STATUS = {
   'pending-vouchers': 'done',
   'unposted-vouchers': 'done',
-  'payroll-adjustment': 'partial',
+  // payroll-adjustment nâng lên 'done' sau PAY-ADJ-T01 (2026-07-07) — xác nhận
+  // luồng CRUD hoạt động đúng đầu-cuối với nhân viên status='1' thật, xem
+  // testPayrollAdjustment.js. Không vi phạm rule "không đánh DONE chỉ vì mở
+  // được" của NAV-T04 vì đây là xác nhận MỚI, độc lập, bằng dữ liệu thật.
+  'payroll-adjustment': 'done',
   'payroll-slip': 'partial',
 };
 
@@ -67,18 +71,18 @@ for (const id of TARGET_IDS) {
   assert(`${id}: isMenuVisible() = true khi SHOW_DEVELOPMENT_FEATURES=true`, isMenuVisible(id) === true);
 }
 
-// 6. Không còn FEATURE_REGISTRY nào set 'done' cho payroll-adjustment/payroll-slip
-//    (rule bắt buộc của NAV-T04: không đánh DONE chỉ vì mở được)
-assert("payroll-adjustment KHÔNG phải 'done'", getFeatureStatus('payroll-adjustment') !== 'done');
+// 6. payroll-slip vẫn KHÔNG phải 'done' (rule bắt buộc của NAV-T04: không đánh
+//    DONE chỉ vì mở được — payroll-adjustment nay 'done' là do PAY-ADJ-T01 xác
+//    nhận MỚI bằng dữ liệu thật, không phải vì NAV-T04 tự động nâng lên)
 assert("payroll-slip KHÔNG phải 'done'", getFeatureStatus('payroll-slip') !== 'done');
 
 // 7. Menu PARTIAL/TODO bị ẩn khi SHOW_DEVELOPMENT_FEATURES=false (tham số override thứ 2)
-assert("payroll-adjustment (partial) ẩn khi flag=false", isMenuVisible('payroll-adjustment', false) === false);
 assert("payroll-slip (partial) ẩn khi flag=false", isMenuVisible('payroll-slip', false) === false);
 assert("1 menu todo bất kỳ ('opening-balance') ẩn khi flag=false", isMenuVisible('opening-balance', false) === false);
-// 'done' (pending-vouchers/unposted-vouchers) KHÔNG bao giờ bị ẩn bởi cờ này
+// 'done' (pending-vouchers/unposted-vouchers/payroll-adjustment) KHÔNG bao giờ bị ẩn bởi cờ này
 assert("pending-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('pending-vouchers', false) === true);
 assert("unposted-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('unposted-vouchers', false) === true);
+assert("payroll-adjustment (done, PAY-ADJ-T01) vẫn hiện khi flag=false", isMenuVisible('payroll-adjustment', false) === true);
 
 // 8. Menu được phép xuất hiện trong DEV khi flag=true (đối chứng với mục 7)
 assert("payroll-adjustment hiện khi flag=true", isMenuVisible('payroll-adjustment', true) === true);

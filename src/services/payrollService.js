@@ -520,7 +520,7 @@ export class PayrollService {
     const pool = await poolPromise;
     await this._ensureAdjTable(pool);
     const emp = (await pool.request().input('c', sql.VarChar, String(emp_code).trim())
-      .query("SELECT id FROM hr_employees WHERE emp_code = @c AND status = '1'")).recordset[0];
+      .query("SELECT id FROM hr_employees WHERE RTRIM(emp_code) = RTRIM(@c) AND status = '1'")).recordset[0];
     if (!emp) throw new Error(`Nhân viên ${emp_code} không tồn tại hoặc đã nghỉ`);
     const rs = await pool.request()
       .input('period',   sql.Char(6),      period)

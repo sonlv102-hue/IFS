@@ -549,16 +549,16 @@ export const FEATURE_REGISTRY = {
   'payroll-sheet':      'done',
   'payroll-post':       'done',
   // NAV-T04 (2026-07-06): loadPayAdjView()/loadPaySlipView() đã sửa lỗi scope
-  // (trước đây khai báo ngoài closure DOMContentLoaded → ReferenceError khi
-  // mở). Đã kiểm chứng bằng Playwright thật: cả 2 mở đúng, hiển thị dữ liệu/
-  // trạng thái rỗng chính xác, không crash. Vẫn để 'partial' (không 'done')
-  // vì: (1) payroll-adjustment — test tạo mới thật qua UI trả lỗi validate
-  // "nhân viên không tồn tại hoặc đã nghỉ" cho dữ liệu mẫu hiện có trong
-  // MinERP_DEV, chưa xác nhận được luồng tạo mới thành công đầu-cuối; (2)
-  // payroll-slip chỉ xác nhận được trạng thái rỗng (chưa có kỳ lương nào đã
-  // tính), chưa xác nhận với dữ liệu thật. Khớp với ACTIVE-BACKLOG.md
-  // (PAY-ADJ-T01, PAY-SLIP-T01) — không tự nâng lên 'done' chỉ vì mở được.
-  'payroll-adjustment': 'partial',
+  // (trước đây khai báo ngoài closure DOMContentLoaded → ReferenceError khi mở).
+  // PAY-ADJ-T01 (2026-07-07): điều tra "test tạo mới thật qua UI trả lỗi
+  // validate" — xác nhận KHÔNG phải bug: toàn bộ nhân viên mẫu trong
+  // MinERP_DEV đều status='0' (nghỉ việc) nên bị từ chối đúng theo nghiệp vụ.
+  // Test với 1 nhân viên status='1' xác nhận luồng CRUD (tạo/sửa/xóa điều
+  // chỉnh công) hoạt động đúng đầu-cuối — xem testPayrollAdjustment.js (14/14
+  // PASS) và acceptance/PAY-ADJ-T01.md. Nâng lên 'done'.
+  'payroll-adjustment': 'done',
+  // payroll-slip vẫn 'partial' — chỉ xác nhận được trạng thái rỗng (chưa có kỳ
+  // lương nào đã tính), chưa xác nhận hiển thị/in với dữ liệu thật.
   'payroll-slip':       'partial',
   // BHXH & Công đoàn (NAV-T02, 2026-07-06: đã tách 4 id thành route/mode riêng
   // qua INSURANCE_MODE_OVERRIDES + loadInsuranceView(mode))

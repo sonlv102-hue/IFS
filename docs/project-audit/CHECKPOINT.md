@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 19 — NAV-T01/NAV-T02 DONE)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 9 (giảm từ 11) · Migration cao nhất: 015**
+Ngày cập nhật: 2026-07-07 (Checkpoint 20 — PAY-ADJ-T01 DONE)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 8 (giảm từ 9) · Migration cao nhất: 015**
 
 **Tài liệu chính:**
 
@@ -396,3 +396,26 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Cập nhật:** đóng ticket NAV-T01, NAV-T02 trong `ACTIVE-BACKLOG.md`; 10 dòng trong
   `NAVIGATION-MATRIX.md` chuyển từ `SHARED_VIEW_DEFERRED` → `VALID` (12 → 2 còn lại: chỉ ar-customers/
   ap-vendors); cập nhật top-5 ưu tiên.
+
+## 20. PAY-ADJ-T01 — Điều tra lỗi validate tạo điều chỉnh công — ✅ DONE (không phải bug)
+
+- **Ngày:** 2026-07-07
+- **Tài liệu:** [acceptance/PAY-ADJ-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/PAY-ADJ-T01.md)
+- **Bối cảnh:** NAV-T04 từng ghi nhận test tạo điều chỉnh công thật qua UI bị từ chối với lỗi
+  "nhân viên không tồn tại hoặc đã nghỉ", giữ `payroll-adjustment` ở `partial`.
+- **Điều tra:** truy vấn trực tiếp `GET /api/v1/hr/employees` trên MinERP_DEV xác nhận **toàn bộ 9
+  nhân viên mẫu đều `status='0'` (nghỉ việc)** — không phải lỗi code, `createAdjustment()` đang từ
+  chối đúng theo nghiệp vụ (không gắn điều chỉnh công cho người đã nghỉ). Phát hiện phụ: form "Mã
+  nhân viên" là ô nhập tự do (không phải dropdown từ danh sách thật) — mời gọi đúng loại lỗi này
+  nhưng không phải bug kỹ thuật; và `createAdjustment()` thiếu `RTRIM()` khi tra `emp_code` (không
+  gây lỗi thực tế vì cột là `VARCHAR` không padding, nhưng đã thêm cho nhất quán phòng thủ).
+- **Xác nhận bằng test thật:** `testPayrollAdjustment.js` (14 test case, mới) — Case 1: xác nhận
+  validation từ chối đúng nhân viên `status='0'` có sẵn; Case 2: tạo 1 nhân viên test `status='1'`
+  qua API import, thực hiện đủ luồng tạo/liệt kê/sửa/xóa điều chỉnh công — tất cả PASS; dọn dẹp đưa
+  nhân viên test về lại `status='0'` qua API chính thức (`PUT /hr/employees/:id/status`), không sửa
+  DB trực tiếp.
+- **Đã sửa:** `FEATURE_REGISTRY['payroll-adjustment']`: `partial` → `done` (xác nhận mới, độc lập,
+  bằng dữ liệu thật — không vi phạm rule "không đánh DONE chỉ vì mở được" của NAV-T04). Cập nhật
+  `testNavT04ViewLoaders.js` theo trạng thái mới.
+- **Test:** `testPayrollAdjustment.js` 14/14 PASS + `npm test` toàn bộ 23 bộ PASS, exit code 0.
+- **Cập nhật:** đóng ticket PAY-ADJ-T01 trong `ACTIVE-BACKLOG.md`, cập nhật top-5 ưu tiên.

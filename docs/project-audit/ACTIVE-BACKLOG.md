@@ -95,16 +95,12 @@
 
 ---
 
-### PAY-ADJ-T01 — Điều chỉnh công: API + UI
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | PAY-ADJ-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | ⚠️ PARTIAL |
-| **Phạm vi** | API CRUD đầy đủ (`GET/POST/PUT/DELETE /api/v1/payroll/adjustments`) + UI (`loadPayAdjView`) đã có |
-| **Còn thiếu** | Test tạo điều chỉnh công thật qua UI trả lỗi validate nghiệp vụ (chưa xác nhận luồng tạo mới đầu-cuối) — cần điều tra lỗi validate cụ thể, không phải viết thêm code mới |
-| **Migration** | Không (schema đã có) |
+**PAY-ADJ-T01 đã DONE** (2026-07-07) — điều tra xác nhận lỗi validate trước đây **không phải bug**:
+toàn bộ nhân viên mẫu trong MinERP_DEV có `status='0'` tại thời điểm test trước, `createAdjustment()`
+từ chối đúng theo nghiệp vụ. Test với nhân viên `status='1'` xác nhận luồng CRUD hoạt động đúng
+đầu-cuối (`testPayrollAdjustment.js`, 14/14 PASS). `FEATURE_REGISTRY['payroll-adjustment']` nâng lên
+`done`. Biên bản: [PAY-ADJ-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/PAY-ADJ-T01.md).
+Đã xóa khỏi backlog.
 | **Độ phức tạp** | S (điều tra + sửa lỗi validate) |
 
 ---
@@ -294,11 +290,10 @@ tổng quát hoá theo `mode` (`PAYROLL_MODE_OVERRIDES`/`INSURANCE_MODE_OVERRIDE
 
 | # | Ticket | Lý do |
 | --- | --- | --- |
-| 1 | **PAY-ADJ-T01** | Điều tra lỗi validate khi tạo điều chỉnh công thật qua UI — phạm vi nhỏ, đã có API/UI |
-| 2 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
-| 3 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
+| 1 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
+| 2 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
 
-**Ticket đề xuất thực hiện tiếp theo:** `PAY-ADJ-T01` — điều tra lỗi validate "nhân viên không tồn tại hoặc đã nghỉ", phạm vi nhỏ, đã có API/UI đầy đủ.
+**Ticket đề xuất thực hiện tiếp theo:** `BK-STMT-T01`/`BK-RECON-T01` — backend đã xong, chỉ còn xây UI nhập sao kê + đối chiếu ngân hàng.
 
 ---
 
