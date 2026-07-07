@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 18 — BK-T04 DONE)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 11 (giảm từ 12) · Migration cao nhất: 015**
+Ngày cập nhật: 2026-07-06 (Checkpoint 19 — NAV-T01/NAV-T02 DONE)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 9 (giảm từ 11) · Migration cao nhất: 015**
 
 **Tài liệu chính:**
 
@@ -368,3 +368,31 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   ánh xạ 13 tiêu chí nghiệm thu vào các bước/case cụ thể của 2 file test.
 - **Test:** `testBankUncWorkflow.js` PASS (16/16 bước) + `testBankUncWorkflowExtended.js` 24/24 PASS.
 - **Cập nhật:** đóng ticket BK-T04 trong `ACTIVE-BACKLOG.md`, cập nhật top-5 ưu tiên.
+
+## 19. NAV-T01 + NAV-T02 — Tách màn hình Tiền lương (6) + BHXH & Công đoàn (4) — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [acceptance/PAYROLL-INSURANCE-NAVIGATION.md](file:///f:/MiniERP/docs/project-audit/acceptance/PAYROLL-INSURANCE-NAVIGATION.md)
+- **Nguyên nhân gốc:** cùng lỗi kiến trúc đã sửa cho TSCĐ/CCDC — 6 menu Tiền lương và 4 menu BHXH
+  dùng chung `tabTarget`, `NAVIGATION_REGISTRY` sinh `mode: null` cho tất cả, `loadPayrollView()`/
+  `loadInsuranceView()` gọi không tham số nên luôn mở đúng 1 subtab mặc định bất kể menu nào được bấm.
+- **Cách tiếp cận khác TSCĐ/CCDC:** không viết lại logic hiển thị — Tiền lương/BHXH đã có 3 section
+  nội bộ hoạt động tốt (subtab tự viết tay). Chỉ thêm tham số `mode` để mỗi menu id mở đúng route,
+  tiêu đề/mô tả riêng, và mặc định vào đúng section liên quan nhất (`PAYROLL_MODE_META`/
+  `INSURANCE_MODE_META` trong `app.js`, tương tự `FA_MODE_META`). Riêng `payroll-import` ("Nhập dữ
+  liệu chấm công") tự động mở modal nhập bảng công khi vào màn hình — tách hàm `openAttImportModal()`
+  ra khỏi closure inline để dùng lại được cho cả nút bấm lẫn auto-mở.
+- **Đã sửa:** `public/navigationConfig.js` (`PAYROLL_MODE_OVERRIDES`/`INSURANCE_MODE_OVERRIDES`),
+  `public/app.js` (`loadPayrollView(mode)`/`loadInsuranceView(mode)`, `renderViewContent()` không còn
+  hardcode tiêu đề cho 'payroll'/'insurance').
+- **Test:** `testPayrollNavigation.js` (41/41 PASS, mới) + `testInsuranceNavigation.js` (27/27 PASS,
+  mới) + `npm test` toàn bộ 22 bộ PASS, exit code 0. `node --check` xác nhận cú pháp hợp lệ cho cả 2
+  file sửa.
+- **Giới hạn:** Playwright không có sẵn trong môi trường thực hiện đợt này (khác các đợt TSCĐ/CCDC/
+  NAV-T03/NAV-T04 trước) — **chưa** kiểm chứng bằng click thật qua trình duyệt (URL/heading/F5/Back-
+  Forward/console error). Chỉ xác nhận bằng test cấu trúc Node + syntax check + server phục vụ file
+  tĩnh bình thường (HTTP 200). Khuyến nghị cài Playwright tạm thời để xác nhận đầy đủ trước khi coi
+  là nghiệm thu người dùng cuối.
+- **Cập nhật:** đóng ticket NAV-T01, NAV-T02 trong `ACTIVE-BACKLOG.md`; 10 dòng trong
+  `NAVIGATION-MATRIX.md` chuyển từ `SHARED_VIEW_DEFERRED` → `VALID` (12 → 2 còn lại: chỉ ar-customers/
+  ap-vendors); cập nhật top-5 ưu tiên.

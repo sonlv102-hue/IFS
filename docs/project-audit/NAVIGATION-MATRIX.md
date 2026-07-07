@@ -64,12 +64,17 @@ Phạm vi mở rộng sang CCDC là quyết định của người phụ trách 
 
 ## 4. Các phân hệ còn lỗi tương tự — CHƯA sửa nội dung (đúng theo phạm vi đã thống nhất)
 
-Theo đúng chỉ định gốc ("sửa kiến trúc dùng chung + TSCĐ trước, phần còn lại chỉ audit"), các nhóm sau **vẫn còn dùng chung 1 view cho nhiều menu khác chức năng** — route/active-state đã đúng (menu id riêng, active đúng 1 mục), nhưng **nội dung mở ra vẫn là cùng 1 màn hình** cho tới khi có task riêng để tách:
+> **Cập nhật NAV-T01/NAV-T02 (2026-07-06):** `payroll-employees`/`payroll-import`/`payroll-timesheet`/
+> `payroll-calculate`/`payroll-sheet`/`payroll-post` và `ins-rate`/`ins-run`/`ins-reconcile`/`ins-post`
+> đã được tách khỏi danh sách này — xem `PAYROLL_MODE_OVERRIDES`/`INSURANCE_MODE_OVERRIDES` trong
+> `navigationConfig.js` và `loadPayrollView(mode)`/`loadInsuranceView(mode)` trong `app.js`. Mỗi id
+> nay có route riêng, tiêu đề/mô tả riêng, và mở đúng subtab tương ứng mặc định (dùng lại 3 section
+> nội bộ có sẵn — không viết lại logic hiển thị). Xem `acceptance/PAYROLL-INSURANCE-NAVIGATION.md`.
+
+Theo đúng chỉ định gốc ("sửa kiến trúc dùng chung + TSCĐ trước, phần còn lại chỉ audit"), nhóm sau **vẫn còn dùng chung 1 view cho nhiều menu khác chức năng** — route/active-state đã đúng (menu id riêng, active đúng 1 mục), nhưng **nội dung mở ra vẫn là cùng 1 màn hình** cho tới khi có task riêng để tách:
 
 | View dùng chung | Menu id bị gộp | Số lượng |
 | --- | --- | --- |
-| `payroll` | payroll-employees, payroll-import, payroll-timesheet, payroll-calculate, payroll-sheet, payroll-post | 6 |
-| `insurance` | ins-rate, ins-run, ins-reconcile, ins-post | 4 |
 | `partners` | ar-customers, ap-vendors | 2 *(cùng danh sách đối tác, lọc theo loại KH/NCC)* |
 
 `cash` (cash-receipt/cash-payment) và `bank` (bank-credit/bank-debit) đã được rà soát riêng ở NAV-T03
@@ -119,20 +124,20 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Công nợ phải trả — AP | ap-vouchers..ap-summary | *(16 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Kế toán kho & HTK | inv-receipt-post..inv-slow-moving | *(16 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Chi phí và giá vốn | cost-vouchers..cogs-report | *(23 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Tiền lương | payroll-employees | Hồ sơ nhân viên | | /payroll/payroll-employees | payroll | | Có | done | SHARED_VIEW_DEFERRED |
-| Tiền lương | payroll-import | Nhập dữ liệu chấm công | | /payroll/payroll-import | payroll | | Có | done | SHARED_VIEW_DEFERRED |
-| Tiền lương | payroll-timesheet | Bảng công tháng | | /payroll/payroll-timesheet | payroll | | Có | done | SHARED_VIEW_DEFERRED |
-| Tiền lương | payroll-calculate | Tính lương / Kỳ lương | | /payroll/payroll-calculate | payroll | | Có | done | SHARED_VIEW_DEFERRED |
-| Tiền lương | payroll-sheet | Bảng thanh toán lương | | /payroll/payroll-sheet | payroll | | Có | done | SHARED_VIEW_DEFERRED |
-| Tiền lương | payroll-post | Hạch toán tiền lương | | /payroll/payroll-post | payroll | | Có | done | SHARED_VIEW_DEFERRED |
+| Tiền lương | payroll-employees | Hồ sơ nhân viên | | /payroll/employees | payroll | employees | Có | done | VALID |
+| Tiền lương | payroll-import | Nhập dữ liệu chấm công | | /payroll/import | payroll | import | Có | done | VALID |
+| Tiền lương | payroll-timesheet | Bảng công tháng | | /payroll/timesheet | payroll | timesheet | Có | done | VALID |
+| Tiền lương | payroll-calculate | Tính lương / Kỳ lương | | /payroll/calculate | payroll | calculate | Có | done | VALID |
+| Tiền lương | payroll-sheet | Bảng thanh toán lương | | /payroll/sheet | payroll | sheet | Có | done | VALID |
+| Tiền lương | payroll-post | Hạch toán tiền lương | | /payroll/post | payroll | post | Có | done | VALID |
 | Tiền lương | payroll-shift..payroll-bonus | *(3 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Tiền lương | payroll-adjustment | Điều chỉnh công | | /payroll/payroll-adjustment | payroll-adjustment | | Có | partial | VALID |
 | Tiền lương | payroll-slip | Phiếu lương cá nhân | | /payroll/payroll-slip | payroll-slip | | Có | partial | VALID |
 | Tiền lương | payroll-report | Báo cáo tổng hợp tiền lương | | /payroll/payroll-report | payroll-report | | Không | todo | TODO |
-| BHXH và Công đoàn | ins-rate | Tỷ lệ đóng theo phiên bản | | /insurance/ins-rate | insurance | | Có | done | SHARED_VIEW_DEFERRED |
-| BHXH và Công đoàn | ins-run | Phiên tính bảo hiểm tháng | | /insurance/ins-run | insurance | | Có | done | SHARED_VIEW_DEFERRED |
-| BHXH và Công đoàn | ins-reconcile | Đối chiếu với bảng lương | | /insurance/ins-reconcile | insurance | | Có | done | SHARED_VIEW_DEFERRED |
-| BHXH và Công đoàn | ins-post | Hạch toán bảo hiểm và công đoàn | | /insurance/ins-post | insurance | | Có | done | SHARED_VIEW_DEFERRED |
+| BHXH và Công đoàn | ins-rate | Tỷ lệ đóng theo phiên bản | | /insurance/rate | insurance | rate | Có | done | VALID |
+| BHXH và Công đoàn | ins-run | Phiên tính bảo hiểm tháng | | /insurance/run | insurance | run | Có | done | VALID |
+| BHXH và Công đoàn | ins-reconcile | Đối chiếu với bảng lương | | /insurance/reconcile | insurance | reconcile | Có | done | VALID |
+| BHXH và Công đoàn | ins-post | Hạch toán bảo hiểm và công đoàn | | /insurance/post | insurance | post | Có | done | VALID |
 | BHXH và Công đoàn | ins-change..ins-tracking | *(4 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Thuế | tax-invoice-in..tax-report | *(14 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Tài sản cố định | fa-list | Danh mục & hồ sơ tài sản | | /fixed-assets/master | fa | master | Có | done | VALID |
@@ -193,9 +198,9 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 
 | Kết quả | Số lượng | Ghi chú |
 | --- | --- | --- |
-| VALID | 44 | gồm 15 màn hình TSCĐ+CCDC mới tách + 4 màn hình cash/bank (NAV-T03, 2026-07-06) |
+| VALID | 54 | gồm 15 màn hình TSCĐ+CCDC + 4 màn hình cash/bank (NAV-T03) + 6 Tiền lương + 4 BHXH/Công đoàn (NAV-T01/T02, 2026-07-06) |
 | ALIAS_OK | 10 | 5 cặp alias có chủ đích, không phải lỗi |
-| SHARED_VIEW_DEFERRED | 12 | lỗi cùng loại lỗi gốc (view không phân biệt nội dung), đã ghi backlog, chưa sửa nội dung |
+| SHARED_VIEW_DEFERRED | 2 | chỉ còn ar-customers/ap-vendors (dùng chung view `partners`) — chưa sửa nội dung |
 | TODO | 181 | chưa triển khai, đã ẩn khỏi luồng thao tác (badge "Trong backlog") |
 | NO_HANDLER | 0 | không phát sinh sau khi sửa |
 | **Tổng** | **247** | |

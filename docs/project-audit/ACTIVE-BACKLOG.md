@@ -122,31 +122,12 @@
 
 ---
 
-### NAV-T01 — Tách 6 màn hình Tiền lương thành route/mode riêng
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | NAV-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | `payroll-employees`/`payroll-import`/`payroll-timesheet`/`payroll-calculate`/`payroll-sheet`/`payroll-post` hiện có route/id riêng (đã sửa) nhưng vẫn cùng mở 1 view `loadPayrollView()` — cùng lỗi gốc như TSCĐ trước khi sửa. Cần tổng quát hoá `loadPayrollView(mode)` tương tự `loadFaView(mode)`. |
-| **Phụ thuộc** | Đã có route/active-state đúng (xem `NAVIGATION-MATRIX.md`) — chỉ còn phần nội dung |
-| **Migration** | Không (dự kiến) |
-| **Độ phức tạp** | M |
-| **Bằng chứng** | `docs/project-audit/NAVIGATION-MATRIX.md` mục 4 (SHARED_VIEW_DEFERRED) |
-
----
-
-### NAV-T02 — Tách 4 màn hình BHXH & Công đoàn thành route/mode riêng
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | NAV-T02 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | TODO |
-| **Phạm vi** | `ins-rate`/`ins-run`/`ins-reconcile`/`ins-post` cùng mở 1 view `loadInsuranceView()` — cùng mẫu lỗi NAV-T01 |
-| **Độ phức tạp** | M |
-| **Bằng chứng** | `docs/project-audit/NAVIGATION-MATRIX.md` mục 4 |
+**NAV-T01 và NAV-T02 đã DONE** (2026-07-06) — `loadPayrollView(mode)`/`loadInsuranceView(mode)` đã
+tổng quát hoá theo `mode` (`PAYROLL_MODE_OVERRIDES`/`INSURANCE_MODE_OVERRIDES` trong
+`navigationConfig.js`), tái sử dụng nguyên 3 section nội bộ có sẵn cho mỗi nhóm. Biên bản:
+[PAYROLL-INSURANCE-NAVIGATION.md](file:///f:/MiniERP/docs/project-audit/acceptance/PAYROLL-INSURANCE-NAVIGATION.md).
+**Lưu ý:** chưa kiểm chứng bằng trình duyệt thật (Playwright không có sẵn trong môi trường đợt này)
+— chỉ xác nhận bằng test cấu trúc Node (68/68 PASS) + `node --check` cú pháp. Đã xóa khỏi backlog.
 
 ---
 
@@ -313,12 +294,11 @@
 
 | # | Ticket | Lý do |
 | --- | --- | --- |
-| 1 | **NAV-T01 / NAV-T02** | Lặp lại đúng pattern đã kiểm chứng cho TSCĐ/CCDC — rủi ro thấp |
-| 2 | **PAY-ADJ-T01** | Điều tra lỗi validate khi tạo điều chỉnh công thật qua UI — phạm vi nhỏ, đã có API/UI |
-| 3 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
-| 4 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
+| 1 | **PAY-ADJ-T01** | Điều tra lỗi validate khi tạo điều chỉnh công thật qua UI — phạm vi nhỏ, đã có API/UI |
+| 2 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
+| 3 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
 
-**Ticket đề xuất thực hiện tiếp theo:** `NAV-T01`/`NAV-T02` — lặp lại kiến trúc `mode`-dispatch đã chứng minh hoạt động tốt cho TSCĐ/CCDC, rủi ro thấp, không cần migration.
+**Ticket đề xuất thực hiện tiếp theo:** `PAY-ADJ-T01` — điều tra lỗi validate "nhân viên không tồn tại hoặc đã nghỉ", phạm vi nhỏ, đã có API/UI đầy đủ.
 
 ---
 

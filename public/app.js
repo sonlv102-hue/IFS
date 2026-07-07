@@ -669,13 +669,12 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (tabId === 'ccdc') {
       loadCcdcView(mode);
     } else if (tabId === 'payroll') {
-      pageTitle.innerText = 'Chấm công – Tiền lương';
-      pageSubtitle.innerText = 'Hồ sơ nhân viên, bảng công, tính lương theo công thức cấu hình, duyệt và ghi sổ 334';
-      loadPayrollView();
+      // NAV-T01: tiêu đề/mô tả do loadPayrollView(mode) tự đặt theo PAYROLL_MODE_META
+      // (không còn 1 tiêu đề dùng chung cho cả 6 menu con như trước).
+      loadPayrollView(mode);
     } else if (tabId === 'insurance') {
-      pageTitle.innerText = 'BHXH & Công đoàn';
-      pageSubtitle.innerText = 'Phiên tính bảo hiểm tháng theo mức đóng có phiên bản, đối chiếu bảng lương, ghi sổ 338x';
-      loadInsuranceView();
+      // NAV-T02: tương tự NAV-T01, xem INSURANCE_MODE_META.
+      loadInsuranceView(mode);
     } else if (tabId === 'users') {
       pageTitle.innerText = 'Người dùng & Phân quyền';
       pageSubtitle.innerText = 'Quản trị tài khoản, vai trò và quyền truy cập hệ thống';
@@ -3795,7 +3794,28 @@ document.addEventListener('DOMContentLoaded', () => {
       : '<span class="badge badge-warning">Nháp</span>';
   }
 
-  async function loadPayrollView() {
+  // NAV-T01: tiêu đề/mô tả + subtab mặc định riêng cho từng menu con — trước đây
+  // cả 6 id (payroll-employees/import/timesheet/calculate/sheet/post) cùng mở
+  // loadPayrollView() không tham số, luôn hiện tiêu đề chung và luôn mặc định
+  // subtab "Nhân viên" bất kể người dùng bấm menu nào.
+  const PAYROLL_MODE_META = {
+    'employees': { title: 'Hồ sơ nhân viên',            subtitle: 'Danh sách nhân viên, mức lương, tài khoản chi phí và đơn vị công đoàn', defaultSub: 'emps' },
+    'import':    { title: 'Nhập dữ liệu chấm công',      subtitle: 'Dán bảng công từ Excel theo kỳ — ngày công, phép, tăng ca...', defaultSub: 'att', autoImport: true },
+    'timesheet': { title: 'Bảng công tháng',              subtitle: 'Bảng công đã nhập theo từng nhân viên trong kỳ', defaultSub: 'att' },
+    'calculate': { title: 'Tính lương / Kỳ lương',        subtitle: 'Tính lương theo công thức cấu hình, xem và duyệt kỳ lương', defaultSub: 'runs' },
+    'sheet':     { title: 'Bảng thanh toán lương',        subtitle: 'Bảng lương từng kỳ — thu nhập, khấu trừ, thực lĩnh theo nhân viên', defaultSub: 'runs' },
+    'post':      { title: 'Hạch toán tiền lương',         subtitle: 'Duyệt và ghi sổ 334 cho kỳ lương đã tính', defaultSub: 'runs' },
+  };
+
+  async function loadPayrollView(mode) {
+    const meta = PAYROLL_MODE_META[mode];
+    if (!meta) {
+      console.error(`[PAYROLL_MODE_META] Mode không hợp lệ: "${mode}" — kiểm tra PAYROLL_MODE_OVERRIDES trong navigationConfig.js.`);
+      tabContent.innerHTML = `<div class="alert alert-danger">Lỗi cấu hình điều hướng: không xác định được màn hình Tiền lương.</div>`;
+      return;
+    }
+    pageTitle.innerText = meta.title;
+    pageSubtitle.innerText = meta.subtitle;
     const branchOptions = await getBranchOptionsHtml();
     const defaultPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const manage = canManagePayroll();
@@ -3816,14 +3836,14 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
       <div class="glass-card style-custom-112">
         <div class="style-custom-276">
-          <button class="btn btn-secondary pr-subtab active" data-sub="emps">Nhân viên</button>
-          <button class="btn btn-secondary pr-subtab" data-sub="att">Bảng công</button>
-          <button class="btn btn-secondary pr-subtab" data-sub="runs">Kỳ lương</button>
+          <button class="btn btn-secondary pr-subtab${meta.defaultSub === 'emps' ? ' active' : ''}" data-sub="emps">Nhân viên</button>
+          <button class="btn btn-secondary pr-subtab${meta.defaultSub === 'att' ? ' active' : ''}" data-sub="att">Bảng công</button>
+          <button class="btn btn-secondary pr-subtab${meta.defaultSub === 'runs' ? ' active' : ''}" data-sub="runs">Kỳ lương</button>
         </div>
         <div id="pr-body"><p>Đang tải...</p></div>
       </div>
     `;
-    let activeSub = 'emps';
+    let activeSub = meta.defaultSub;
     const msg = (h) => { document.getElementById('pr-msg').innerHTML = h; };
     const getBranch = () => document.getElementById('pr-branch').value || '';
     const getPeriod = () => periodInputToStr(document.getElementById('pr-period').value) || currentPeriodStr();
@@ -3951,41 +3971,44 @@ document.addEventListener('DOMContentLoaded', () => {
       renderBody();
     }));
     document.getElementById('pr-refresh').addEventListener('click', renderBody);
+    // NAV-T01: tách thành hàm riêng để có thể tự mở khi mode='import' (menu
+    // "Nhập dữ liệu chấm công"), không chỉ khi bấm nút trong toolbar.
+    function openAttImportModal() {
+      const period = getPeriod();
+      openModal(`Nhập bảng công kỳ ${period} (dán từ Excel)`, `
+        <p class="style-custom-207">Mỗi dòng: <b>emp_code [TAB] mã công [TAB] số lượng</b>.
+          Mã công: X, P, L, CT, KL, OM, TS (ngày); OT150, OT200, OT300 (giờ).</p>
+        <textarea id="att-data" rows="8" class="style-custom-283"></textarea>
+        <div id="att-result" class="style-custom-282"></div>
+        <button class="btn btn-primary style-custom-281" id="att-submit"><i class="fa-solid fa-upload"></i> Nhập bảng công</button>
+      `);
+      document.getElementById('att-submit').addEventListener('click', async () => {
+        const raw = document.getElementById('att-data').value.trim();
+        const el = document.getElementById('att-result');
+        if (!raw) { el.innerHTML = '<div class="alert alert-danger">Chưa có dữ liệu.</div>'; return; }
+        const rows = raw.split('\n').filter((l) => l.trim()).map((line) => {
+          const c = line.split('\t').map((x) => x.trim());
+          return { emp_code: c[0], code: c[1], qty: c[2] };
+        });
+        try {
+          const res = await apiCall('/api/v1/hr/attendance/import', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ period, rows })
+          });
+          const d = res.data;
+          el.innerHTML = `<div class="alert ${d.failed ? 'alert-danger' : 'alert-success'}">Thành công ${d.success}/${d.total}.</div>
+            ${d.failed ? `<ul class="style-custom-280">${d.results.filter((r) => !r.success)
+              .map((r) => `<li><b>${r.emp_code}/${r.code}</b>: ${r.error}</li>`).join('')}</ul>` : ''}`;
+          if (!d.failed) setTimeout(() => { closeModal(); activeSub = 'att'; renderBody(); }, 1200);
+        } catch (err) { el.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+      });
+    }
     if (manage) {
       document.getElementById('pr-import-emp').addEventListener('click', () => openImportModalGeneric({
         title: 'Nhập nhân viên (dán từ Excel; labor_type: DIRECT/INDIRECT/SALES/ADMIN)',
         columns: EMP_IMPORT_COLUMNS, apiUrl: '/api/v1/hr/employees/import', refresh: renderBody
       }));
-      document.getElementById('pr-import-att').addEventListener('click', () => {
-        const period = getPeriod();
-        openModal(`Nhập bảng công kỳ ${period} (dán từ Excel)`, `
-          <p class="style-custom-207">Mỗi dòng: <b>emp_code [TAB] mã công [TAB] số lượng</b>.
-            Mã công: X, P, L, CT, KL, OM, TS (ngày); OT150, OT200, OT300 (giờ).</p>
-          <textarea id="att-data" rows="8" class="style-custom-283"></textarea>
-          <div id="att-result" class="style-custom-282"></div>
-          <button class="btn btn-primary style-custom-281" id="att-submit"><i class="fa-solid fa-upload"></i> Nhập bảng công</button>
-        `);
-        document.getElementById('att-submit').addEventListener('click', async () => {
-          const raw = document.getElementById('att-data').value.trim();
-          const el = document.getElementById('att-result');
-          if (!raw) { el.innerHTML = '<div class="alert alert-danger">Chưa có dữ liệu.</div>'; return; }
-          const rows = raw.split('\n').filter((l) => l.trim()).map((line) => {
-            const c = line.split('\t').map((x) => x.trim());
-            return { emp_code: c[0], code: c[1], qty: c[2] };
-          });
-          try {
-            const res = await apiCall('/api/v1/hr/attendance/import', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ period, rows })
-            });
-            const d = res.data;
-            el.innerHTML = `<div class="alert ${d.failed ? 'alert-danger' : 'alert-success'}">Thành công ${d.success}/${d.total}.</div>
-              ${d.failed ? `<ul class="style-custom-280">${d.results.filter((r) => !r.success)
-                .map((r) => `<li><b>${r.emp_code}/${r.code}</b>: ${r.error}</li>`).join('')}</ul>` : ''}`;
-            if (!d.failed) setTimeout(() => { closeModal(); activeSub = 'att'; renderBody(); }, 1200);
-          } catch (err) { el.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
-        });
-      });
+      document.getElementById('pr-import-att').addEventListener('click', openAttImportModal);
       document.getElementById('pr-compute').addEventListener('click', async () => {
         msg('<i class="fa-solid fa-spinner fa-spin"></i> Đang tính lương...');
         try {
@@ -4004,12 +4027,31 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
     renderBody();
+    if (meta.autoImport && manage) openAttImportModal();
   }
 
   /* ==========================================
      TAB VIEW: BHXH & CÔNG ĐOÀN
      ========================================== */
-  async function loadInsuranceView() {
+  // NAV-T02: tương tự PAYROLL_MODE_META — 4 id (ins-rate/ins-run/ins-reconcile/
+  // ins-post) từng cùng mở loadInsuranceView() không tham số, luôn mặc định
+  // subtab "Phiên bảo hiểm" bất kể menu nào được bấm.
+  const INSURANCE_MODE_META = {
+    'rate':      { title: 'Tỷ lệ đóng theo phiên bản',        subtitle: 'Mức đóng BHXH/BHYT/BHTN/Công đoàn theo phiên bản hiệu lực', defaultSub: 'rates' },
+    'run':       { title: 'Phiên tính bảo hiểm tháng',        subtitle: 'Tính phiên bảo hiểm theo kỳ, xem chi tiết từng nhân viên', defaultSub: 'runs' },
+    'reconcile': { title: 'Đối chiếu với bảng lương',          subtitle: 'Đối chiếu danh sách đóng bảo hiểm với bảng lương đã tính', defaultSub: 'reconcile' },
+    'post':      { title: 'Hạch toán bảo hiểm và công đoàn',  subtitle: 'Ghi sổ 338x cho phiên bảo hiểm đã tính', defaultSub: 'runs' },
+  };
+
+  async function loadInsuranceView(mode) {
+    const meta = INSURANCE_MODE_META[mode];
+    if (!meta) {
+      console.error(`[INSURANCE_MODE_META] Mode không hợp lệ: "${mode}" — kiểm tra INSURANCE_MODE_OVERRIDES trong navigationConfig.js.`);
+      tabContent.innerHTML = `<div class="alert alert-danger">Lỗi cấu hình điều hướng: không xác định được màn hình BHXH & Công đoàn.</div>`;
+      return;
+    }
+    pageTitle.innerText = meta.title;
+    pageSubtitle.innerText = meta.subtitle;
     const branchOptions = await getBranchOptionsHtml();
     const defaultPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const manage = canManageInsurance();
@@ -4025,14 +4067,14 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
       <div class="glass-card style-custom-112">
         <div class="style-custom-276">
-          <button class="btn btn-secondary ins-subtab active" data-sub="runs">Phiên bảo hiểm</button>
-          <button class="btn btn-secondary ins-subtab" data-sub="rates">Tỷ lệ đóng</button>
-          <button class="btn btn-secondary ins-subtab" data-sub="reconcile">Đối chiếu bảng lương</button>
+          <button class="btn btn-secondary ins-subtab${meta.defaultSub === 'runs' ? ' active' : ''}" data-sub="runs">Phiên bảo hiểm</button>
+          <button class="btn btn-secondary ins-subtab${meta.defaultSub === 'rates' ? ' active' : ''}" data-sub="rates">Tỷ lệ đóng</button>
+          <button class="btn btn-secondary ins-subtab${meta.defaultSub === 'reconcile' ? ' active' : ''}" data-sub="reconcile">Đối chiếu bảng lương</button>
         </div>
         <div id="ins-body"><p>Đang tải...</p></div>
       </div>
     `;
-    let activeSub = 'runs';
+    let activeSub = meta.defaultSub;
     const msg = (h) => { document.getElementById('ins-msg').innerHTML = h; };
     const getBranch = () => document.getElementById('ins-branch').value || '';
     const getPeriod = () => periodInputToStr(document.getElementById('ins-period').value) || currentPeriodStr();

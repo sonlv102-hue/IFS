@@ -425,6 +425,24 @@ const CCDC_MODE_OVERRIDES = {
   'tool-disposal':    { route: '/tools/disposal',             view: 'ccdc', mode: 'disposal' },
   'tool-reconcile':   { route: '/tools/reconciliation',       view: 'ccdc', mode: 'reconciliation' },
 };
+// NAV-T01/NAV-T02: 6 màn hình Tiền lương + 4 màn hình BHXH & Công đoàn từng dùng
+// chung 1 view ('payroll'/'insurance') không phân biệt mode — cùng lỗi gốc đã sửa
+// cho TSCĐ/CCDC ở trên. loadPayrollView(mode)/loadInsuranceView(mode) dùng các
+// giá trị mode này để chọn subtab mặc định + tiêu đề/mô tả riêng cho từng màn hình.
+const PAYROLL_MODE_OVERRIDES = {
+  'payroll-employees':  { route: '/payroll/employees',  view: 'payroll', mode: 'employees' },
+  'payroll-import':     { route: '/payroll/import',     view: 'payroll', mode: 'import' },
+  'payroll-timesheet':  { route: '/payroll/timesheet',  view: 'payroll', mode: 'timesheet' },
+  'payroll-calculate':  { route: '/payroll/calculate',  view: 'payroll', mode: 'calculate' },
+  'payroll-sheet':      { route: '/payroll/sheet',      view: 'payroll', mode: 'sheet' },
+  'payroll-post':       { route: '/payroll/post',       view: 'payroll', mode: 'post' },
+};
+const INSURANCE_MODE_OVERRIDES = {
+  'ins-rate':      { route: '/insurance/rate',      view: 'insurance', mode: 'rate' },
+  'ins-run':       { route: '/insurance/run',       view: 'insurance', mode: 'run' },
+  'ins-reconcile': { route: '/insurance/reconcile', view: 'insurance', mode: 'reconcile' },
+  'ins-post':      { route: '/insurance/post',      view: 'insurance', mode: 'post' },
+};
 
 function leafGroupsOf(group) {
   if (group.children) return [group.children];
@@ -437,7 +455,8 @@ function buildNavigationRegistry() {
   for (const group of MENU_CONFIG) {
     for (const leaves of leafGroupsOf(group)) {
       for (const item of leaves) {
-        const override = FA_MODE_OVERRIDES[item.id] || CCDC_MODE_OVERRIDES[item.id];
+        const override = FA_MODE_OVERRIDES[item.id] || CCDC_MODE_OVERRIDES[item.id]
+          || PAYROLL_MODE_OVERRIDES[item.id] || INSURANCE_MODE_OVERRIDES[item.id];
         const entry = override
           ? { ...override }
           : { route: `/${group.id}/${item.id}`, view: item.tabTarget || item.id, mode: null };
@@ -520,8 +539,9 @@ export const FEATURE_REGISTRY = {
   // Ticket 9 — RPT-SoCN
   'ar-ledger':        'done',
   'ap-ledger':        'done',
-  // Chấm công – Tiền lương (6 id cùng dùng view 'payroll' — SHARED_VIEW_DEFERRED,
-  // xem NAVIGATION-MATRIX.md; giữ nguyên trạng thái 'done' như trước khi tách kiến trúc)
+  // Chấm công – Tiền lương (NAV-T01, 2026-07-06: đã tách 6 id thành route/mode
+  // riêng qua PAYROLL_MODE_OVERRIDES + loadPayrollView(mode) — không còn dùng
+  // chung 1 view không phân biệt như trước)
   'payroll-employees': 'done',
   'payroll-import':    'done',
   'payroll-timesheet':  'done',
@@ -540,7 +560,8 @@ export const FEATURE_REGISTRY = {
   // (PAY-ADJ-T01, PAY-SLIP-T01) — không tự nâng lên 'done' chỉ vì mở được.
   'payroll-adjustment': 'partial',
   'payroll-slip':       'partial',
-  // BHXH & Công đoàn (4 id cùng dùng view 'insurance' — SHARED_VIEW_DEFERRED)
+  // BHXH & Công đoàn (NAV-T02, 2026-07-06: đã tách 4 id thành route/mode riêng
+  // qua INSURANCE_MODE_OVERRIDES + loadInsuranceView(mode))
   'ins-rate':      'done',
   'ins-run':       'done',
   'ins-reconcile': 'done',
