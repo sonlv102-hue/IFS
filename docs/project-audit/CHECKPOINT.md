@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-06 (Checkpoint 17 — thực hiện 09-fix-completion-plan.md T6-T11 + đồng bộ tài liệu kế hoạch)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 12 (giảm từ 18, gồm 2 mục mới PARTIAL không cần code) · Migration cao nhất: 015**
+Ngày cập nhật: 2026-07-06 (Checkpoint 18 — BK-T04 DONE)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 11 (giảm từ 12) · Migration cao nhất: 015**
 
 **Tài liệu chính:**
 
@@ -356,3 +356,15 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Việc thật sự còn lại (không đổi so với trước):** BK-STMT/BK-RECON UI, PAY-ADJ validate bug,
   BK-T04 biên bản, NAV-T01/T02/T05/T06, AUTH-T02/T03, RPT-B05/BCGT, PAY-PAYMENT/REPORT/import, TNCN,
   G1-04/G1-06, DB-AUDIT-T01, Giai đoạn 4 (Mua/Bán/Kho/Sản xuất — BLOCKED chờ blueprint), UAT, HDSD.
+
+## 18. BK-T04 — Nghiệm thu tích hợp UNC đầy đủ 6 trạng thái — ✅ DONE
+
+- **Ngày:** 2026-07-06
+- **Tài liệu:** [acceptance/BK-T04.md](file:///f:/MiniERP/docs/project-audit/acceptance/BK-T04.md)
+- **Bối cảnh:** test đã đủ từ trước (`testBankUncWorkflow.js` 16 bước + `testBankUncWorkflowExtended.js`
+  24 case), chỉ thiếu biên bản nghiệm thu chính thức. Không viết thêm code/test.
+- **Đã làm:** chạy lại cả 2 file test (server thật, DB MinERP_DEV) để xác nhận không có regression
+  trước khi lập biên bản — cả hai PASS 100%. Viết `acceptance/BK-T04.md` theo đúng mẫu `BK-T01.md`,
+  ánh xạ 13 tiêu chí nghiệm thu vào các bước/case cụ thể của 2 file test.
+- **Test:** `testBankUncWorkflow.js` PASS (16/16 bước) + `testBankUncWorkflowExtended.js` 24/24 PASS.
+- **Cập nhật:** đóng ticket BK-T04 trong `ACTIVE-BACKLOG.md`, cập nhật top-5 ưu tiên.

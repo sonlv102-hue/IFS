@@ -39,19 +39,7 @@
 
 ---
 
-### BK-T04 — Nghiệm thu tích hợp UNC đầy đủ 6 trạng thái
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | BK-T04 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | PARTIAL |
-| **Phạm vi** | Test đầy đủ vòng đời UNC: draft → pending → approved → sent → paid → posted; test hủy; test Period Lock; test phí NH; kiểm tra sổ 112/331 |
-| **File** | `src/config/testBankUncWorkflow.js` (16 case) + `src/config/testBankUncWorkflowExtended.js` (24 edge case, mới) |
-| **Hạch toán** | UNC_PAID: Nợ 331/6xx → Có 112x; BANK_FEE: Nợ 635 → Có 112x |
-| **Điều kiện nghiệm thu** | Biên bản BK-T04.md với kết quả test pass |
-| **Còn thiếu** | Chỉ còn thiếu **biên bản nghiệm thu** (test đã đủ và PASS) — không cần thêm code/test |
-| **Độ phức tạp** | S (chỉ còn viết biên bản) |
+**BK-T04 đã DONE** (2026-07-06) — biên bản [BK-T04.md](file:///f:/MiniERP/docs/project-audit/acceptance/BK-T04.md), 2 file test chạy lại xác nhận PASS (16 bước lifecycle + 24/24 edge case, không regression). Đã xóa khỏi backlog.
 
 ---
 
@@ -325,13 +313,12 @@
 
 | # | Ticket | Lý do |
 | --- | --- | --- |
-| 1 | **BK-T04** | Chỉ còn thiếu biên bản nghiệm thu (test đã đủ, đã PASS) — nhanh, đóng dứt điểm chu trình ngân hàng |
+| 1 | **NAV-T01 / NAV-T02** | Lặp lại đúng pattern đã kiểm chứng cho TSCĐ/CCDC — rủi ro thấp |
 | 2 | **PAY-ADJ-T01** | Điều tra lỗi validate khi tạo điều chỉnh công thật qua UI — phạm vi nhỏ, đã có API/UI |
 | 3 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
 | 4 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
-| 5 | **NAV-T01 / NAV-T02** | Tách màn hình Lương/BHXH dùng chung view — cùng mẫu lỗi đã sửa cho TSCĐ/CCDC, rủi ro thấp |
 
-**Ticket đề xuất thực hiện tiếp theo:** `BK-T04` — chỉ cần lập biên bản nghiệm thu từ kết quả test đã có (`testBankUncWorkflow.js` + `testBankUncWorkflowExtended.js`, tổng 40 case PASS), không cần code mới, không có rủi ro regression.
+**Ticket đề xuất thực hiện tiếp theo:** `NAV-T01`/`NAV-T02` — lặp lại kiến trúc `mode`-dispatch đã chứng minh hoạt động tốt cho TSCĐ/CCDC, rủi ro thấp, không cần migration.
 
 ---
 
