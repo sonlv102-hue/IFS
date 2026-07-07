@@ -167,7 +167,26 @@ export async function getBankStatementLines(req, res) {
               WHERE l.stmt_id = @id AND (@st IS NULL OR l.recon_status = @st)
               ORDER BY l.txn_date, l.id`);
 
-    return ok(res, { stmt: hdr.recordset[0], lines: lines.recordset });
+    // BK-RECON-T01 (UI): nạp kèm link đối chiếu của từng dòng để UI có thể hiện
+    // "Bỏ khớp" (DELETE /bank/recon/link/:id) mà không cần route mới — đọc thêm
+    // từ bank_recon_links (bảng đã có sẵn từ migration 015), không đổi schema.
+    const lineIds = lines.recordset.map((l) => l.id);
+    let linksByLine = {};
+    if (lineIds.length) {
+      const linkRs = await pool.request().input('sid', sql.Int, stmtId)
+        .query(`SELECT r.id AS link_id, r.stmt_line_id, r.voucher_type, r.stt_rec, r.unc_id,
+                       r.match_type, r.match_amount, r.match_note
+                FROM bank_recon_links r
+                JOIN bank_statement_lines l ON l.id = r.stmt_line_id
+                WHERE l.stmt_id = @sid`);
+      linksByLine = linkRs.recordset.reduce((acc, r) => {
+        (acc[r.stmt_line_id] = acc[r.stmt_line_id] || []).push(r);
+        return acc;
+      }, {});
+    }
+    const linesWithLinks = lines.recordset.map((l) => ({ ...l, links: linksByLine[l.id] || [] }));
+
+    return ok(res, { stmt: hdr.recordset[0], lines: linesWithLinks });
   } catch (err) { return srv(res, err); }
 }
 

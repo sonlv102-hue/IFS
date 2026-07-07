@@ -43,38 +43,16 @@
 
 ---
 
-### BK-STMT-T01 — BANK-STMT: nhập sao kê ngân hàng
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | BK-STMT-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | ⚠️ PARTIAL |
-| **Phạm vi** | Bảng `bank_statements` + `bank_statement_lines` + `bank_import_profiles`; import Excel/CSV; chống trùng hash(ngày+ref+amount); cấu hình mẫu cột per-bank |
-| **Phụ thuộc** | BK-T01 (DONE) |
-| **Migration** | **014** — đã chạy trên MinERP_DEV (2026-07-06) |
-| **API** | Đã có: `POST /bank/statements/import`, `GET /bank/statements`, `GET /bank/statements/:id/lines`, `POST /bank/statements/:id/confirm` (`src/controllers/bankStmtController.js`) |
-| **UI** | **Chưa có** — menu `bank-statement-import` chỉ là nhãn trong `MENU_CONFIG`, không có route/view/mode trong `NAVIGATION_REGISTRY`/`FEATURE_REGISTRY`, không có loader trong `app.js` |
-| **Hạch toán** | Không tự hạch toán — chỉ lưu raw data để đối chiếu |
-| **Test** | Chưa có test riêng cho import/chống trùng (chưa kiểm chứng bằng file thật) |
-| **Điều kiện nghiệm thu còn lại** | Viết UI trang import + danh sách + chi tiết dòng; viết test import 2 lần cùng file → không trùng |
-| **Độ phức tạp** | M (chỉ còn phần UI + test) |
-
----
-
-### BK-RECON-T01 — BANK-RECON: đối chiếu sao kê
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | BK-RECON-T01 |
-| **Ưu tiên** | P1 |
-| **Trạng thái** | ⚠️ PARTIAL (không còn BLOCKED — BK-STMT-T01 đã có backend) |
-| **Phụ thuộc** | BK-STMT-T01 (backend DONE, UI còn thiếu) |
-| **Migration** | **015** — đã chạy trên MinERP_DEV (2026-07-06) |
-| **API** | Đã có: `GET /bank/recon/suggest`, `POST /bank/recon/link`, `DELETE /bank/recon/link/:id`, `GET /bank/recon/report` (`src/controllers/bankReconController.js`) |
-| **UI** | **Chưa có** — cùng tình trạng BK-STMT-T01 |
-| **Phạm vi còn lại** | UI đối chiếu (gợi ý tự động, khớp tay/tách/gộp, báo cáo chênh lệch) + test |
-| **Độ phức tạp** | M (chỉ còn phần UI + test) |
+**BK-STMT-T01 và BK-RECON-T01 đã DONE** (2026-07-07) — xây UI nhập sao kê (`loadBankStmtView`,
+`openBankStmtImportModal`, `openBankStmtLinesModal`) và đối chiếu (`loadBankReconView`,
+`openReconSuggestModal`). **Phát hiện + sửa 1 lỗi thật**: `GET /bank/recon/suggest` trả 500
+("Operand data type date is invalid for subtract operator") ngay từ lần gọi đầu tiên — endpoint viết
+từ đợt trước nhưng chưa từng được gọi thử bằng API thật. Đã sửa (`bankReconController.js`, tính điểm
+giữa khoảng ngày ở JS thay vì SQL). Bổ sung read-only `links` vào `getBankStatementLines()` để UI
+hiện được nút "Bỏ khớp" (JOIN `bank_recon_links`, không đổi schema). Test:
+`testBankStmtRecon.js` (24/24 PASS). Biên bản:
+[BK-STMT-RECON-UI.md](file:///f:/MiniERP/docs/project-audit/acceptance/BK-STMT-RECON-UI.md). Đã xóa
+khỏi backlog.
 
 ---
 
@@ -290,11 +268,10 @@ tổng quát hoá theo `mode` (`PAYROLL_MODE_OVERRIDES`/`INSURANCE_MODE_OVERRIDE
 
 | # | Ticket | Lý do |
 | --- | --- | --- |
-| 1 | **BK-STMT-T01 / BK-RECON-T01** | Backend đã xong cả hai (migration 014/015 đã chạy) — chỉ còn thiếu UI, làm chung 1 đợt vì cùng phụ thuộc |
-| 2 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
+| 1 | **AUTH-T02** | Cần quyết định thiết kế scope theo ma_dvcs trước khi triển khai đa chi nhánh thật |
 
-**Ticket đề xuất thực hiện tiếp theo:** `BK-STMT-T01`/`BK-RECON-T01` — backend đã xong, chỉ còn xây UI nhập sao kê + đối chiếu ngân hàng.
+**Ticket đề xuất thực hiện tiếp theo:** `AUTH-T02` — cần trình phương án thiết kế (không code ngay) để người phụ trách chọn hướng trước khi triển khai.
 
 ---
 
-*Cập nhật: 2026-07-06 | Claude Sonnet 5.*
+*Cập nhật: 2026-07-07 | Claude Sonnet 5.*

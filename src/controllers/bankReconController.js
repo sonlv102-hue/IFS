@@ -41,6 +41,11 @@ export async function suggestMatches(req, res) {
     const txnDate = new Date(line.txn_date);
     const fromDate = new Date(txnDate); fromDate.setDate(fromDate.getDate() - 3);
     const toDate   = new Date(txnDate); toDate.setDate(toDate.getDate() + 3);
+    // BK-RECON-T01 (2026-07-07): SQL Server không cho phép cộng/trừ trực tiếp 2
+    // tham số kiểu `date` (lỗi "Operand data type date is invalid for subtract
+    // operator" — xác nhận thật khi gọi API lần đầu). Tính điểm giữa khoảng ngày
+    // ở JS, truyền vào như 1 tham số riêng thay vì tính trong SQL.
+    const midDate = txnDate;
 
     const suggestions = [];
 
@@ -52,6 +57,7 @@ export async function suggestMatches(req, res) {
       .input('maxAmt',  sql.Numeric(19,4), maxAmt)
       .input('fromDt',  sql.Date,       fromDate)
       .input('toDt',    sql.Date,       toDate)
+      .input('midDt',   sql.Date,       midDate)
       .query(`SELECT TOP 10 e.id AS event_id, e.stt_rec, e.ma_ct, e.ngay_ct,
                      e.total_amount, e.dien_giai, e.ma_dvcs, e.status
               FROM acc_events e
@@ -61,7 +67,7 @@ export async function suggestMatches(req, res) {
                 AND NOT EXISTS (
                   SELECT 1 FROM bank_recon_links r WHERE r.stt_rec = e.stt_rec
                 )
-              ORDER BY ABS(DATEDIFF(day, e.ngay_ct, @fromDt + (@toDt - @fromDt) / 2)), e.id DESC`);
+              ORDER BY ABS(DATEDIFF(day, e.ngay_ct, @midDt)), e.id DESC`);
     evRs.recordset.forEach(r => suggestions.push({ type: 'voucher', ma_ct: r.ma_ct, ...r }));
 
     // Tim trong bank_payment_orders (UNC -- tra tien)
@@ -71,6 +77,7 @@ export async function suggestMatches(req, res) {
         .input('maxAmt', sql.Numeric(19,4), maxAmt)
         .input('fromDt', sql.Date,          fromDate)
         .input('toDt',   sql.Date,          toDate)
+        .input('midDt',  sql.Date,          midDate)
         .query(`SELECT TOP 10 o.id, o.so_unc, o.ngay_ct, o.so_tien, o.ma_nt,
                        o.beneficiary_name, o.noi_dung, o.status
                 FROM bank_payment_orders o
@@ -80,7 +87,7 @@ export async function suggestMatches(req, res) {
                   AND NOT EXISTS (
                     SELECT 1 FROM bank_recon_links r WHERE r.unc_id = o.id
                   )
-                ORDER BY ABS(DATEDIFF(day, o.ngay_ct, @fromDt + (@toDt - @fromDt) / 2)), o.id DESC`);
+                ORDER BY ABS(DATEDIFF(day, o.ngay_ct, @midDt)), o.id DESC`);
       uncRs.recordset.forEach(r => suggestions.push({ type: 'unc', ...r }));
     }
 

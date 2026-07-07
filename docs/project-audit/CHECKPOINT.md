@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-07 (Checkpoint 20 — PAY-ADJ-T01 DONE)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 8 (giảm từ 9) · Migration cao nhất: 015**
+Ngày cập nhật: 2026-07-07 (Checkpoint 21 — BK-STMT-T01 + BK-RECON-T01 DONE)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 1 (AUTH-T02, cần quyết định thiết kế) · Migration cao nhất: 015**
 
 **Tài liệu chính:**
 
@@ -419,3 +419,32 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   `testNavT04ViewLoaders.js` theo trạng thái mới.
 - **Test:** `testPayrollAdjustment.js` 14/14 PASS + `npm test` toàn bộ 23 bộ PASS, exit code 0.
 - **Cập nhật:** đóng ticket PAY-ADJ-T01 trong `ACTIVE-BACKLOG.md`, cập nhật top-5 ưu tiên.
+
+## 21. BK-STMT-T01 + BK-RECON-T01 — UI nhập sao kê & đối chiếu ngân hàng — ✅ DONE
+
+- **Ngày:** 2026-07-07
+- **Tài liệu:** [acceptance/BK-STMT-RECON-UI.md](file:///f:/MiniERP/docs/project-audit/acceptance/BK-STMT-RECON-UI.md)
+- **Bối cảnh:** backend (migration 014/015, `bankStmtController.js`/`bankReconController.js`) đã DONE
+  từ đợt trước, nhưng 2 menu `bank-statement-import`/`bank-reconcile` chưa có UI (chỉ là nhãn, không
+  có `FEATURE_REGISTRY` entry, không có view loader).
+- **Đã xây:** `loadBankStmtView()` (danh sách sao kê + lọc theo TK) + `openBankStmtImportModal()`
+  (nhập theo quy ước dán-từ-Excel nhất quán toàn hệ thống, không có upload file thật) +
+  `openBankStmtLinesModal()` (xem chi tiết dòng); `loadBankReconView()` (chọn sao kê, xem báo cáo
+  tổng hợp + bảng dòng) + `openReconSuggestModal()` (gợi ý khớp chứng từ/UNC). Thêm `canManageBank()`
+  để ẩn các nút thay đổi dữ liệu khỏi người chỉ có `bank.view`.
+- **Phát hiện + sửa 1 lỗi thật (không phải chỉ thiếu UI):** `GET /bank/recon/suggest` trả **500**
+  ("Operand data type date is invalid for subtract operator") ngay từ lần gọi đầu tiên — do
+  `ORDER BY` tính `@fromDt + (@toDt - @fromDt) / 2` (cộng/trừ trực tiếp 2 tham số kiểu `date`, SQL
+  Server không cho phép). Lỗi tồn tại từ khi viết endpoint (đợt `ee4a6cc`, trước phiên này), **chưa
+  từng được gọi thử bằng API thật** — giải thích vì sao tài liệu trước đó đánh giá "backend DONE" lạc
+  quan quá mức. Đã sửa: tính điểm giữa khoảng ngày ở JS (`midDate`), truyền vào SQL như tham số riêng.
+- **Bổ sung read-only:** `getBankStatementLines()` nay trả kèm `links` (JOIN `bank_recon_links`) để
+  UI hiện được nút "Bỏ khớp" — không đổi schema (cột `recon_link_id` từ migration 015 vẫn chưa dùng,
+  thiết kế thật là bảng n-n `bank_recon_links`).
+- **Test:** `testBankStmtRecon.js` (24 test case, mới) — bao phủ import + chống trùng (2 dòng giống
+  hệt trong 1 lần → chỉ nhận 1, đúng tiêu chí nghiệm thu gốc), xác nhận sao kê, gợi ý khớp (xác nhận
+  bug đã sửa), khớp/bỏ khớp thủ công, báo cáo tổng hợp — PASS toàn bộ 24/24. `npm test` toàn bộ 24 bộ
+  PASS, exit code 0 (đã cập nhật `testNavigationRegistry.js` để công nhận 2 view mới).
+- **Cập nhật:** đóng ticket BK-STMT-T01, BK-RECON-T01 trong `ACTIVE-BACKLOG.md`; cập nhật
+  `07-implementation-plan.md` 2C/2D và `MIGRATION-REGISTRY.md` 014/015. **Không còn ticket P1 nào
+  ngoài AUTH-T02** (cần quyết định thiết kế, không phải thiếu code).

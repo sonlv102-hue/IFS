@@ -675,6 +675,14 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (tabId === 'insurance') {
       // NAV-T02: tương tự NAV-T01, xem INSURANCE_MODE_META.
       loadInsuranceView(mode);
+    } else if (tabId === 'bank-statement-import') {
+      pageTitle.innerText = 'Nhập sao kê ngân hàng';
+      pageSubtitle.innerText = 'Nhập dòng giao dịch từ sao kê ngân hàng (dán từ Excel) để phục vụ đối chiếu';
+      loadBankStmtView();
+    } else if (tabId === 'bank-reconcile') {
+      pageTitle.innerText = 'Đối chiếu sao kê';
+      pageSubtitle.innerText = 'Khớp từng dòng sao kê với chứng từ kế toán (Báo Có/Báo Nợ/UNC) đã ghi sổ';
+      loadBankReconView();
     } else if (tabId === 'users') {
       pageTitle.innerText = 'Người dùng & Phân quyền';
       pageSubtitle.innerText = 'Quản trị tài khoản, vai trò và quyền truy cập hệ thống';
@@ -6020,6 +6028,340 @@ document.addEventListener('DOMContentLoaded', () => {
           errEl.classList.remove('hidden');
         }
       });
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  BK-STMT-T01 — Nhập sao kê ngân hàng
+  //  BK-RECON-T01 — Đối chiếu sao kê với chứng từ kế toán
+  //  Backend (bankStmtController.js/bankReconController.js) + migration 014/015
+  //  đã DONE từ trước — đây là UI còn thiếu (xem ACTIVE-BACKLOG.md).
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManageBank = () => (user?.permissions || []).includes('bank.edit');
+  const STMT_IS = 'width:100%;padding:8px 10px;background:rgba(255,255,255,0.04);border:1px solid var(--border-color);color:var(--text-main);border-radius:var(--radius-sm);outline:none;font-size:13px;';
+
+  function stmtStatusBadge(st) {
+    return st === 'confirmed'
+      ? '<span class="status-badge status-posted"><i class="fa-solid fa-circle-check"></i> Đã xác nhận</span>'
+      : '<span class="status-badge status-draft"><i class="fa-solid fa-pen"></i> Nháp</span>';
+  }
+  function reconStatusBadge(st) {
+    if (st === 'matched') return '<span class="status-badge status-posted"><i class="fa-solid fa-link"></i> Đã khớp</span>';
+    if (st === 'partial') return '<span class="status-badge status-draft"><i class="fa-solid fa-link"></i> Khớp 1 phần</span>';
+    if (st === 'excluded') return '<span class="text-muted">Loại trừ</span>';
+    return '<span class="status-badge status-cancelled"><i class="fa-solid fa-link-slash"></i> Chưa khớp</span>';
+  }
+
+  async function loadBankStmtView() {
+    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';
+    let accounts = [];
+    try {
+      const baRes = await apiCall('/api/v1/bank-accounts');
+      accounts = baRes.data.items;
+    } catch (err) {
+      tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      return;
+    }
+    const acctLabel = (b) => `${b.bank_name} - ${b.account_no} (TK ${(b.tk || '').trim()})`;
+    const acctOptions = accounts.map((b) => `<option value="${b.id}">${acctLabel(b)}</option>`).join('');
+
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Tài khoản ngân hàng</label>
+            <select id="stmt-ba-filter" style="${STMT_IS}min-width:260px;"><option value="">Tất cả</option>${acctOptions}</select></div>
+          <button class="btn btn-secondary" id="stmt-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+          ${canManageBank() ? `<button class="btn btn-primary" id="stmt-import-btn"><i class="fa-solid fa-file-import"></i> Nhập sao kê</button>` : ''}
+        </div>
+      </div>
+      <div class="glass-card data-table-container">
+        <div id="stmt-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderTable() {
+      const wrap = document.getElementById('stmt-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      const baId = document.getElementById('stmt-ba-filter').value;
+      try {
+        const res = await apiCall(`/api/v1/bank/statements${baId ? '?bank_account_id=' + baId : ''}`);
+        const items = res.data.items;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-info">Chưa có sao kê nào — bấm "Nhập sao kê" để bắt đầu.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Ngân hàng / TK</th><th>Từ ngày — Đến ngày</th>
+            <th class="style-custom-11">Số dòng</th><th class="style-custom-11">Đã khớp</th>
+            <th class="style-custom-11">Dư đầu kỳ</th><th class="style-custom-11">Dư cuối kỳ</th>
+            <th>Trạng thái</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((s) => `<tr>
+            <td><strong>${s.bank_name}</strong><br><code>${s.account_no}</code> (TK ${(s.tk || '').trim()})</td>
+            <td>${new Date(s.stmt_date_from).toLocaleDateString('vi-VN')} — ${new Date(s.stmt_date_to).toLocaleDateString('vi-VN')}</td>
+            <td class="style-custom-11">${s.line_count}</td>
+            <td class="style-custom-11">${s.matched_count}/${s.line_count}</td>
+            <td class="style-custom-11">${fmtNum(s.opening_balance)}</td>
+            <td class="style-custom-11">${fmtNum(s.closing_balance)}</td>
+            <td>${stmtStatusBadge(s.status)}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action stmt-view-btn" data-id="${s.id}"><i class="fa-solid fa-eye"></i> Chi tiết</button>
+                ${s.status !== 'confirmed' && canManageBank() ? `<button class="btn-action btn-post stmt-confirm-btn" data-id="${s.id}"><i class="fa-solid fa-check"></i> Xác nhận</button>` : ''}
+              </div>
+            </td>
+          </tr>`).join('')}
+          </tbody></table>`;
+        wrap.querySelectorAll('.stmt-view-btn').forEach((b) => b.addEventListener('click', () => openBankStmtLinesModal(b.dataset.id, renderTable)));
+        wrap.querySelectorAll('.stmt-confirm-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Xác nhận sao kê này? Sau khi xác nhận vẫn có thể tiếp tục đối chiếu.')) return;
+          try {
+            const r = await apiCall(`/api/v1/bank/statements/${b.dataset.id}/confirm`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable();
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('stmt-refresh').addEventListener('click', renderTable);
+    document.getElementById('stmt-import-btn').addEventListener('click', () => openBankStmtImportModal(accounts, renderTable));
+    renderTable();
+  }
+
+  function openBankStmtImportModal(accounts, refresh) {
+    const acctOptions = accounts.map((b) => `<option value="${b.id}">${b.bank_name} - ${b.account_no} (TK ${(b.tk || '').trim()})</option>`).join('');
+    openModal('Nhập sao kê ngân hàng', `
+      <form id="stmt-import-form">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:220px;"><label>Tài khoản ngân hàng *</label>
+            <select id="stmt-f-ba" style="${STMT_IS}" required><option value="">-- Chọn --</option>${acctOptions}</select></div>
+          <div class="form-group"><label>Từ ngày *</label><input type="date" id="stmt-f-from" style="${STMT_IS}" required></div>
+          <div class="form-group"><label>Đến ngày *</label><input type="date" id="stmt-f-to" style="${STMT_IS}" required></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;"><label>Dư đầu kỳ</label><input type="number" id="stmt-f-ob" style="${STMT_IS}" value="0" step="0.01"></div>
+          <div class="form-group" style="flex:1;"><label>Dư cuối kỳ</label><input type="number" id="stmt-f-cb" style="${STMT_IS}" value="0" step="0.01"></div>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;">
+          Dán dữ liệu từ Excel (mỗi dòng 1 giao dịch, cột phân cách bằng TAB, theo đúng thứ tự):<br>
+          <b>Ngày GD (YYYY-MM-DD) [TAB] Số tham chiếu [TAB] Diễn giải [TAB] Số tiền ghi Nợ [TAB] Số tiền ghi Có [TAB] Số dư sau GD</b></p>
+        <textarea id="stmt-f-lines" rows="8" style="${STMT_IS}font-family:monospace;" placeholder="2026-07-01&#9;UNC001&#9;Thanh toan tien hang&#9;0&#9;15000000&#9;120000000"></textarea>
+        <div id="stmt-import-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="stmt-import-cancel">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="stmt-import-submit"><i class="fa-solid fa-upload"></i> Nhập sao kê</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('stmt-import-cancel').addEventListener('click', closeModal);
+    document.getElementById('stmt-import-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('stmt-import-result');
+      const raw = document.getElementById('stmt-f-lines').value.trim();
+      if (!raw) { resultEl.innerHTML = '<div class="alert alert-danger">Chưa dán dữ liệu dòng giao dịch.</div>'; return; }
+      const lines = raw.split('\n').filter((l) => l.trim()).map((line) => {
+        const c = line.split('\t').map((x) => x.trim());
+        return { txn_date: c[0], ref_no: c[1] || null, description: c[2] || null, debit: c[3] || 0, credit: c[4] || 0, balance: c[5] || null };
+      });
+      const payload = {
+        bank_account_id: document.getElementById('stmt-f-ba').value,
+        stmt_date_from: document.getElementById('stmt-f-from').value,
+        stmt_date_to: document.getElementById('stmt-f-to').value,
+        opening_balance: document.getElementById('stmt-f-ob').value || 0,
+        closing_balance: document.getElementById('stmt-f-cb').value || 0,
+        lines,
+      };
+      if (!payload.bank_account_id || !payload.stmt_date_from || !payload.stmt_date_to) {
+        resultEl.innerHTML = '<div class="alert alert-danger">Vui lòng chọn tài khoản và khoảng ngày.</div>';
+        return;
+      }
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang nhập...';
+      try {
+        const res = await apiCall('/api/v1/bank/statements/import', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+        });
+        const d = res.data;
+        resultEl.innerHTML = `<div class="alert alert-success">Đã nhập ${d.inserted}/${d.total} dòng${d.skipped ? `, bỏ qua ${d.skipped} dòng trùng` : ''}.</div>`;
+        setTimeout(() => { closeModal(); refresh(); }, 1200);
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  async function openBankStmtLinesModal(stmtId, refresh) {
+    openModal('Chi tiết sao kê', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/bank/statements/${stmtId}/lines`);
+      const { stmt, lines } = res.data;
+      const html = `
+        <p><strong>${stmt.bank_name}</strong> — <code>${stmt.account_no}</code> (TK ${(stmt.tk || '').trim()})<br>
+        Kỳ: ${new Date(stmt.stmt_date_from).toLocaleDateString('vi-VN')} — ${new Date(stmt.stmt_date_to).toLocaleDateString('vi-VN')}
+        &nbsp;${stmtStatusBadge(stmt.status)}</p>
+        <div class="table-responsive"><table class="data-table"><thead><tr>
+          <th>Ngày GD</th><th>Số t/c</th><th>Diễn giải</th>
+          <th class="style-custom-11">Ghi Nợ</th><th class="style-custom-11">Ghi Có</th>
+          <th class="style-custom-11">Số dư</th><th>Đối chiếu</th>
+        </tr></thead><tbody>
+        ${lines.length ? lines.map((l) => `<tr>
+          <td>${new Date(l.txn_date).toLocaleDateString('vi-VN')}</td>
+          <td>${l.ref_no || ''}</td>
+          <td>${l.description || ''}</td>
+          <td class="style-custom-11">${l.debit > 0 ? fmtNum(l.debit) : ''}</td>
+          <td class="style-custom-11">${l.credit > 0 ? fmtNum(l.credit) : ''}</td>
+          <td class="style-custom-11">${l.balance != null ? fmtNum(l.balance) : ''}</td>
+          <td>${reconStatusBadge(l.recon_status)}</td>
+        </tr>`).join('') : '<tr><td colspan="7" class="text-muted">Sao kê chưa có dòng giao dịch nào.</td></tr>'}
+        </tbody></table></div>
+      `;
+      openModal(`Chi tiết sao kê #${stmtId}`, html);
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  async function loadBankReconView() {
+    tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';
+    let stmts = [];
+    try {
+      const res = await apiCall('/api/v1/bank/statements?limit=100');
+      stmts = res.data.items;
+    } catch (err) {
+      tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      return;
+    }
+    if (!stmts.length) {
+      tabContent.innerHTML = '<div class="alert alert-info">Chưa có sao kê nào để đối chiếu — vào "Nhập sao kê ngân hàng" trước.</div>';
+      return;
+    }
+    const stmtLabel = (s) => `${s.bank_name} - ${(s.tk || '').trim()} (${new Date(s.stmt_date_from).toLocaleDateString('vi-VN')} — ${new Date(s.stmt_date_to).toLocaleDateString('vi-VN')})`;
+    const stmtOptions = stmts.map((s) => `<option value="${s.id}">${stmtLabel(s)}</option>`).join('');
+
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:280px;"><label>Sao kê</label>
+            <select id="recon-stmt-select" style="${STMT_IS}">${stmtOptions}</select></div>
+          <button class="btn btn-secondary" id="recon-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;" id="recon-summary"></div>
+      <div class="glass-card data-table-container">
+        <div id="recon-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderRecon() {
+      const stmtId = document.getElementById('recon-stmt-select').value;
+      const summaryEl = document.getElementById('recon-summary');
+      const wrap = document.getElementById('recon-table-wrap');
+      summaryEl.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      try {
+        const [reportRes, linesRes] = await Promise.all([
+          apiCall(`/api/v1/bank/recon/report?stmt_id=${stmtId}`),
+          apiCall(`/api/v1/bank/statements/${stmtId}/lines`),
+        ]);
+        const r = reportRes.data;
+        summaryEl.innerHTML = `
+          <div style="display:flex;gap:24px;flex-wrap:wrap;">
+            <div><div class="text-muted" style="font-size:12px;">Tổng số dòng</div><div style="font-size:20px;font-weight:600;">${r.total_lines}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Đã khớp</div><div style="font-size:20px;font-weight:600;color:var(--success);">${r.matched_count}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Khớp 1 phần</div><div style="font-size:20px;font-weight:600;color:var(--warning);">${r.partial_count}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Chưa khớp</div><div style="font-size:20px;font-weight:600;color:var(--danger);">${r.unmatched_count}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Số tiền chưa khớp</div><div style="font-size:20px;font-weight:600;">${fmtNum(r.unmatched_amount)}</div></div>
+          </div>`;
+
+        const { lines } = linesRes.data;
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Ngày GD</th><th>Số t/c</th><th>Diễn giải</th>
+            <th class="style-custom-11">Số tiền</th><th>Đối chiếu</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${lines.map((l) => {
+            const amt = l.debit > 0 ? l.debit : l.credit;
+            const linkRows = (l.links || []).map((lk) => `
+              <div style="font-size:12px;color:var(--text-muted);">
+                ${lk.stt_rec ? `Chứng từ ${lk.stt_rec}` : `UNC #${lk.unc_id}`} — ${fmtNum(lk.match_amount)}
+                ${canManageBank() ? `<button class="btn-icon recon-unlink-btn" data-link="${lk.link_id}" title="Bỏ khớp"><i class="fa-solid fa-link-slash"></i></button>` : ''}
+              </div>`).join('');
+            return `<tr>
+              <td>${new Date(l.txn_date).toLocaleDateString('vi-VN')}</td>
+              <td>${l.ref_no || ''}</td>
+              <td>${l.description || ''}</td>
+              <td class="style-custom-11">${fmtNum(amt)}</td>
+              <td>${reconStatusBadge(l.recon_status)}${linkRows}</td>
+              <td>${l.recon_status !== 'matched' && canManageBank() ? `<button class="btn-action recon-suggest-btn" data-id="${l.id}" data-amt="${amt}"><i class="fa-solid fa-wand-magic-sparkles"></i> Gợi ý khớp</button>` : ''}</td>
+            </tr>`;
+          }).join('')}
+          </tbody></table>`;
+
+        wrap.querySelectorAll('.recon-suggest-btn').forEach((b) => b.addEventListener('click', () => openReconSuggestModal(b.dataset.id, b.dataset.amt, renderRecon)));
+        wrap.querySelectorAll('.recon-unlink-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Bỏ khớp dòng đối chiếu này?')) return;
+          try {
+            await apiCall(`/api/v1/bank/recon/link/${b.dataset.link}`, { method: 'DELETE' });
+            showToast('✅ Đã bỏ khớp.', 'success');
+            renderRecon();
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        summaryEl.innerHTML = '';
+      }
+    }
+
+    document.getElementById('recon-stmt-select').addEventListener('change', renderRecon);
+    document.getElementById('recon-refresh').addEventListener('click', renderRecon);
+    renderRecon();
+  }
+
+  async function openReconSuggestModal(lineId, amount, refresh) {
+    openModal('Gợi ý khớp chứng từ', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/bank/recon/suggest?stmt_line_id=${lineId}`);
+      const { suggestions } = res.data;
+      const html = `
+        <p>Số tiền dòng sao kê: <strong>${fmtNum(amount)}</strong></p>
+        ${suggestions.length ? `
+        <table class="data-table"><thead><tr>
+          <th>Loại</th><th>Số chứng từ</th><th>Ngày</th><th class="style-custom-11">Số tiền</th><th>Diễn giải</th><th></th>
+        </tr></thead><tbody>
+        ${suggestions.map((s, i) => `<tr>
+          <td>${s.type === 'voucher' ? s.ma_ct : 'UNC'}</td>
+          <td>${s.type === 'voucher' ? s.stt_rec : s.so_unc}</td>
+          <td>${new Date(s.ngay_ct).toLocaleDateString('vi-VN')}</td>
+          <td class="style-custom-11">${fmtNum(s.type === 'voucher' ? s.total_amount : s.so_tien)}</td>
+          <td>${s.type === 'voucher' ? (s.dien_giai || '') : (s.noi_dung || s.beneficiary_name || '')}</td>
+          <td><button class="btn-action recon-pick-btn" data-idx="${i}"><i class="fa-solid fa-link"></i> Khớp</button></td>
+        </tr>`).join('')}
+        </tbody></table>` : '<div class="alert alert-info">Không tìm thấy chứng từ/UNC nào phù hợp trong khoảng ±3 ngày, ±5% số tiền. Có thể khớp thủ công bằng cách nhập trực tiếp số chứng từ.</div>'}
+      `;
+      openModal('Gợi ý khớp chứng từ', html);
+      document.querySelectorAll('.recon-pick-btn').forEach((b) => b.addEventListener('click', async () => {
+        const s = suggestions[parseInt(b.dataset.idx, 10)];
+        try {
+          await apiCall('/api/v1/bank/recon/link', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              stmt_line_id: lineId,
+              stt_rec: s.type === 'voucher' ? s.stt_rec : null,
+              unc_id: s.type === 'unc' ? s.id : null,
+              voucher_type: s.type === 'voucher' ? s.ma_ct : null,
+              match_amount: s.type === 'voucher' ? s.total_amount : s.so_tien,
+              match_type: 'suggested',
+            }),
+          });
+          showToast('✅ Đã khớp thành công.', 'success');
+          closeModal();
+          refresh();
+        } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      }));
     } catch (err) {
       openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
     }

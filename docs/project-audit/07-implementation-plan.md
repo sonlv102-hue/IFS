@@ -62,11 +62,11 @@
 
 | Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| BK-STMT | Import Excel/CSV sao kê; chống trùng hash; cấu hình mẫu cột per-bank | ⚠️ PARTIAL | 014 | Chưa có test riêng | `bank_statements`/`bank_statement_lines`/`bank_import_profiles` đã tạo trên MinERP_DEV; route `POST /bank/statements/import`, `GET /bank/statements`, `GET /bank/statements/:id/lines`, `POST /bank/statements/:id/confirm` đã có (`src/controllers/bankStmtController.js`) | **Backend xong, UI chưa wire** — menu `bank-statement-import` chỉ là nhãn trong `MENU_CONFIG`, không có entry nào trong `NAVIGATION_REGISTRY`/`FEATURE_REGISTRY`, `app.js` không có view loader nào cho id này |
+| BK-STMT | Import Excel/CSV sao kê; chống trùng hash; cấu hình mẫu cột per-bank | ✅ DONE | 014 | `testBankStmtRecon.js` (24/24 PASS) | `loadBankStmtView`/`openBankStmtImportModal`/`openBankStmtLinesModal` (`public/app.js`) + API đã có (`src/controllers/bankStmtController.js`) | — |
 
 **Bảng đã tạo:** `bank_statements`, `bank_statement_lines` (+ `UX_stmt_line_hash`), `bank_import_profiles`
-**Chống trùng:** hash(ngày+tham chiếu+số tiền), UNIQUE INDEX
-**Xem ticket:** ACTIVE-BACKLOG.md → `BK-STMT-T01` (đã hạ P1, còn phần UI)
+**Chống trùng:** hash(ngày+tham chiếu+số tiền), UNIQUE INDEX — xác nhận qua test (import 2 dòng giống hệt trong 1 lần → chỉ nhận 1)
+**Xem biên bản:** `acceptance/BK-STMT-RECON-UI.md`
 
 ---
 
@@ -74,10 +74,11 @@
 
 | Mã | Chức năng | Trạng thái | Migration | Test | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| BK-RECON | n-n sao kê ↔ chứng từ; gợi ý tự động; khớp tay; báo cáo chênh lệch | ⚠️ PARTIAL | 015 | Chưa có test riêng | `bank_recon_links` đã tạo; route `GET /bank/recon/suggest`, `POST /bank/recon/link`, `DELETE /bank/recon/link/:id`, `GET /bank/recon/report` đã có (`src/controllers/bankReconController.js`) | **Backend xong, UI chưa wire** — cùng tình trạng BK-STMT ở trên; không còn BLOCKED vì BK-STMT đã DONE phần backend |
+| BK-RECON | n-n sao kê ↔ chứng từ; gợi ý tự động; khớp tay; báo cáo chênh lệch | ✅ DONE | 015 | `testBankStmtRecon.js` (24/24 PASS) | `loadBankReconView`/`openReconSuggestModal` + API (`src/controllers/bankReconController.js`) | — |
 
 **Bảng đã tạo:** `bank_recon_links`
-**Xem ticket:** ACTIVE-BACKLOG.md → `BK-RECON-T01` (đã hạ P1, còn phần UI)
+**Lỗi thật đã sửa (2026-07-07):** `GET /bank/recon/suggest` trả 500 do phép tính ngày không hợp lệ trong SQL (`@fromDt + (@toDt - @fromDt) / 2` — SQL Server không cho cộng/trừ 2 tham số `date`) — tồn tại từ khi viết endpoint, chưa từng được gọi thử bằng API thật cho tới khi viết test này.
+**Xem biên bản:** `acceptance/BK-STMT-RECON-UI.md`
 
 ---
 

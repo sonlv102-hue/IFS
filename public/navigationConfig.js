@@ -528,6 +528,10 @@ export const FEATURE_REGISTRY = {
   'bank-accounts':        'done', // BK-T03 PASS — src/config/testBankAccounts.js
   'bank-balance-report':  'done',
   'bank-transfer-order':  'done', // BK-T04 PASS — src/config/testBankUncWorkflow.js
+  // BK-STMT-T01/BK-RECON-T01 (2026-07-07): backend (migration 014/015) đã DONE
+  // từ trước — nay thêm UI (loadBankStmtView/loadBankReconView trong app.js).
+  'bank-statement-import': 'done',
+  'bank-reconcile':        'done',
   'reversal-history': 'done',
   'batch-post':       'done',
   'pending-vouchers': 'done',
