@@ -40,24 +40,40 @@ function matchPrefix(tk, prefixCsv) {
   return prefixCsv.split(',').some((p) => tk.startsWith(p.trim()));
 }
 
+// Nguồn kiểm tra tài khoản dùng chung cho toàn hệ thống (IFS-TT99-ACCOUNT-FOUNDATION-T01) —
+// mọi service kiểm tra "có phải TK chi tiết được hạch toán không" phải gọi qua đây, không tự
+// viết lại truy vấn LIKE-prefix riêng. Ưu tiên đọc cột is_posting_account (đã backfill ở
+// migration 030); nếu vì lý do gì đó giá trị NULL (dữ liệu mới thêm ngoài quy trình migration,
+// chưa kịp backfill) thì fallback tính trực tiếp bằng LIKE-prefix — không throw lỗi hệ thống.
+// executor: pool hoặc transaction (cả hai đều có .request() trong mssql).
+export async function checkPostingAccount(executor, tk) {
+  const rs = await executor.request()
+    .input('tk', sql.VarChar, tk)
+    .query(`SELECT
+              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk)                                AS found,
+              (SELECT TOP 1 is_posting_account FROM dmtk WHERE RTRIM(tk) = @tk)                 AS is_posting_col,
+              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%')   AS children,
+              (SELECT TOP 1 ISNULL(RTRIM(status), '1') FROM dmtk WHERE RTRIM(tk) = @tk)         AS tk_status`);
+  const row = rs.recordset[0];
+  const isPosting = row.is_posting_col !== null && row.is_posting_col !== undefined
+    ? !!row.is_posting_col
+    : row.children === 0;
+  return { found: row.found > 0, isPosting, status: row.tk_status };
+}
+
 export async function validateDetailAccount(tk, transaction) {
   // TK hợp lệ để ghi sổ:
   //   1. Phải tồn tại trong dmtk.
   //   2. Không được là TK tổng hợp (có TK con).
   //   3. Không được ở trạng thái ngừng sử dụng (status = '0').
-  const rs = await new sql.Request(transaction)
-    .input('tk', sql.VarChar, tk)
-    .query(`SELECT
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk)                                    AS found,
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%')     AS children,
-              (SELECT TOP 1 ISNULL(RTRIM(status), '1') FROM dmtk WHERE RTRIM(tk) = @tk)            AS tk_status`);
-  if (!rs.recordset[0].found) {
+  const { found, isPosting, status } = await checkPostingAccount(transaction, tk);
+  if (!found) {
     throw new Error(`Tài khoản '${tk}' không tồn tại trong hệ thống tài khoản`);
   }
-  if (rs.recordset[0].children > 0) {
+  if (!isPosting) {
     throw new Error(`Tài khoản '${tk}' là tài khoản tổng hợp (có TK con) — phải hạch toán vào tài khoản chi tiết`);
   }
-  if (rs.recordset[0].tk_status === '0') {
+  if (status === '0') {
     throw new Error(`Tài khoản '${tk}' đã ngừng sử dụng (status = 0) — không được hạch toán`);
   }
 }

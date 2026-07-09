@@ -1,5 +1,5 @@
 import { sql, poolPromise } from '../config/db.js';
-import { PostingEngine } from './postingEngine.js';
+import { PostingEngine, checkPostingAccount } from './postingEngine.js';
 import { assertPeriodOpen } from './periodService.js';
 
 /**
@@ -91,11 +91,9 @@ export class PayrollService {
         if (!tkCp.startsWith(LABOR_TK[laborType])) {
           throw new Error(`tk_cp ${tkCp} không khớp labor_type ${laborType} (phải bắt đầu ${LABOR_TK[laborType]})`);
         }
-        const rsTk = await pool.request().input('tk', sql.VarChar, tkCp)
-          .query(`SELECT (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk) AS found,
-                  (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%') AS children`);
-        if (!rsTk.recordset[0].found) throw new Error(`tk_cp ${tkCp} không có trong hệ thống TK`);
-        if (rsTk.recordset[0].children > 0) throw new Error(`tk_cp ${tkCp} là TK tổng hợp`);
+        const tkCheck = await checkPostingAccount(pool, tkCp);
+        if (!tkCheck.found) throw new Error(`tk_cp ${tkCp} không có trong hệ thống TK`);
+        if (!tkCheck.isPosting) throw new Error(`tk_cp ${tkCp} là TK tổng hợp`);
 
         const dup = await pool.request().input('c', sql.VarChar, String(row.emp_code).trim())
           .query('SELECT id FROM hr_employees WHERE emp_code = @c');

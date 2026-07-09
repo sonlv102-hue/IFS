@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-09 (Checkpoint 44 — IFS-G1-ACTION-PERMISSION-T01 DONE; phân quyền chi tiết theo hành động cho cash/bank, mirror mô hình jv, migration 028)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Còn lại: AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Không còn ticket P2/P3 nào sẵn sàng code ngay không cần quyết định · Migration cao nhất: 026 (không đổi — ticket này chỉ sửa tài liệu)**
+Ngày cập nhật: 2026-07-09 (Checkpoint 46 — IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE; migration 030 thêm is_posting_account/normal_balance/tt99_source vào dmtk, seed 16 TK TT99 thiếu, dedupe 5 service dùng chung checkPostingAccount())
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 4/4 ticket DONE (P0-lock, voucher-lifecycle, action-permission, audit-log); nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright), ACC-PAGINATION-TIEBREAK-T01 (P2, phát hiện phụ chưa sửa) · Migration cao nhất: 030**
 
 **Tài liệu chính:**
 
@@ -1876,4 +1876,96 @@ lệch dữ liệu). `npm test` 41 bộ — PASS 100%, `EXIT_CODE=0`. DB sạch,
 role như ban đầu. Biên bản:
 [acceptance/IFS-G1-ACTION-PERMISSION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-ACTION-PERMISSION-T01.md).
 
+**Phản hồi người phụ trách (2026-07-09): Accepted**, kèm 2 điều kiện ghi backlog (không chặn
+ticket): (1) `IFS-G1-UI-PERMISSION-VISIBILITY-T01` (P1, mới) — UI chưa lọc nút theo quyền user,
+chỉ lọc theo trạng thái; (2) roadmap kiểm soát nội bộ nâng cao (người tạo không tự duyệt được
+chứng từ CHÍNH MÌNH tạo, người duyệt≠người ghi sổ khi bật kiểm soát chặt, admin override phải có
+audit log, tự duyệt phải là cấu hình không hard-code) — ghi nhận cho vòng sau, chưa bắt buộc.
+
 **Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-AUDIT-LOG-T01` (audit log tập trung).
+
+## 45. IFS-G1-AUDIT-LOG-T01 — ✅ DONE
+
+Khảo sát đính chính giả định gốc của ticket ("audit log rải rác, cần xây service dùng chung") —
+thực tế `logAudit()` (`src/utils/logger.js`) đã là 1 service tập trung, dùng ở ~20 controller,
+10.349 dòng log thật từ trước. Route đọc (`GET /reports/audit-logs`, `admin.view`) đã có, không
+có route sửa/xóa qua API.
+
+Xác nhận qua `AskUserQuestion`: thêm cột `user_agent`+`note` vào `audit_logs` (migration 029); mở
+rộng `logAudit()` hiện có (thêm 2 tham số tùy chọn cuối) thay vì viết lại ~100 chỗ gọi sang dạng
+`auditLogService.record({...})` — giữ tương thích ngược hoàn toàn.
+
+**3 lỗ hổng thật đã sửa:** (1) `postVoucher`/`unpostVoucher`/`batchPostVouchers` hard-code
+old_values status sai (luôn `'0'`/`'2'` — sai khi ghi sổ từ "Đã duyệt" theo vòng đời mới); (2) UNC
+không log old_values (luôn `null`) dù `uncService.js` đã tự fetch dữ liệu cũ nội bộ — nay trả kèm
+cho controller dùng; (3) `updateVoucher`/`deleteVoucher` trước đây chỉ SELECT 3-4 cột trạng thái
+làm old_values — đổi `SELECT *` để log đủ số tiền/diễn giải thật (phát hiện qua chính lúc viết
+test mới, không phải khảo sát ban đầu).
+
+**Test `testAuditLog.js`** (mới) — 39/39 PASS: đối chiếu trực tiếp `audit_logs` cho đủ vòng đời
+PK1 (create/update/submit/approve/return-to-draft/post/unpost/cancel) + UNC (create/update/
+submit), xác nhận KHÔNG ghi log khi bị chặn quyền (403) hoặc lỗi nghiệp vụ (400). `npm test` 42 bộ
+— PASS 100%. DB sạch sau test. Biên bản:
+[acceptance/IFS-G1-AUDIT-LOG-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-AUDIT-LOG-T01.md).
+
+**Phát hiện phụ, ghi ticket mới `ACC-PAGINATION-TIEBREAK-T01` (P2, ngoài phạm vi)**: phân trang
+`getVouchers()` (`ORDER BY ngay_ct DESC, so_ct DESC`, thiếu tie-breaker duy nhất) có thể trả tập
+hợp khác nhau giữa 1 lần tải lớn và nhiều lần tải nhỏ khi có dòng trùng cả 2 cột sắp xếp — **xác
+minh bằng `git stash`**: tái hiện được trên code đã commit trước ticket này, không phải do
+`IFS-G1-AUDIT-LOG-T01` gây ra.
+
+**Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-EXPORT-PRINT-FOUNDATION-T01` (hạ tầng export/in
+dùng chung).
+
+## 46. IFS-TT99-ACCOUNT-FOUNDATION-T01 — ✅ DONE
+
+Theo yêu cầu `IFS-TT99-REBUILD-ROADMAP-T01` (khảo sát toàn diện TT99.xlsx so với `dmtk`/kiến
+trúc hiện tại — 3 tài liệu đã lập: `tt99-account-mapping.md`, `ifs-tt99-rebuild-plan.md`,
+`ifs-module-redesign.md`), người phụ trách dự án chốt **Phương án A** (giữ nền `dmtk`, không
+rebuild toàn bộ — bằng chứng thật: 91.3% khớp TT99, hierarchy `tk_me`/`bac_tk` đáng tin cậy,
+Posting Engine đã tập trung, không hard-code TK trong JS ngoài 1 trường hợp nhỏ).
+
+**5 quyết định đã duyệt trước khi chạy:** (1) TT99.xlsx là nguồn chuẩn bổ sung, không xóa TK cũ
+chưa chứng minh sai; (2) chỉ thêm đúng 3 cột `is_posting_account`/`normal_balance`/`tt99_source`
+vào `dmtk` — không thêm `account_type` (hỏi lại trước, chưa duyệt); (3) script seed idempotent,
+không overwrite tên TK cũ, log đủ số liệu; (4) hợp nhất kiểm tra TK cha về 1 helper dùng chung;
+(5) ticket chỉ giới hạn nền tảng tài khoản, không đụng UI/module khác.
+
+**Đính chính khi khảo sát refactor:** giả định ban đầu "8 file trùng lặp logic kiểm tra TK cha"
+là SAI MỘT PHẦN — grep rộng ban đầu lẫn cả comment/tên biến liên quan. Grep chính xác trên đúng
+mẫu SQL trùng lặp (`RTRIM(tk) <> @tk AND RTRIM(tk) LIKE`) xác nhận chỉ **5 file thật sự trùng**:
+`uncService.js`, `bankService.js`, `payrollService.js`, `toolService.js`, `fixedAssetService.js`.
+`voucherService.js` đã gọi đúng hàm dùng chung từ trước; `fxRevalueService.js` chỉ có comment
+nhắc "TK tổng hợp", không có query trùng; `postingEngine.js` là nguồn hàm gốc, không phải file
+cần refactor.
+
+**Migration 030** (SQL + Node seed, dry-run trước khi chạy thật — cả 2 phần chạy trong CÙNG 1
+transaction để `--dry-run` rollback sạch cả schema lẫn dữ liệu): thêm 3 cột `dmtk`; đọc trực tiếp
+`TT99.xlsx` (sheet `Detail`, `exceljs`) — không hardcode danh sách TK trong JS; insert 16 TK TT99
+còn thiếu (nhóm `215` Tài sản sinh học + `332`/`1383`/`2295`/`2414`/`3525`/`6275`/`82111`/`82112`),
+thứ tự cha trước con tự tính bằng longest-prefix-match; backfill `is_posting_account` cho TOÀN BỘ
+644 dòng theo đúng logic `validateDetailAccount()`; `normal_balance` lấy trực tiếp từ TT99 cho 184
+TK, kế thừa từ TK cha gần nhất qua `tk_me` cho TK ngoài TT99 — 14 TK không tìm được cha để NULL +
+log cảnh báo (13 TK legacy gốc trước TT99, không dùng trong TT99/2025, cộng TK `911` được chấp
+thuận NULL).
+
+**Đã sửa:** `src/services/postingEngine.js` (hàm mới `checkPostingAccount()`, refactor
+`validateDetailAccount()` gọi lại chính hàm này — ưu tiên đọc `is_posting_account`, fallback
+LIKE-prefix nếu giá trị NULL, không crash hệ thống); 5 service trên đều đổi sang gọi
+`checkPostingAccount()` thay vì tự viết lại query LIKE-prefix riêng.
+
+**Backup trước khi chạy thật:** `BACKUP DATABASE` (Windows Auth, sysadmin) →
+`backups/MinERP_DEV_before_030_20260709_215102.bak`.
+
+**Test `testAccountFoundation.js`** (mới) — 19/19 PASS: đối chiếu trạng thái `dmtk` sau migration
+(644 dòng, 184 `tt99_source=1`, 0 `is_posting_account` NULL, 0 trùng mã, TK 911 `normal_balance`
+NULL được chấp nhận); `checkPostingAccount()`/`validateDetailAccount()` đúng cho cả TK cha (215
+mới thêm, 331/112/153/642/211/242 cũ) và TK lá; cả 5 service đã refactor vẫn từ chối đúng TK cha
+(211/242/642/112) qua API thật và vẫn tạo được với TK chi tiết. `npm test` 43 bộ — chỉ 1 FAIL đã
+biết trước không liên quan (`testLimitTruncationAudit.js`, xem `ACC-PAGINATION-TIEBREAK-T01`), DB
+sạch sau test. Biên bản:
+[acceptance/IFS-TT99-ACCOUNT-FOUNDATION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-TT99-ACCOUNT-FOUNDATION-T01.md).
+
+**Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-EXPORT-PRINT-FOUNDATION-T01` (hạ tầng export/in
+dùng chung) — trừ khi người phụ trách muốn tiếp tục các bước khác của `ifs-tt99-rebuild-plan.md`
+(Phase 1: Công nợ AR/AP mở rộng tuổi nợ/dự phòng) trước.

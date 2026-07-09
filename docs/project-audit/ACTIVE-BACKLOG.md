@@ -32,6 +32,20 @@
 
 ## 🟠 P1 — Phải sửa trước PRODUCTION READY
 
+### IFS-G1-UI-PERMISSION-VISIBILITY-T01 — UI chưa lọc nút theo quyền của user
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| **Mã** | IFS-G1-UI-PERMISSION-VISIBILITY-T01 |
+| **Ưu tiên** | P1 |
+| **Trạng thái** | 🔵 TODO — ghi backlog theo yêu cầu người phụ trách khi nghiệm thu `IFS-G1-ACTION-PERMISSION-T01` (2026-07-09) |
+| **Phạm vi** | `renderVouchersTable()`/`viewVoucherDetails()` (`public/app.js`) hiện chỉ ẩn/hiện nút Duyệt/Hủy/Ghi sổ theo **trạng thái** chứng từ, không theo **quyền** của user đang đăng nhập — user không có `cash.approve` vẫn thấy nút "Duyệt", bấm vào mới nhận lỗi 403 (backend đúng, trải nghiệm chưa tốt) |
+| **Yêu cầu** | UI chỉ hiển thị nút phù hợp với quyền của user; không có quyền thì ẩn hoặc disable nút; backend vẫn là lớp bảo vệ cuối cùng — không được chỉ dựa vào UI để kiểm soát quyền |
+| **Không chặn** | `IFS-G1-ACTION-PERMISSION-T01` đã Accepted — backend/API permission đã đạt đủ, đây là cải thiện UX, làm sau theo đúng thứ tự Giai đoạn 1 (không chen ngang trước `IFS-G1-AUDIT-LOG-T01`/`IFS-G1-EXPORT-PRINT-FOUNDATION-T01`) |
+| **Bằng chứng** | `docs/project-audit/acceptance/IFS-G1-ACTION-PERMISSION-T01.md` |
+
+---
+
 ### AUTH-T02 — Không có scope theo ma_dvcs/chi nhánh trong mô hình phân quyền
 
 | Thuộc tính | Giá trị |
@@ -218,6 +232,19 @@ Test: `testNavT06FaDisposal.js` (5/5 PASS). Biên bản:
 ---
 
 ## 🟡 P2 — Cần trước PRODUCTION READY
+
+### ACC-PAGINATION-TIEBREAK-T01 — Phân trang `getVouchers()` không ổn định tuyệt đối khi có dòng trùng ngày+số chứng từ
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| **Mã** | ACC-PAGINATION-TIEBREAK-T01 |
+| **Ưu tiên** | P2 |
+| **Trạng thái** | 🔵 TODO — phát hiện phụ khi nghiệm thu `IFS-G1-AUDIT-LOG-T01` (2026-07-09), không thuộc phạm vi ticket đó |
+| **Phạm vi** | `getVouchers()` (`src/controllers/voucherController.js`) — `ORDER BY ngay_ct DESC, so_ct DESC` không phải khóa duy nhất tuyệt đối; khi nhiều dòng trùng cả 2 cột, SQL Server không đảm bảo thứ tự ổn định giữa các lần gọi `OFFSET/FETCH` riêng biệt — `testLimitTruncationAudit.js` phát hiện tập hợp chứng từ ghép từ nhiều trang nhỏ có thể khác tập hợp từ 1 lần tải lớn dù tổng số dòng khớp và không trùng lặp nội bộ |
+| **Bằng chứng** | Xác nhận bằng `git stash` — tái hiện được trên code đã commit trước `IFS-G1-AUDIT-LOG-T01`, không phải do ticket đó gây ra. `testLimitTruncationAudit.js` mục 4-C |
+| **Hướng sửa gợi ý** | Thêm `stt_rec` (khóa chính, duy nhất) làm tie-breaker cuối cùng trong `ORDER BY` |
+
+---
 
 ### AUTH-T03 — JWT không có revocation tức thời khi khóa tài khoản
 
@@ -412,7 +439,53 @@ jv/cash/bank, thêm action `update` tách khỏi `write`), `server.js` (route PU
 hồi/khôi phục `jv.update` thật qua SQL). `npm test` 41 bộ — PASS 100%, `EXIT_CODE=0`. Biên bản:
 [acceptance/IFS-G1-ACTION-PERMISSION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-ACTION-PERMISSION-T01.md).
 
+**Phản hồi người phụ trách (2026-07-09): Accepted, kèm 2 điều kiện ghi backlog** (không chặn
+ticket, backend/API permission đã đạt đủ):
+
+1. **`IFS-G1-UI-PERMISSION-VISIBILITY-T01` (P1, mới)** — UI hiện đang chỉ ẩn/hiện nút theo trạng
+   thái chứng từ, không theo quyền của user. Người phụ trách yêu cầu: UI chỉ hiển thị nút phù hợp
+   với quyền của user (ẩn/disable nếu không có quyền), backend vẫn là lớp bảo vệ cuối cùng, không
+   được chỉ dựa vào UI để kiểm soát quyền. Chưa cần làm ngay trong Giai đoạn 1, nhưng phải có
+   trong backlog.
+2. **Roadmap kiểm soát nội bộ nâng cao** (chưa bắt buộc, ghi nhận cho vòng sau) — người tạo chứng
+   từ không được tự duyệt chứng từ do mình tạo (hiện mới tách theo role, chưa theo từng chứng từ
+   cụ thể); người duyệt không nên là người ghi sổ nếu bật kiểm soát chặt; admin override phải có
+   audit log rõ ràng; nếu cho phép tự duyệt (doanh nghiệp nhỏ) thì phải là cấu hình, không
+   hard-code.
+
 **Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-AUDIT-LOG-T01` (audit log tập trung).
+
+---
+
+## 🟣 IFS-G1-AUDIT-LOG-T01 đã DONE (2026-07-09)
+
+Khảo sát đính chính giả định gốc của ticket ("audit log rải rác, cần xây service dùng chung") —
+thực tế `logAudit()` (`src/utils/logger.js`) đã là 1 service tập trung, dùng ở ~20 controller,
+10.349 dòng log thật. Xác nhận qua `AskUserQuestion`: thêm cột `user_agent`+`note` (migration 029);
+mở rộng `logAudit()` hiện có (thêm 2 tham số tùy chọn) thay vì viết lại ~100 chỗ gọi sang
+`auditLogService.record({...})`.
+
+**3 lỗ hổng thật đã sửa:** (1) `postVoucher`/`unpostVoucher`/`batchPostVouchers` hard-code
+old_values status sai (luôn `'0'`/`'2'`, sai khi ghi sổ từ "Đã duyệt") — nay dùng `header.status`
+thật; (2) UNC không log old_values (luôn `null`) — `uncService.js` trả kèm dữ liệu cũ đã tự fetch
+sẵn cho controller dùng; (3) `updateVoucher`/`deleteVoucher` trước đây chỉ SELECT 3-4 cột
+(status/user_id/ngay_ct) làm old_values — đổi sang `SELECT *` để log đủ số tiền/diễn giải thật,
+không chỉ trạng thái.
+
+**Test:** `testAuditLog.js` (mới, 39/39 PASS) — đối chiếu trực tiếp `audit_logs` cho đủ vòng đời
+PK1 (create/update/submit/approve/return-to-draft/post/unpost/cancel) + UNC, xác nhận không ghi
+log khi bị chặn quyền (403) hoặc lỗi nghiệp vụ (400). `npm test` 42 bộ — PASS 100%. Biên bản:
+[acceptance/IFS-G1-AUDIT-LOG-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-AUDIT-LOG-T01.md).
+
+**Phát hiện phụ, ghi ticket mới `ACC-PAGINATION-TIEBREAK-T01` (P2, không thuộc phạm vi ticket
+này):** `testLimitTruncationAudit.js` phát hiện `getVouchers()` (`ORDER BY ngay_ct DESC, so_ct
+DESC`) không đảm bảo thứ tự ổn định tuyệt đối khi nhiều dòng trùng cả 2 cột — phân trang qua
+nhiều lần gọi API riêng biệt có thể trả tập hợp khác 1 lần tải lớn dù tổng số dòng khớp và không
+trùng lặp trong nội bộ mỗi lần gọi. **Đã xác minh bằng `git stash`**: lỗi có sẵn trên code đã
+commit trước ticket này, không phải do `IFS-G1-AUDIT-LOG-T01` gây ra.
+
+**Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-EXPORT-PRINT-FOUNDATION-T01` (hạ tầng export/in
+dùng chung).
 
 ---
 

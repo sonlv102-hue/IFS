@@ -1,5 +1,5 @@
 import { sql, poolPromise } from '../config/db.js';
-import { PostingEngine } from './postingEngine.js';
+import { PostingEngine, checkPostingAccount } from './postingEngine.js';
 import { assertPeriodOpen } from './periodService.js';
 
 /**
@@ -29,12 +29,9 @@ function validPeriod(p) {
 const r2 = (x) => Math.round(x * 100) / 100;
 
 async function checkTk(pool, tk, prefixes, label) {
-  const rs = await pool.request().input('tk', sql.VarChar, tk)
-    .query(`SELECT
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk) AS found,
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%') AS children`);
-  if (!rs.recordset[0].found) throw new Error(`${label} ${tk} không có trong hệ thống tài khoản`);
-  if (rs.recordset[0].children > 0) throw new Error(`${label} ${tk} là TK tổng hợp (có TK con), cần TK chi tiết`);
+  const tkCheck = await checkPostingAccount(pool, tk);
+  if (!tkCheck.found) throw new Error(`${label} ${tk} không có trong hệ thống tài khoản`);
+  if (!tkCheck.isPosting) throw new Error(`${label} ${tk} là TK tổng hợp (có TK con), cần TK chi tiết`);
   if (!prefixes.some((p) => tk.startsWith(p))) {
     throw new Error(`${label} ${tk} sai loại (cho phép: ${prefixes.join(', ')})`);
   }

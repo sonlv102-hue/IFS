@@ -49,7 +49,8 @@ export async function getUncDetail(req, res) {
 export async function postCreateUnc(req, res) {
   try {
     const result = await createUnc(req.body, req.user.username);
-    await logAudit(req.user.username, 'CREATE', 'bank_payment_orders', String(result.id), null, req.body, req.ip);
+    await logAudit(req.user.username, 'CREATE', 'bank_payment_orders', String(result.id), null,
+      { ...req.body, so_unc: result.so_unc }, req.ip, req.get('user-agent'));
     return ok(res, { ...result, message: `Đã tạo UNC ${result.so_unc} (Nháp).` }, 201);
   } catch (err) { return bad(res, err); }
 }
@@ -57,7 +58,10 @@ export async function postCreateUnc(req, res) {
 export async function putUpdateUnc(req, res) {
   try {
     const result = await updateUnc(parseInt(req.params.id, 10), req.body, req.user.username);
-    await logAudit(req.user.username, 'UPDATE', 'bank_payment_orders', req.params.id, null, req.body, req.ip);
+    // IFS-G1-AUDIT-LOG-T01: updateUnc() đã tự fetch header cũ nội bộ trước khi UPDATE — trả
+    // kèm để log old_values thật, tránh phải truy vấn lại và tránh log null (trước đây).
+    await logAudit(req.user.username, 'UPDATE', 'bank_payment_orders', req.params.id,
+      { old: result.oldHeader }, { ...req.body, so_unc: result.oldHeader.so_unc }, req.ip, req.get('user-agent'));
     return ok(res, { ...result, message: 'Đã cập nhật UNC.' });
   } catch (err) { return bad(res, err); }
 }
@@ -65,7 +69,8 @@ export async function putUpdateUnc(req, res) {
 export async function deleteUncHandler(req, res) {
   try {
     const result = await deleteUnc(parseInt(req.params.id, 10));
-    await logAudit(req.user.username, 'DELETE', 'bank_payment_orders', req.params.id, null, null, req.ip);
+    await logAudit(req.user.username, 'DELETE', 'bank_payment_orders', req.params.id,
+      { deletedHeader: result.deletedHeader }, null, req.ip, req.get('user-agent'));
     return ok(res, { ...result, message: `Đã xóa UNC ${result.so_unc}.` });
   } catch (err) { return bad(res, err); }
 }
@@ -74,7 +79,9 @@ export function makeTransitionHandler(action) {
   return async (req, res) => {
     try {
       const result = await transitionUnc(parseInt(req.params.id, 10), action, req.user.username);
-      await logAudit(req.user.username, action.toUpperCase(), 'bank_payment_orders', req.params.id, null, { status: result.status }, req.ip);
+      await logAudit(req.user.username, action.toUpperCase(), 'bank_payment_orders', req.params.id,
+        { status: result.oldStatus, so_unc: result.so_unc }, { status: result.status, so_unc: result.so_unc },
+        req.ip, req.get('user-agent'));
       return ok(res, {
         ...result,
         message: `UNC ${result.so_unc} → ${UNC_STATUS_LABELS[result.status]}.${result.warning ? ' ' + result.warning : ''}`,
@@ -86,7 +93,8 @@ export function makeTransitionHandler(action) {
 export async function postUncHandler(req, res) {
   try {
     const result = await postUnc(parseInt(req.params.id, 10), req.user.username);
-    await logAudit(req.user.username, 'POST', 'bank_payment_orders', req.params.id, null, result, req.ip);
+    await logAudit(req.user.username, 'POST', 'bank_payment_orders', req.params.id,
+      { status: result.oldStatus, so_unc: result.so_unc }, result, req.ip, req.get('user-agent'));
     return ok(res, { ...result, message: `Đã ghi sổ UNC ${result.so_unc} (stt_rec ${result.stt_rec}).` });
   } catch (err) { return bad(res, err); }
 }
@@ -94,7 +102,8 @@ export async function postUncHandler(req, res) {
 export async function unpostUncHandler(req, res) {
   try {
     const result = await unpostUnc(parseInt(req.params.id, 10), req.user.username);
-    await logAudit(req.user.username, 'UNPOST', 'bank_payment_orders', req.params.id, null, result, req.ip);
+    await logAudit(req.user.username, 'UNPOST', 'bank_payment_orders', req.params.id,
+      { status: result.oldStatus, so_unc: result.so_unc }, result, req.ip, req.get('user-agent'));
     return ok(res, { ...result, message: `Đã hủy ghi sổ UNC ${result.so_unc}.` });
   } catch (err) { return bad(res, err); }
 }
@@ -102,7 +111,7 @@ export async function unpostUncHandler(req, res) {
 export async function copyUncHandler(req, res) {
   try {
     const result = await copyUnc(parseInt(req.params.id, 10), req.user.username);
-    await logAudit(req.user.username, 'COPY', 'bank_payment_orders', req.params.id, null, result, req.ip);
+    await logAudit(req.user.username, 'COPY', 'bank_payment_orders', req.params.id, null, result, req.ip, req.get('user-agent'));
     return ok(res, { ...result, message: `Đã sao chép thành UNC ${result.so_unc} (Nháp).` }, 201);
   } catch (err) { return bad(res, err); }
 }

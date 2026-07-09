@@ -9,6 +9,21 @@
 > Phát hiện P0 mới: khóa kỳ kế toán chưa được kiểm tra ở đường ghi sổ PK1/PT1/PC1/BC1/BN1. Chi tiết đầy
 > đủ (rubric 10 tiêu chí, bảng 16 phân hệ, kế hoạch Giai đoạn 1-6):
 > [ifs-tt99-status-audit.md](file:///f:/MiniERP/docs/project-audit/ifs-tt99-status-audit.md).
+>
+> **2026-07-09 — Giai đoạn 1 (lõi kế toán dùng chung), tiến độ:** đã DONE cả 4 ticket theo đúng thứ tự
+> chốt — `IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01`, `IFS-G1-VOUCHER-LIFECYCLE-T01` (vòng đời 5 trạng
+> thái), `IFS-G1-ACTION-PERMISSION-T01` (phân quyền chi tiết theo hành động, migration 028),
+> `IFS-G1-AUDIT-LOG-T01` (audit log tập trung — đã có sẵn từ trước qua `logAudit()`, bổ sung
+> `user_agent`/`note` migration 029, sửa 3 lỗ hổng old_values). Tiếp theo: `IFS-G1-EXPORT-PRINT-FOUNDATION-T01`.
+>
+> **2026-07-09 — IFS-TT99-REBUILD-ROADMAP-T01 + IFS-TT99-ACCOUNT-FOUNDATION-T01:** khảo sát toàn
+> diện `TT99.xlsx` so với `dmtk`/kiến trúc hiện tại (91.3% khớp) — kết luận **Phương án A** (giữ
+> nền, không rebuild). Migration 030 (đã chạy trên `MinERP_DEV`, có backup trước): thêm 3 cột
+> `dmtk` (`is_posting_account`/`normal_balance`/`tt99_source`), seed 16 tài khoản TT99 còn thiếu
+> đọc trực tiếp từ Excel (không hardcode), hợp nhất 5 service trùng lặp logic kiểm tra TK cha về
+> 1 helper dùng chung `checkPostingAccount()` (`postingEngine.js`). `npm test` 43 bộ — chỉ 1 FAIL
+> đã biết trước không liên quan (`ACC-PAGINATION-TIEBREAK-T01`). Chi tiết:
+> [acceptance/IFS-TT99-ACCOUNT-FOUNDATION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-TT99-ACCOUNT-FOUNDATION-T01.md).
 
 ---
 

@@ -11,7 +11,7 @@
  * Không hard-code tài khoản — TK Nợ do kế toán chọn, Posting Engine kiểm theo posting_rules.
  */
 import { sql, poolPromise } from '../config/db.js';
-import { PostingEngine } from './postingEngine.js';
+import { PostingEngine, checkPostingAccount } from './postingEngine.js';
 import { assertPeriodOpen } from './periodService.js';
 
 const TRANSITIONS = {
@@ -58,12 +58,9 @@ async function assertValidPayload(pool, data) {
 
   // TK Nợ: tồn tại, là TK chi tiết, thuộc prefix cho phép của rule UNC_PAID
   const tkNo = String(data.tk_no).trim();
-  const tkRs = await pool.request().input('tk', sql.VarChar, tkNo)
-    .query(`SELECT
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk) AS found,
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%') AS children`);
-  if (!tkRs.recordset[0].found) throw new Error(`Tài khoản Nợ ${tkNo} không tồn tại.`);
-  if (tkRs.recordset[0].children > 0) throw new Error(`Tài khoản Nợ ${tkNo} là TK tổng hợp — phải chọn TK chi tiết.`);
+  const tkCheck = await checkPostingAccount(pool, tkNo);
+  if (!tkCheck.found) throw new Error(`Tài khoản Nợ ${tkNo} không tồn tại.`);
+  if (!tkCheck.isPosting) throw new Error(`Tài khoản Nợ ${tkNo} là TK tổng hợp — phải chọn TK chi tiết.`);
 
   const ruleRs = await pool.request()
     .input('d', sql.Date, data.ngay_ct)
@@ -292,7 +289,7 @@ export async function updateUnc(id, data, username) {
         .query('INSERT INTO bank_payment_order_refs (unc_id, ref_type, ref_no, ref_amount, note) VALUES (@unc, @type, @no, @amt, @note)');
     }
     await tx.commit();
-    return { id };
+    return { id, oldHeader: header };
   } catch (err) {
     await tx.rollback();
     throw err;
@@ -310,7 +307,7 @@ export async function deleteUnc(id) {
   await assertPeriodOpen(pool, header.ngay_ct);
   await pool.request().input('id', sql.Int, id)
     .query('DELETE FROM bank_payment_orders WHERE id = @id'); // refs xóa theo CASCADE
-  return { id, so_unc: header.so_unc };
+  return { id, so_unc: header.so_unc, deletedHeader: header };
 }
 
 /** Chuyển trạng thái theo TRANSITIONS. Khi approve: kiểm tra số dư + hạn mức. */
@@ -338,7 +335,7 @@ export async function transitionUnc(id, action, username) {
     .input('st', sql.VarChar, t.to)
     .input('user', sql.VarChar, username)
     .query(`UPDATE bank_payment_orders SET status = @st, updated_at = GETDATE(), updated_by = @user ${extra} WHERE id = @id`);
-  return { id, so_unc: header.so_unc, status: t.to, warning };
+  return { id, so_unc: header.so_unc, status: t.to, oldStatus: header.status, warning };
 }
 
 /** Ghi sổ: paid → posted. Bút toán qua Posting Engine (UNC_PAID), kiểm tra khóa kỳ. */
@@ -381,7 +378,7 @@ export async function postUnc(id, username) {
                 updated_at = GETDATE(), updated_by = @user WHERE id = @id`);
 
     await tx.commit();
-    return { id, so_unc: header.so_unc, status: 'posted', stt_rec: result.sttRec, total: result.totalAmount };
+    return { id, so_unc: header.so_unc, status: 'posted', oldStatus: header.status, stt_rec: result.sttRec, total: result.totalAmount };
   } catch (err) {
     await tx.rollback();
     throw err;
@@ -408,7 +405,7 @@ export async function unpostUnc(id, username) {
       .query(`UPDATE bank_payment_orders SET status = 'paid', acc_event_id = NULL,
                 updated_at = GETDATE(), updated_by = @user WHERE id = @id`);
     await tx.commit();
-    return { id, so_unc: header.so_unc, status: 'paid' };
+    return { id, so_unc: header.so_unc, status: 'paid', oldStatus: header.status };
   } catch (err) {
     await tx.rollback();
     throw err;

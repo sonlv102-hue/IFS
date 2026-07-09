@@ -466,7 +466,7 @@ export async function createVoucher(req, res) {
     }
 
     // 4. Log Audit
-    await logAudit(user, 'CREATE', headerTable, stt_rec, null, { header, detailsCount: details.length }, req.ip);
+    await logAudit(user, 'CREATE', headerTable, stt_rec, null, { header, detailsCount: details.length }, req.ip, req.get('user-agent'));
 
     await transaction.commit();
     return res.json({
@@ -517,9 +517,11 @@ export async function updateVoucher(req, res) {
   const headerTable = getHeaderTableName(type);
   const detailTable = getDetailTableName(type);
 
+  // IFS-G1-AUDIT-LOG-T01: SELECT * (không chỉ status/user_id/ngay_ct) — audit log cần đủ
+  // dữ liệu cũ (số tiền, diễn giải, so_ct...) để đối chiếu thay đổi thật, không chỉ trạng thái.
   const statusCheck = await new sql.Request(pool)
     .input('stt_rec', sql.VarChar, id)
-    .query(`SELECT status, user_id, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+    .query(`SELECT * FROM ${headerTable} WHERE stt_rec = @stt_rec`);
 
   if (statusCheck.recordset.length === 0) {
     return res.status(404).json({
@@ -633,7 +635,7 @@ export async function updateVoucher(req, res) {
     }
 
     // Log Audit
-    await logAudit(user, 'UPDATE', headerTable, id, { old: currentVoucher }, { header, detailsCount: details.length }, req.ip);
+    await logAudit(user, 'UPDATE', headerTable, id, { old: currentVoucher }, { header, detailsCount: details.length }, req.ip, req.get('user-agent'));
 
     await transaction.commit();
     return res.json({
@@ -663,10 +665,11 @@ export async function deleteVoucher(req, res) {
   const detailTable = getDetailTableName(type);
 
   try {
-    // Check status first
+    // Check status first — SELECT * (IFS-G1-AUDIT-LOG-T01) để log DELETE lưu đủ dữ liệu
+    // gốc của chứng từ bị xóa vật lý, không chỉ 4 cột trạng thái.
     const statusCheck = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
-      .query(`SELECT status, user_id, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      .query(`SELECT * FROM ${headerTable} WHERE stt_rec = @stt_rec`);
 
     if (statusCheck.recordset.length === 0) {
       return res.status(404).json({
@@ -722,7 +725,7 @@ export async function deleteVoucher(req, res) {
     if (canHardDelete) {
       await new sql.Request(transaction).input('stt_rec', sql.VarChar, id).query(`DELETE FROM ${detailTable} WHERE stt_rec = @stt_rec`);
       await new sql.Request(transaction).input('stt_rec', sql.VarChar, id).query(`DELETE FROM ${headerTable} WHERE stt_rec = @stt_rec`);
-      await logAudit(req.user.username, 'DELETE', headerTable, id, { deletedVoucher: currentVoucher }, null, req.ip);
+      await logAudit(req.user.username, 'DELETE', headerTable, id, { deletedVoucher: currentVoucher }, null, req.ip, req.get('user-agent'));
       await transaction.commit();
       return res.json({ success: true, message: 'Xóa chứng từ thành công.' });
     }
@@ -733,7 +736,8 @@ export async function deleteVoucher(req, res) {
       .input('status', sql.Char(1), VOUCHER_STATUS.CANCELLED)
       .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
     await logAudit(req.user.username, 'CANCEL', headerTable, id,
-      { status: currentVoucher.status }, { status: VOUCHER_STATUS.CANCELLED }, req.ip);
+      { status: currentVoucher.status, so_ct: currentVoucher.so_ct }, { status: VOUCHER_STATUS.CANCELLED, so_ct: currentVoucher.so_ct },
+      req.ip, req.get('user-agent'));
     await transaction.commit();
     return res.json({
       success: true,
@@ -756,7 +760,7 @@ export async function deleteVoucher(req, res) {
 async function loadVoucherHeader(pool, headerTable, id) {
   const rs = await new sql.Request(pool)
     .input('stt_rec', sql.VarChar, id)
-    .query(`SELECT status, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+    .query(`SELECT status, ngay_ct, so_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
   return rs.recordset[0] || null;
 }
 
@@ -779,7 +783,9 @@ export async function submitVoucher(req, res) {
     await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id).input('status', sql.Char(1), VOUCHER_STATUS.PENDING)
       .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
-    await logAudit(req.user.username, 'SUBMIT', headerTable, id, { status: header.status }, { status: VOUCHER_STATUS.PENDING }, req.ip);
+    await logAudit(req.user.username, 'SUBMIT', headerTable, id,
+      { status: header.status, so_ct: header.so_ct }, { status: VOUCHER_STATUS.PENDING, so_ct: header.so_ct },
+      req.ip, req.get('user-agent'));
     return res.json({ success: true, message: 'Đã gửi duyệt chứng từ.' });
   } catch (err) {
     console.error(`Error in submitVoucher for ${type} (${id}):`, err);
@@ -806,7 +812,9 @@ export async function approveVoucher(req, res) {
     await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id).input('status', sql.Char(1), VOUCHER_STATUS.APPROVED)
       .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
-    await logAudit(req.user.username, 'APPROVE', headerTable, id, { status: header.status }, { status: VOUCHER_STATUS.APPROVED }, req.ip);
+    await logAudit(req.user.username, 'APPROVE', headerTable, id,
+      { status: header.status, so_ct: header.so_ct }, { status: VOUCHER_STATUS.APPROVED, so_ct: header.so_ct },
+      req.ip, req.get('user-agent'));
     return res.json({ success: true, message: 'Đã duyệt chứng từ.' });
   } catch (err) {
     console.error(`Error in approveVoucher for ${type} (${id}):`, err);
@@ -833,7 +841,9 @@ export async function returnVoucherToDraft(req, res) {
     await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id).input('status', sql.Char(1), VOUCHER_STATUS.DRAFT)
       .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
-    await logAudit(req.user.username, 'RETURN_TO_DRAFT', headerTable, id, { status: header.status }, { status: VOUCHER_STATUS.DRAFT }, req.ip);
+    await logAudit(req.user.username, 'RETURN_TO_DRAFT', headerTable, id,
+      { status: header.status, so_ct: header.so_ct }, { status: VOUCHER_STATUS.DRAFT, so_ct: header.so_ct },
+      req.ip, req.get('user-agent'));
     return res.json({ success: true, message: 'Đã trả chứng từ về Nháp.' });
   } catch (err) {
     console.error(`Error in returnVoucherToDraft for ${type} (${id}):`, err);
@@ -908,8 +918,11 @@ export async function postVoucher(req, res) {
       header.user_id = req.user.username; // override user with the user executing post
       await VoucherService.postVoucher(id, type, header, details, transaction);
 
-      // Log Audit
-      await logAudit(req.user.username, 'POST', headerTable, id, { status: '0' }, { status: '2' }, req.ip);
+      // Log Audit — dùng header.status THẬT (Nháp '0' hoặc Đã duyệt '3', tùy canPost() cho
+      // phép trạng thái nào — trước đây hard-code '0' sai khi ghi sổ từ Đã duyệt).
+      await logAudit(req.user.username, 'POST', headerTable, id,
+        { status: header.status, so_ct: header.so_ct }, { status: VOUCHER_STATUS.POSTED, so_ct: header.so_ct },
+        req.ip, req.get('user-agent'));
 
       await transaction.commit();
       return res.json({
@@ -949,7 +962,7 @@ export async function unpostVoucher(req, res) {
   try {
     const headerResult = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
-      .query(`SELECT status, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      .query(`SELECT status, ngay_ct, so_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
 
     const header = headerResult.recordset[0];
     if (!header) {
@@ -983,7 +996,9 @@ export async function unpostVoucher(req, res) {
       await VoucherService.unpostVoucher(id, type, transaction, req.user.username, reason);
 
       // Log Audit
-      await logAudit(req.user.username, 'UNPOST', headerTable, id, { status: '2' }, { status: '0' }, req.ip);
+      await logAudit(req.user.username, 'UNPOST', headerTable, id,
+        { status: header.status, so_ct: header.so_ct }, { status: VOUCHER_STATUS.DRAFT, so_ct: header.so_ct },
+        req.ip, req.get('user-agent'));
 
       await transaction.commit();
       return res.json({
@@ -1057,7 +1072,9 @@ export async function batchPostVouchers(req, res) {
       try {
         header.user_id = req.user.username;
         await VoucherService.postVoucher(id, type, header, detailsResult.recordset, transaction);
-        await logAudit(req.user.username, 'POST', headerTable, id, { status: '0' }, { status: '2' }, req.ip);
+        await logAudit(req.user.username, 'POST', headerTable, id,
+          { status: header.status, so_ct: header.so_ct }, { status: VOUCHER_STATUS.POSTED, so_ct: header.so_ct },
+          req.ip, req.get('user-agent'));
         await transaction.commit();
         results.push({ id, success: true, message: 'Ghi sổ thành công.' });
       } catch (postErr) {

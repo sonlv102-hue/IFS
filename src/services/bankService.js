@@ -6,6 +6,7 @@
  * Quy tắc: TK kế toán phải là TK chi tiết thuộc nhóm 112; loại tiền phải có trong currencies.
  */
 import { sql, poolPromise } from '../config/db.js';
+import { checkPostingAccount } from './postingEngine.js';
 
 async function assertValidPayload(pool, { account_no, bank_name, tk, ma_nt, ma_dvcs }) {
   if (!account_no || !String(account_no).trim()) throw new Error('Số tài khoản ngân hàng là bắt buộc.');
@@ -16,13 +17,9 @@ async function assertValidPayload(pool, { account_no, bank_name, tk, ma_nt, ma_d
   if (!tkTrim.startsWith('112')) {
     throw new Error(`Tài khoản kế toán ${tkTrim} không thuộc nhóm 112 — Tiền gửi ngân hàng.`);
   }
-  const tkRs = await pool.request()
-    .input('tk', sql.VarChar, tkTrim)
-    .query(`SELECT
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) = @tk) AS found,
-              (SELECT COUNT(*) FROM dmtk WHERE RTRIM(tk) <> @tk AND RTRIM(tk) LIKE @tk + '%') AS children`);
-  if (!tkRs.recordset[0].found) throw new Error(`Tài khoản ${tkTrim} không tồn tại trong hệ thống tài khoản.`);
-  if (tkRs.recordset[0].children > 0) {
+  const tkCheck = await checkPostingAccount(pool, tkTrim);
+  if (!tkCheck.found) throw new Error(`Tài khoản ${tkTrim} không tồn tại trong hệ thống tài khoản.`);
+  if (!tkCheck.isPosting) {
     throw new Error(`Tài khoản ${tkTrim} là tài khoản tổng hợp — phải chọn tài khoản chi tiết.`);
   }
 

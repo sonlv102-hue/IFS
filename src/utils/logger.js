@@ -9,8 +9,10 @@ import { sql, poolPromise } from '../config/db.js';
  * @param {object|null} oldValues Giá trị trước khi thay đổi (JSON)
  * @param {object|null} newValues Giá trị sau khi thay đổi (JSON)
  * @param {string|null} ipAddress Địa chỉ IP client
+ * @param {string|null} userAgent User-Agent của client (IFS-G1-AUDIT-LOG-T01, migration 029)
+ * @param {string|null} note Ghi chú ngữ cảnh thao tác (IFS-G1-AUDIT-LOG-T01, migration 029)
  */
-export async function logAudit(username, action, tableName, recordId, oldValues = null, newValues = null, ipAddress = null) {
+export async function logAudit(username, action, tableName, recordId, oldValues = null, newValues = null, ipAddress = null, userAgent = null, note = null) {
   try {
     const pool = await poolPromise;
     await new sql.Request(pool)
@@ -21,9 +23,11 @@ export async function logAudit(username, action, tableName, recordId, oldValues 
       .input('oldValues', sql.NVarChar, oldValues ? JSON.stringify(oldValues) : null)
       .input('newValues', sql.NVarChar, newValues ? JSON.stringify(newValues) : null)
       .input('ip', sql.VarChar, ipAddress)
+      .input('userAgent', sql.NVarChar, userAgent)
+      .input('note', sql.NVarChar, note)
       .query(`
-        INSERT INTO audit_logs (user_id, action, table_name, record_id, old_values, new_values, ip_address)
-        VALUES (@userId, @action, @tableName, @recordId, @oldValues, @newValues, @ip)
+        INSERT INTO audit_logs (user_id, action, table_name, record_id, old_values, new_values, ip_address, user_agent, note)
+        VALUES (@userId, @action, @tableName, @recordId, @oldValues, @newValues, @ip, @userAgent, @note)
       `);
   } catch (err) {
     console.error('Failed to write audit log:', err);
