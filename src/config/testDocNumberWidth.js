@@ -9,6 +9,10 @@
 // xem acceptance/DB-FIELD-WIDTH-T01.md mục rà soát). Mỗi luồng: tạo chứng từ với số dài SÁT NGƯỠNG
 // (bằng đúng giới hạn VARCHAR của cột nguồn) -> ghi sổ qua PostingEngine -> xác nhận (1) ghi sổ
 // THÀNH CÔNG (không còn lỗi truncation) và (2) ct00.so_ct lưu ĐÚNG NGUYÊN VĂN, không bị cắt bớt.
+//
+// [9] bổ sung theo yêu cầu rà soát thêm luồng lương/BHXH (LG1/BH1): payrollService/insuranceService
+// không truyền ev.soCt nên PostingEngine tự dùng sttRec (luôn ngắn) -> miễn nhiễm mismatch này về mặt
+// cấu trúc. Kiểm chứng bằng dữ liệu LG1/BH1 thật đã ghi sổ trong MinERP_DEV, không cần tạo run mới.
 
 import { sql, poolPromise } from '../config/db.js';
 
@@ -187,6 +191,21 @@ async function runTest() {
       assert(r.DATA_TYPE === 'char' && r.CHARACTER_MAXIMUM_LENGTH === 16,
         `${r.TABLE_NAME}.so_ct vẫn char(16), khớp ct00 — không có mismatch (thiết kế gốc đã nhất quán)`);
     }
+
+    // ========== [9] LƯƠNG/BHXH (LG1/BH1) — xác nhận miễn nhiễm vì không truyền soCt ==========
+    console.log('[9] LƯƠNG/BHXH (LG1/BH1): payrollService/insuranceService không truyền ev.soCt cho');
+    console.log('    PostingEngine.postEvent() (xác nhận qua grep mã nguồn) -> so_ct luôn = sttRec tự sinh');
+    console.log('    (dạng MaCt+YYMM+seq, luôn ngắn) -> không thể mismatch dù dữ liệu nguồn dài bao nhiêu.');
+    console.log('    Kiểm chứng bằng dữ liệu LG1/BH1 thật đã từng ghi sổ trong MinERP_DEV (ct00 + ct00history):');
+    const payrollRs = await pool.request().query(`
+      SELECT RTRIM(stt_rec) AS stt_rec, RTRIM(so_ct) AS so_ct FROM ct00 WHERE ma_ct IN ('LG1','BH1')
+      UNION ALL
+      SELECT RTRIM(stt_rec) AS stt_rec, RTRIM(so_ct) AS so_ct FROM ct00history WHERE ma_ct IN ('LG1','BH1')`);
+    assert(payrollRs.recordset.length > 0, `có dữ liệu LG1/BH1 thật để kiểm chứng (tìm thấy ${payrollRs.recordset.length} dòng)`);
+    const mismatchRow = payrollRs.recordset.find((r) => r.so_ct !== r.stt_rec);
+    assert(!mismatchRow, mismatchRow
+      ? `LG1/BH1 stt_rec="${mismatchRow.stt_rec}" có so_ct="${mismatchRow.so_ct}" KHÁC stt_rec — vi phạm giả định miễn nhiễm`
+      : `toàn bộ ${payrollRs.recordset.length} dòng LG1/BH1 (ct00 + ct00history) có so_ct = stt_rec (chưa từng có so_ct dài riêng)`);
 
     console.log('==================================================');
     console.log('✅ ALL DB-FIELD-WIDTH-T01 TESTS PASSED');

@@ -51,8 +51,9 @@ File sửa: `server.js` (route `GET /api/v1/exceptions`, permission `reports.vie
   hạch toán và Exception Center).
 - `testExceptionCenter.js` mới — **13/13 PASS** (401 không token, tạo ngoại lệ thật, đếm đúng, lọc theo
   module/severity, `summary.by_module` cộng đúng bằng `summary.total`, dọn dẹp).
-- `npm test` toàn bộ — **27/27 bộ PASS**, exit code 0 (đã cập nhật `testNavigationRegistry.js` thêm
-  `exception-center` vào `KNOWN_VIEWS`).
+- `npm test` toàn bộ — **25/25 bộ PASS**, exit code 0 (đã cập nhật `testNavigationRegistry.js` thêm
+  `exception-center` vào `KNOWN_VIEWS`). [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi
+  nhầm "27/27 bộ", số thật = 25.]
 
 ## Giới hạn
 

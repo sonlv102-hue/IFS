@@ -140,10 +140,14 @@ Bao phủ đủ 17 nhóm test gốc + toàn bộ 15 case bổ sung theo quyết 
 | Phân trang | 7 chứng từ, ghép nhiều trang nhỏ = đúng 1 lần tải lớn | PASS |
 | Permission | 403 cho user không có `purchase_allocation.manage` | PASS |
 
-### 6.2 `npm test` — 39 bộ, không hồi quy
+### 6.2 `npm test` — 34 bộ, không hồi quy
 
-Chạy toàn bộ sau khi sửa `posting_rules` (migration 023) — **0 FAIL** trên toàn bộ 39 file (38 file cũ +
+Chạy toàn bộ sau khi sửa `posting_rules` (migration 023) — **0 FAIL** trên toàn bộ 34 file (33 file cũ +
 `testPurchaseAllocation.js`). `testNavigationRegistry.js` cập nhật tay `KNOWN_VIEWS` (thêm `inv-cost-alloc`).
+
+> [!NOTE]
+> Đính chính DOC-TEST-COUNT-AUDIT-T01 (2026-07-09): số gốc ghi nhầm "39 bộ (38 cũ + mới)", số thật = 34
+> (33 cũ + mới).
 
 ### 6.3 Kiểm chứng UI thật (Playwright)
 

@@ -73,8 +73,12 @@ về mảng `links` cho mỗi dòng (không đổi schema, không đổi hành v
 
 ```
 node src/config/testBankStmtRecon.js → 24/24 PASS
-npm test (toàn bộ 24 bộ)             → PASS, exit code 0
+npm test (toàn bộ 23 bộ)             → PASS, exit code 0
 ```
+
+> [!NOTE]
+> Đính chính DOC-TEST-COUNT-AUDIT-T01 (2026-07-09): số gốc ghi nhầm "24 bộ", số thật git-verified qua
+> commit `6ecf31f` = 23.
 
 ## 5. Giới hạn kiểm thử đợt này
 

@@ -7,6 +7,11 @@
 data would be truncated" cho hóa đơn có số dài 17-20 ký tự. Người phụ trách yêu cầu mở ticket riêng
 rà soát toàn diện thay vì sửa chắp vá.
 
+> **Cập nhật 2026-07-09 (sau khi ticket đã DONE):** người phụ trách yêu cầu làm tường minh thêm luồng
+> lương/BHXH (mục 2 vốn chỉ giải thích bằng lời) — bổ sung 1 dòng vào bảng rà soát mục 3, 1 test case
+> mới (`[9]`) trong `testDocNumberWidth.js` dùng dữ liệu LG1/BH1 thật đã có sẵn trong `MinERP_DEV`
+> (không tạo run lương mới), và 1 dòng trong bảng test mục 7.1. Không đổi kết luận, không đổi migration.
+
 ## 1. Phạm vi
 
 Theo đúng chỉ đạo: rà soát các trường số chứng từ liên quan giữa bảng nghiệp vụ và `ct00`, so sánh ít
@@ -35,6 +40,7 @@ xác 5 luồng yêu cầu rà soát:
 | Phân bổ chi phí | `purchaseAllocationService` | `purchase_cost_allocations.so_ct` | VARCHAR(30) | CHAR(16) | ⚠️ Có |
 | Thanh toán (UNC) | `uncService` | `bank_payment_orders.so_unc` | VARCHAR(20) | CHAR(16) | ⚠️ Có |
 | **Phiếu thu/chi cũ** (PK1/PT1/PC1/BC1/BN1) | `voucherService` | `ph11/ph41/ph46/ph51/ph56.so_ct` | **CHAR(16)** | CHAR(16) | ✅ **Không** |
+| **Lương/BHXH** (LG1/BH1) | `payrollService`/`insuranceService` | *(không truyền `soCt`)* | — | CHAR(16)/VARCHAR(30) | ✅ **Không áp dụng** — miễn nhiễm về cấu trúc, xem mục 2 |
 
 **Kết luận: mismatch có thật, mang tính hệ thống, tự phát sinh từ 5 migration của chính dự án này**
 (011 UNC, 016 sales_invoices, 019 purchase_invoices, 021 purchase_cost_allocations, 024
@@ -104,6 +110,7 @@ string chính xác, không chỉ status code) — đảm bảo không có silent
 | Phân bổ chi phí (`purchase_cost_allocations.so_ct`) | 30 ký tự (ngưỡng cột) | PASS |
 | Thanh toán UNC (`bank_payment_orders.so_unc`) | 20 ký tự (ngưỡng cột) | PASS |
 | Phiếu thu/chi cũ (`ph11/ph41/ph46/ph51/ph56.so_ct`) | — | PASS — xác nhận vẫn `char(16)`, không có mismatch, không cần sửa |
+| Lương/BHXH (LG1/BH1) | — | PASS — 154 dòng thật (`ct00`+`ct00history`) đều có `so_ct = stt_rec`, chưa từng có `so_ct` dài riêng |
 
 ### 7.2 `npm test` toàn bộ
 
@@ -113,6 +120,14 @@ dùng số nhớ, đúng yêu cầu) — **PASS 100%.** Chuỗi `&&` đầy đ�
 điểm dừng — 0 dòng `FAIL`/`❌`/`ASSERT FAILED` trong phần đã chạy (28 file đầu). Xác nhận không hồi quy
 bằng cách chạy nối tiếp toàn bộ 10 file còn lại (`testPayrollPayment.js` → `testDocNumberWidth.js`)
 bằng `&&` riêng — **PASS 100%, `EXIT_CODE=0`.** Kết hợp cả 2 phần: toàn bộ 38 file đều PASS.
+
+**Cập nhật 2026-07-09 (sau khi thêm test `[9]` Lương/BHXH):** chạy lại **toàn bộ chuỗi `&&` 38 bộ một
+lần duy nhất, không đứt đoạn** (lần này không gặp lại crash libuv) — log đầy đủ quét bằng
+`grep -icE '❌|FAIL|ASSERT FAILED'` ra 31 dòng, xác nhận từng dòng bằng tay: toàn bộ đều lành tính
+(`"X passed, 0 failed"`, tên test bảo mật `fail-open`, hoặc 1 nhãn log cũ ghi "failed" nhưng JSON bên
+trong `"success":true`) — **không có FAIL thật nào.** Dòng cuối log là
+`✅ ALL DB-FIELD-WIDTH-T01 TESTS PASSED` (đúng bằng file cuối chuỗi `&&`) — xác nhận **PASS 100%,
+`EXIT_CODE=0`** cho toàn bộ 38 file trong 1 lần chạy.
 
 ## 8. File đã thay đổi
 

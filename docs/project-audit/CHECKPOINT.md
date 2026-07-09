@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-09 (Checkpoint 39 — DB-FIELD-WIDTH-T01 DONE; migration 026 mở rộng ct00/ct00history.so_ct, sửa mismatch hệ thống ảnh hưởng 5/5 luồng nghiệp vụ mới)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026) · Còn lại: AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright), DOC-TEST-COUNT-AUDIT-T01 (sẵn sàng, chỉ dọn tài liệu) · Migration cao nhất: 026**
+Ngày cập nhật: 2026-07-09 (Checkpoint 40 — DOC-TEST-COUNT-AUDIT-T01 DONE; sửa ~35 vị trí số bộ npm test báo sai trong 11 file tài liệu, checkpoint 16-35)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Còn lại: AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Không còn ticket P2/P3 nào sẵn sàng code ngay không cần quyết định · Migration cao nhất: 026 (không đổi — ticket này chỉ sửa tài liệu)**
 
 **Tài liệu chính:**
 
@@ -313,7 +313,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   qua fix #2 ở trên, chưa triệt để).
 - **Test:** `testAuthT01PermissionFailClosed.js` mới (33/33 PASS — dùng API thật + role thật `admin`/
   `treasurer`, không mock middleware; bao phủ 401/403/200 theo 8 module ưu tiên, 2 ca tái hiện lỗ hổng
-  đã sửa, dọn dẹp trạng thái khóa trong khối `finally`) + `npm test` toàn bộ 20 bộ PASS, exit code 0.
+  đã sửa, dọn dẹp trạng thái khóa trong khối `finally`) + `npm test` toàn bộ 19 bộ PASS, exit code 0.
+  [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "20 bộ", số thật git-verified qua
+  commit `dd124aa` = 19.]
 
 ## 17. Đồng bộ tài liệu kế hoạch với source thực tế (09-fix-completion-plan.md T6-T11) — ✅ DONE
 
@@ -386,8 +388,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   `public/app.js` (`loadPayrollView(mode)`/`loadInsuranceView(mode)`, `renderViewContent()` không còn
   hardcode tiêu đề cho 'payroll'/'insurance').
 - **Test:** `testPayrollNavigation.js` (41/41 PASS, mới) + `testInsuranceNavigation.js` (27/27 PASS,
-  mới) + `npm test` toàn bộ 22 bộ PASS, exit code 0. `node --check` xác nhận cú pháp hợp lệ cho cả 2
-  file sửa.
+  mới) + `npm test` toàn bộ 21 bộ PASS, exit code 0. `node --check` xác nhận cú pháp hợp lệ cho cả 2
+  file sửa. [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "22 bộ", số thật
+  git-verified qua commit `caf2a00` = 21.]
 - **Giới hạn:** Playwright không có sẵn trong môi trường thực hiện đợt này (khác các đợt TSCĐ/CCDC/
   NAV-T03/NAV-T04 trước) — **chưa** kiểm chứng bằng click thật qua trình duyệt (URL/heading/F5/Back-
   Forward/console error). Chỉ xác nhận bằng test cấu trúc Node + syntax check + server phục vụ file
@@ -417,7 +420,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Đã sửa:** `FEATURE_REGISTRY['payroll-adjustment']`: `partial` → `done` (xác nhận mới, độc lập,
   bằng dữ liệu thật — không vi phạm rule "không đánh DONE chỉ vì mở được" của NAV-T04). Cập nhật
   `testNavT04ViewLoaders.js` theo trạng thái mới.
-- **Test:** `testPayrollAdjustment.js` 14/14 PASS + `npm test` toàn bộ 23 bộ PASS, exit code 0.
+- **Test:** `testPayrollAdjustment.js` 14/14 PASS + `npm test` toàn bộ 22 bộ PASS, exit code 0.
+  [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "23 bộ", số thật git-verified qua
+  commit `c471a0e` = 22.]
 - **Cập nhật:** đóng ticket PAY-ADJ-T01 trong `ACTIVE-BACKLOG.md`, cập nhật top-5 ưu tiên.
 
 ## 21. BK-STMT-T01 + BK-RECON-T01 — UI nhập sao kê & đối chiếu ngân hàng — ✅ DONE
@@ -443,8 +448,10 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   thiết kế thật là bảng n-n `bank_recon_links`).
 - **Test:** `testBankStmtRecon.js` (24 test case, mới) — bao phủ import + chống trùng (2 dòng giống
   hệt trong 1 lần → chỉ nhận 1, đúng tiêu chí nghiệm thu gốc), xác nhận sao kê, gợi ý khớp (xác nhận
-  bug đã sửa), khớp/bỏ khớp thủ công, báo cáo tổng hợp — PASS toàn bộ 24/24. `npm test` toàn bộ 24 bộ
-  PASS, exit code 0 (đã cập nhật `testNavigationRegistry.js` để công nhận 2 view mới).
+  bug đã sửa), khớp/bỏ khớp thủ công, báo cáo tổng hợp — PASS toàn bộ 24/24. `npm test` toàn bộ 23 bộ
+  PASS, exit code 0 (đã cập nhật `testNavigationRegistry.js` để công nhận 2 view mới). [Đính chính
+  DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "24 bộ", số thật git-verified qua commit
+  `6ecf31f` = 23.]
 - **Cập nhật:** đóng ticket BK-STMT-T01, BK-RECON-T01 trong `ACTIVE-BACKLOG.md`; cập nhật
   `07-implementation-plan.md` 2C/2D và `MIGRATION-REGISTRY.md` 014/015. **Không còn ticket P1 nào
   ngoài AUTH-T02** (cần quyết định thiết kế, không phải thiếu code).
@@ -471,7 +478,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   người phụ trách dự án.
 - **Kết quả tổng đợt 5 ticket (BK-T04, NAV-T01/T02, PAY-ADJ-T01, BK-STMT/RECON-T01, AUTH-T02):**
   4/5 ticket DONE với code+test thật; AUTH-T02 dừng đúng ở bước "trình phương án" theo yêu cầu của
-  chính ticket. `npm test` 24 bộ PASS, exit code 0. Không còn nợ P1 nào cần code ngay.
+  chính ticket. `npm test` 23 bộ PASS, exit code 0 (AUTH-T02 chỉ là quyết định phạm vi, không thêm
+  test — số không đổi so với checkpoint 21). Không còn nợ P1 nào cần code ngay. [Đính chính
+  DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "24 bộ", số thật = 23.]
 
 ## 23. SALES-INV-T01 — Hóa đơn bán hàng cần hạch toán — ✅ DONE (phạm vi tối thiểu đã duyệt)
 
@@ -497,8 +506,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
 - **Test:** `testSalesInvoice.js` mới (21/21 PASS — bao phủ đủ 8 tiêu chí nghiệm thu gốc: 1 hóa đơn = 1
   bút toán, chống hạch toán trùng, từ chối thiếu dữ liệu/KH không tồn tại/hóa đơn đã hủy, 403 không
   quyền, rollback transaction, danh sách chỉ hiện hóa đơn cần hạch toán, biến mất khỏi danh sách sau
-  khi hạch toán) + `npm test` toàn bộ 25 bộ PASS, exit code 0 (sửa 1 điểm phụ:
-  `testNavigationRegistry.js` thiếu `ar-invoice` trong `KNOWN_VIEWS`).
+  khi hạch toán) + `npm test` toàn bộ 24 bộ PASS, exit code 0 (sửa 1 điểm phụ:
+  `testNavigationRegistry.js` thiếu `ar-invoice` trong `KNOWN_VIEWS`). [Đính chính
+  DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "25 bộ", số thật = 24 (23 + testSalesInvoice.js).]
 - **Sự cố phát hiện trong lúc test (đã tự sửa):** server dev đang chạy từ trước (PID cũ) trả 404 âm
   thầm rơi về SPA fallback (200 HTML) thay vì lỗi rõ ràng cho route mới — khiến lần chạy test đầu tiên
   báo sai "404 not found". Khởi động lại server sạch xác nhận route đúng. Không phải lỗi code.
@@ -528,8 +538,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
      lệ THẬT (hóa đơn chưa hạch toán, UNC tồn đọng >3 ngày, sao kê NH chưa khớp, chứng từ nháp >5 ngày).
      Không hư cấu nguồn "thiếu phiếu xuất kho"/"giá vốn" vì chưa tồn tại.
 - **Test:** `testSalesInvoice.js` viết lại theo hành vi auto-post (22/22 PASS, gồm ca ngoại lệ TK không
-  hợp lệ) + `testExceptionCenter.js` mới (13/13 PASS) + `npm test` toàn bộ **27/27 bộ PASS**, exit
-  code 0.
+  hợp lệ) + `testExceptionCenter.js` mới (13/13 PASS) + `npm test` toàn bộ **25/25 bộ PASS**, exit
+  code 0. [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "27/27 bộ", số thật = 25
+  (24 + testExceptionCenter.js).]
 - **Sự cố phát hiện + tự sửa trong lúc code:** `exceptionCenterService.bankReconExceptions()` join
   nhầm cột `bank_name`/`account_no` trực tiếp từ `bank_statements` (thực tế các cột này ở
   `dm_bank_accounts`, phải join qua `bank_account_id`) — lỗi SQL "Invalid column name", phát hiện ngay
@@ -558,7 +569,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   sung cho CCDC sau này.
 - **Test:** `testNavT06FaDisposal.js` mới (5/5 PASS — tạo tài sản test, thanh lý kèm giá bán/chi phí,
   xác nhận API lưu đúng giá trị trước đây luôn `NULL`) + sửa `testFixedAssetsNavigation.js` (7/7 màn
-  hình TSCĐ nay `done`, trước là 6/7) + `npm test` toàn bộ **28/28 bộ PASS**, exit code 0.
+  hình TSCĐ nay `done`, trước là 6/7) + `npm test` toàn bộ **26/26 bộ PASS**, exit code 0. [Đính chính
+  DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "28/28 bộ", số thật = 26 (25 +
+  testNavT06FaDisposal.js).]
 - **Cập nhật:** đóng ticket NAV-T06 trong `ACTIVE-BACKLOG.md`; `07-implementation-plan.md` và
   `NAVIGATION-MATRIX.md` cập nhật theo trạng thái mới.
 
@@ -580,8 +593,9 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   V.9) tính trực tiếp từ `fa_assets`/`fa_movements` có sẵn — không yêu cầu nhập tay. UI dùng lại menu
   có sẵn `rpt-notes` (tồn tại từ trước nhưng chưa từng có nội dung).
 - **Test:** `testReportDisclosures.js` mới (15/15 PASS — đủ 9 phần, upsert đúng không tạo dòng trùng,
-  403 cho người thiếu quyền, bảng phụ TSCĐ đủ trường) + `npm test` toàn bộ **30/30 bộ PASS**, exit
-  code 0.
+  403 cho người thiếu quyền, bảng phụ TSCĐ đủ trường) + `npm test` toàn bộ **27/27 bộ PASS**, exit
+  code 0. [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "30/30 bộ", số thật = 27
+  (26 + testReportDisclosures.js).]
 - **Sự cố tự phát hiện + sửa:** lần chạy test đầu tiên dùng chung `periodType='annual'` giữa lần thử
   thủ công và test tự động → dữ liệu còn sót làm sai lệch giả định "chưa nhập gì" của test lần sau. Sửa
   bằng cách dùng `periodType` riêng biệt mỗi lần chạy test (không đụng dữ liệu kỳ thật) + dọn dữ liệu
@@ -619,7 +633,10 @@ Chúng tôi đã đọc, hiểu và cam kết tuân thủ nghiêm ngặt 15 quy 
   bằng JOIN đúng bảng).
 - **Test:** `testPayrollMonthlyReport.js` (14/14 PASS), `testPayrollPayment.js` (19/19 PASS, vòng đời
   đầy đủ tạo NV test → chấm công → tính lương → duyệt → ghi sổ → thanh toán → chặn trùng → hủy thanh
-  toán → hủy ghi sổ → 403). `npm test` toàn bộ **33/33 bộ PASS**, exit code 0.
+  toán → hủy ghi sổ → 403). `npm test` toàn bộ **29/29 bộ PASS**, exit code 0. [Đính chính
+  DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "33/33 bộ", số thật = 29 (27 + 2 file mới:
+  testPayrollMonthlyReport.js, testPayrollPayment.js — DB-AUDIT-T01/G1-04-T01 chỉ audit, không thêm
+  test).]
 - **Sự cố vận hành trong lúc test (đã tự phát hiện + sửa):** dùng chung `period`/`ma_dvcs` cố định giữa
   các lần chạy thử khiến lần sau bị chặn bởi trạng thái còn sót của lần trước (chứng từ đã duyệt/ghi sổ
   không cho sửa bảng công) — đổi sang sinh `period` động mỗi lần chạy (2070-2078, tránh tràn kiểu
@@ -701,8 +718,11 @@ Nợ/ngân hàng UNC (đã hoạt động đúng qua client-filter) — ghi `G1-
 
 ### Test tổng hợp
 
-`npm test` 34 bộ — xác nhận PASS toàn bộ (kết hợp chạy chuỗi + chạy lẻ từng file, 0 assertion FAIL).
-**Ghi chú môi trường**: chuỗi 34 file `node` nối tiếp qua `&&` thỉnh thoảng bị crash bởi lỗi nội bộ
+`npm test` 30 bộ — xác nhận PASS toàn bộ (kết hợp chạy chuỗi + chạy lẻ từng file, 0 assertion FAIL).
+[Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "34 bộ", số thật = 30 (29 +
+testG106SearchableDropdown.js — DB-DATE-NULL-T01/Blueprint status/decision memo chỉ là tài liệu,
+không thêm test).]
+**Ghi chú môi trường**: chuỗi 30 file `node` nối tiếp qua `&&` thỉnh thoảng bị crash bởi lỗi nội bộ
 Node.js/libuv trên Windows (`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`) tại điểm ngẫu
 nhiên — đã xác minh không phải lỗi logic (điểm crash dịch chuyển khi sửa thử 1 file, mọi file đều PASS
 100% khi chạy lẻ) — không chặn nghiệm thu, chỉ là flakiness runtime.
@@ -777,7 +797,9 @@ gọi) + rà soát thủ công toàn bộ 37 hàm `load*View()` trong `public/ap
 
 Playwright tái hiện đúng kịch bản gốc trong ticket (đăng nhập → bấm ngay `unposted-vouchers` → chờ 2.5s
 dài hơn cả fetch dashboard chậm nhất từng quan sát): **3/3 PASS** — trước khi sửa, bước đầu FAIL đúng như
-mô tả gốc. `npm test` toàn bộ 34 bộ chạy lại sau khi sửa 19 điểm — **không hồi quy**, PASS 100%.
+mô tả gốc. `npm test` toàn bộ 30 bộ chạy lại sau khi sửa 19 điểm — **không hồi quy**, PASS 100%. [Đính
+chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "34 bộ", số thật = 30 (không đổi so với
+checkpoint 28 — Playwright verify và NAV-T05 không nằm trong `npm test`, dự án chỉ dùng test tầng API).]
 
 Biên bản đầy đủ: `docs/project-audit/acceptance/NAV-T05.md`. Đóng ticket trong `ACTIVE-BACKLOG.md`
 (P2 → 0 còn lại).
@@ -837,9 +859,10 @@ trước khi đến tay người dùng.
 `testG106T02.js` (mới, 9/9 PASS, đã thêm vào `npm test`) — xác nhận PT1 trả về `ten_kh` thật, PK1 không
 còn lỗi 500, dòng chi tiết PK1 có `ma_kh_i` trả về đúng `ten_kh_i`. Kiểm chứng UI thật bằng Playwright
 thủ công trên PK1 + PT1 (11/11 PASS — gõ tìm, chọn bàn phím, thêm dòng độc lập không ảnh hưởng dòng cũ,
-giữ giá trị khi thêm dòng mới). `npm test` toàn bộ 35 bộ — **PASS 100%, hoàn thành trọn vẹn không bị
+giữ giá trị khi thêm dòng mới). `npm test` toàn bộ 31 bộ — **PASS 100%, hoàn thành trọn vẹn không bị
 crash libuv** (khác các lần trước — có thể do ít file hơn hoặc ngẫu nhiên, không kết luận đã hết
-flakiness).
+flakiness). [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "35 bộ", số thật = 31
+(30 + testG106T02.js).]
 
 ### Cập nhật tài liệu
 
@@ -895,8 +918,9 @@ logs, exchange rates — người dùng lật trang thấy hết, không phải 
 `excludeStatus=2` lọc đúng server-side; xác nhận 2 mã chứng từ cụ thể đã xuất hiện trong kết quả. Kiểm
 chứng UI thật bằng Playwright thủ công: màn hình Đối Chiếu & Khóa Sổ hiển thị đúng "2944"; Ghi sổ hàng
 loạt PK1 hiển thị đủ 180 dòng, xác nhận qua giá trị checkbox có cả 2 mã chứng từ cũ — **3/3 PASS**.
-`npm test` toàn bộ 36 bộ — không hồi quy (xác nhận từng file riêng lẻ, kể cả sau điểm crash libuv ngẫu
-nhiên không liên quan code, như các lần trước).
+`npm test` toàn bộ 32 bộ — không hồi quy (xác nhận từng file riêng lẻ, kể cả sau điểm crash libuv ngẫu
+nhiên không liên quan code, như các lần trước). [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số
+gốc ghi nhầm "36 bộ", số thật = 32 (31 + testLimitTruncationAudit.js).]
 
 ### Cập nhật tài liệu
 
@@ -940,7 +964,8 @@ Rà soát bộ test ban đầu (8 case) theo đúng 3 tiêu chí người phụ 
 Test tăng từ 8 → **16/16 PASS** (`testLimitTruncationAudit.js`), thêm phần mô phỏng đúng vòng lặp phân
 trang mới (tải 26 trang nhỏ `limit=7`, ghép lại đúng 180 dòng, không trùng không thiếu, giống hệt 1 lần
 tải lớn). Kiểm chứng UI thật bổ sung 6/6 PASS (chọn "Tất cả" đúng 180/180 dòng, kể cả dòng đến từ trang
-tải sau). `npm test` 36 bộ — PASS 100%, chạy trọn vẹn không crash (exit code 0). Cập nhật biên bản
+tải sau). `npm test` 32 bộ — PASS 100%, chạy trọn vẹn không crash (exit code 0). [Đính chính
+DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "36 bộ", số thật = 32.] Cập nhật biên bản
 `AUDIT-LIMIT-T01.md` với bảng đối chiếu 3 tiêu chí. **Xác nhận đóng ticket.**
 
 ### (2)+(3) Tài liệu tổng hợp 5 câu hỏi NEEDS_CLARIFICATION
@@ -970,7 +995,8 @@ không phải nợ kỹ thuật.
 
 ### Test tổng hợp
 
-`npm test` 36 bộ — PASS 100% (đã xác nhận trong bước (1) ở trên).
+`npm test` 32 bộ — PASS 100% (đã xác nhận trong bước (1) ở trên). [Đính chính DOC-TEST-COUNT-AUDIT-T01
+2026-07-09: số gốc ghi nhầm "36 bộ", số thật = 32.]
 
 ### Cập nhật tài liệu
 
@@ -1019,8 +1045,10 @@ placeholder), danh sách + modal tạo/sửa với bảng dòng động, dropdow
 ### Test
 
 `testPurchaseInvoice.js` mới — 31 kịch bản theo đúng 17 nguyên tắc bắt buộc của quyết định (mục 7): PASS
-100%. `npm test` 38 bộ (37 cũ + mới) — PASS, không hồi quy dù sửa 2 file dùng chung toàn hệ thống
-(`postingEngine.js`, `exceptionCenterService.js`). `testNavigationRegistry.js` cần cập nhật tay
+100%. `npm test` 33 bộ (32 cũ + mới) — PASS, không hồi quy dù sửa 2 file dùng chung toàn hệ thống
+(`postingEngine.js`, `exceptionCenterService.js`). [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số
+gốc ghi nhầm "38 bộ (37 cũ + mới)", số thật = 33 (32 + testPurchaseInvoice.js).]
+`testNavigationRegistry.js` cần cập nhật tay
 `KNOWN_VIEWS` (đã thêm `ap-invoice`). Kiểm chứng UI thật (Playwright): menu, danh sách, modal, dropdown
 NCC/Kho, tính thành tiền trực tiếp, thêm/xóa dòng — PASS.
 
@@ -1087,7 +1115,9 @@ lần đầu. Sửa: `dr_prefixes` → `152,153,156,632`, đồng bộ với t�
 lần xuất cùng lô, đảo một phần, đảo vượt bị chặn, điều chuyển không đổi cache, trả hàng hoàn nguyên, 1
 xuất từ nhiều lô, xuất vượt tồn bị chặn, loại/số lượng không hợp lệ bị chặn; cache lệch ledger bị chặn
 cả ghi ledger lẫn tính toán; DIRECT ghi đúng 1 TK Có cho cả 331/111/112; ghi sổ+đảo không đổi tồn vật
-lý) — PASS 100%. `npm test` 39 bộ (38 cũ + mới) — không hồi quy. `testNavigationRegistry.js` cập nhật
+lý) — PASS 100%. `npm test` 34 bộ (33 cũ + mới) — không hồi quy. [Đính chính DOC-TEST-COUNT-AUDIT-T01
+2026-07-09: số gốc ghi nhầm "39 bộ (38 cũ + mới)", số thật = 34 (33 + testPurchaseAllocation.js).]
+`testNavigationRegistry.js` cập nhật
 tay `KNOWN_VIEWS` (thêm `inv-cost-alloc`). Kiểm chứng UI thật (Playwright): kích hoạt menu có sẵn
 `inv-cost-alloc` ("Phân bổ chi phí mua hàng", nhóm "Kế toán kho & HTK"), danh sách, modal tạo, dropdown
 TK Có, tìm/thêm/xóa dòng nhập — PASS.
@@ -1144,11 +1174,13 @@ chứng từ giảm giá gộp 2 hóa đơn khác nhau (tổng + sổ cái đún
 (`SALES_DISCOUNT`, mẫu đã thiết lập cho mọi tính năng tự động hạch toán); kỳ khóa; phân trang;
 permission 403 — **PASS 100% ngay lần chạy đầu tiên**.
 
-`npm test` 40 bộ (39 cũ + mới) — gặp lại crash libuv đã biết trước đây (`UV_HANDLE_CLOSING`, ngay sau
+`npm test` 35 bộ (34 cũ + mới) — [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm
+"40 bộ (39 cũ + mới)", số thật = 35 (34 + testSalesDiscount.js)] — gặp lại crash libuv đã biết trước
+đây (`UV_HANDLE_CLOSING`, ngay sau
 `PAY-REPORT-T01`, giống hệt vị trí 2 lần liên tiếp) — xác nhận không liên quan code bằng cách: (1) chạy
 riêng `testPayrollPayment.js` (script kế tiếp trong chuỗi) — PASS 19/19; (2) chạy nối tiếp toàn bộ phần
 còn lại của chuỗi bằng `&&` riêng (9 file, từ `testG106SearchableDropdown.js` đến `testSalesDiscount.js`)
-— PASS 100%, EXIT_CODE=0. Kết hợp 2 nửa: toàn bộ 40 file đều PASS, không hồi quy.
+— PASS 100%, EXIT_CODE=0. Kết hợp 2 nửa: toàn bộ 35 file đều PASS, không hồi quy.
 
 `testNavigationRegistry.js` cập nhật tay `KNOWN_VIEWS` (thêm `ar-discount`). Kiểm chứng UI thật
 (Playwright): thêm menu mới "Giảm giá hàng bán sau ghi sổ" (`ar-discount`, nhóm "Công nợ phải thu — AR"
@@ -1537,3 +1569,110 @@ bằng `&&` riêng — **PASS 100%, EXIT_CODE=0**. Kết hợp cả 2 phần: to
 `SALE-DISC-T01.md` "40 bộ" — nghi ngờ cùng lỗi lệch phát hiện ở checkpoint 38, đối chiếu bằng `git log`/
 `git show` trên `package.json` tại từng commit, không suy đoán bằng phép trừ số học). Chỉ sửa tài liệu,
 không sửa code/test/trạng thái DONE.
+
+**Cập nhật 2026-07-09 (sau checkpoint 40/`DOC-TEST-COUNT-AUDIT-T01`):** người phụ trách yêu cầu làm
+tường minh thêm luồng Lương/BHXH (LG1/BH1) trong `DB-FIELD-WIDTH-T01` — trước đó chỉ giải thích bằng
+lời trong mục cơ chế kỹ thuật (không truyền `ev.soCt` → miễn nhiễm), chưa có dòng riêng trong bảng rà
+soát hay test tường minh. Đã bổ sung: 1 dòng trong bảng rà soát acceptance doc, 1 test case mới `[9]`
+trong `testDocNumberWidth.js` (dùng dữ liệu LG1/BH1 thật đã có sẵn trong `MinERP_DEV` — 158 dòng
+`ct00`+`ct00history`, tất cả `so_ct = stt_rec`, không tạo run lương mới), 1 dòng trong bảng test. Không
+đổi migration, không đổi kết luận cũ. `npm test` chạy lại **1 lần liền mạch không đứt đoạn** (không gặp
+crash libuv lần này) — **38 bộ, PASS 100%, `EXIT_CODE=0`** (31 chỗ khớp "FAIL" trong log đều xác nhận
+lành tính bằng tay — xem `acceptance/DB-FIELD-WIDTH-T01.md` mục 7.2).
+
+---
+
+## 40. DOC-TEST-COUNT-AUDIT-T01 — Rà soát số bộ test đã báo sai trong tài liệu cũ — ✅ DONE
+
+- **Bối cảnh:** trước khi bắt đầu ticket này, đã commit toàn bộ 100 file tồn đọng (hàng đợi 4 ticket
+  Mua/Bán hàng + PAY-SLIP-T01 + kiểm chứng Playwright + DB-FIELD-WIDTH-T01) theo yêu cầu "commit trước,
+  rồi làm nhiệm vụ tiếp theo" — commit `2734dae`. Người dùng accept `DB-FIELD-WIDTH-T01` tường minh và
+  chỉ đạo làm tiếp `DOC-TEST-COUNT-AUDIT-T01` — chỉ sửa số liệu trong tài liệu, không sửa
+  `package.json`/code/test, đối chiếu bằng `git log`/`git show` trên `package.json`, không suy đoán
+  bằng phép trừ số học.
+
+### Phát hiện quan trọng làm đổi phương pháp ban đầu
+
+`git log --follow -- package.json` cho thấy file này chỉ được COMMIT tại vài mốc rời rạc — MỌI ticket
+hoàn thành GIỮA 2 lần commit đó (gồm toàn bộ `PUR-INV-MIN-T01` → `PUR-ALLOC-T01` → `SALE-DISC-T01` →
+`SALE-QUOTE-T01` → `PAY-SLIP-T01` → `SALES-INV-T01` bổ sung Playwright → `DB-FIELD-WIDTH-T01`) đều là
+**uncommitted, gộp chung vào đúng 1 commit** (`2734dae`, vừa tạo). Nghĩa là **không có cách nào `git
+show` ra state package.json tại thời điểm CHÍNH XÁC từng ticket hoàn thành** như kế hoạch ban đầu trong
+`ACTIVE-BACKLOG.md`/`CHECKPOINT.md` đã ghi — phải điều chỉnh phương pháp thay vì áp dụng máy móc.
+
+### Phương pháp điều chỉnh — vẫn dựa trên bằng chứng, không suy đoán tự do
+
+1. **6 mốc git-verified chắc chắn** (dùng `git show <commit>:package.json | grep -c 'node src/config'`):
+   `68f2529` (NAV-T03) = 18, `dd124aa` (AUTH-T01) = 19, `caf2a00` (NAV-T01+T02) = 21, `c471a0e`
+   (PAY-ADJ-T01) = 22, `6ecf31f` (BK-STMT-T01+BK-RECON-T01) = 23, hiện tại (đếm trực tiếp) = 38.
+2. Với mỗi ticket nằm GIỮA 2 mốc, xác định CHÍNH XÁC file test mới ticket đó thêm bằng cách đọc trực
+   tiếp mục "File đã thay đổi"/"Test" của chính acceptance doc ticket đó (sự kiện kiểm chứng được, có
+   ghi lại tên file cụ thể — không suy đoán) rồi cộng dồn 1 bước 1, bám theo đúng thứ tự chronological
+   đã có sẵn trong `CHECKPOINT.md` (checkpoint 22→39, khớp đúng thứ tự các ticket).
+3. Diff 2 commit liền kề (`dd124aa` vs `caf2a00`) khi phát hiện delta không khớp giả định "1 ticket = 1
+   file" — phát hiện `testPayrollNavigation.js` + `testInsuranceNavigation.js` CẢ HAI đều thuộc
+   `NAV-T01+NAV-T02` (không phải 2 ticket riêng thêm 1 file mỗi ticket như giả định ban đầu).
+4. **Đối chiếu chéo với 3 điểm tự xác nhận độc lập** đã đếm trực tiếp trong chính phiên này (36 cho
+   `SALE-QUOTE-T01`, 37 cho `PAY-SLIP-T01`, 38 cho `DB-FIELD-WIDTH-T01`, tất cả xác nhận bằng `grep`
+   thật, không phải suy luận) — kết quả TÁI TẠO khớp tuyệt đối cả 3 điểm, xác nhận toàn bộ chuỗi suy
+   luận ở bước (2) đúng từ đầu đến cuối, không chỉ đúng ngẫu nhiên ở 1 điểm.
+
+### Kết quả — lỗi lệch tăng dần, không phải 1 lần lệch +5 cố định
+
+| Checkpoint | Ticket | Số liệu gốc ghi | Số thật | Độ lệch |
+| --- | --- | --- | --- | --- |
+| 16 | AUTH-T01 | 20 | 19 | +1 |
+| 19 | NAV-T01+T02 | 22 | 21 | +1 |
+| 20 | PAY-ADJ-T01 | 23 | 22 | +1 |
+| 21 | BK-STMT-T01+BK-RECON-T01 | 24 | 23 | +1 |
+| 23 | SALES-INV-T01 (gốc) | 25 | 24 | +1 |
+| 24 | Automation Batch A+B | 27 | 25 | +2 |
+| 26 | RPT-B05-T01 | 30 | 27 | +3 |
+| 27 | PAY-REPORT-T01+PAY-PAYMENT-T01 | 33 | 29 | +4 |
+| 28-32 | G1-06-T01 → AUDIT-LIMIT-T01 | 34-36 | 30-32 | +4 |
+| 33 | PUR-INV-MIN-T01 | 38 | 33 | +5 |
+| 34 | PUR-ALLOC-T01 | 39 | 34 | +5 |
+| 35 | SALE-DISC-T01 | 40 | 35 | +5 |
+| 36-39 | SALE-QUOTE-T01 → DB-FIELD-WIDTH-T01 | — | 36-38 | 0 (đã tự sửa đúng trong chính phiên này) |
+
+Độ lệch KHÔNG cố định — tăng dần qua nhiều lần "quên đếm lại, cộng 1 theo trí nhớ" liên tiếp, không
+phải 1 sự kiện lệch +5 duy nhất như giả thuyết ban đầu ghi trong `ACTIVE-BACKLOG.md`. Giả thuyết đó đã
+được sửa lại cho đúng ngay trong ticket này.
+
+### Đã sửa — ~35 vị trí, 11 file, giữ nguyên số cũ kèm chú thích đính chính
+
+`CHECKPOINT.md` (checkpoint 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31/32, 33, 34, 35 —
+17 vị trí), `PUR-INV-MIN-T01.md`, `PUR-ALLOC-T01.md`, `SALE-DISC-T01.md`, `AUDIT-LIMIT-T01.md`,
+`AUTOMATION-BATCH-AB.md`, `BK-STMT-RECON-UI.md`, `G1-06-T01.md`, `G1-06-T02.md`,
+`PAY-REPORT-PAYMENT-T01.md`, `RPT-B05-T01.md`, `SALES-INV-T01.md`, `AUTH-T01-PERMISSION-FAIL-CLOSED.md`,
+`PAYROLL-INSURANCE-NAVIGATION.md`, `07-implementation-plan.md`, `11-blueprint-granular-status.md`,
+`ACTIVE-BACKLOG.md`, `PROJECT_STATUS.md`. Mỗi chỗ sửa: **giữ nguyên số cũ**, thêm chú thích
+`[Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "X bộ", số thật = Y]` ngay sau — đúng
+tinh thần audit trail của dự án (không xóa lịch sử, chỉ bổ sung sự thật đã đối chiếu được). Bảng
+markdown (3 dòng trong `11-blueprint-granular-status.md`, 3 dòng trong `ACTIVE-BACKLOG.md`) sửa cẩn
+thận để KHÔNG chèn xuống dòng giữa 1 ô bảng (lỗi thực tế gặp phải ở lần sửa đầu tiên, `ide_diagnostics`
+báo `MD055`/`MD056` — đã sửa lại giữ nguyên 1 dòng).
+
+### Giới hạn phạm vi đã công bố rõ (không tự ý mở rộng thêm)
+
+**KHÔNG rà soát ngược trước checkpoint 16** (trước `AUTH-T01`, quãng ~10-18 bộ) — nằm ngoài chuỗi mốc
+git-verified đã dùng trong ticket này; muốn rà soát tiếp phải kiểm tra thêm ~7 commit cũ hơn (`4b31265`,
+`f1f021d`, `38e2098`, `a2a1b8f`, `e557617`, `d39638c`, `e84af6d`), mỗi commit là 1 ticket khác nhau,
+khối lượng tương đương hoặc lớn hơn phần đã làm — để ngỏ như 1 việc có thể mở rộng sau nếu người phụ
+trách yêu cầu, không tự ý làm thêm ngoài phạm vi đã xác nhận.
+
+### Không sửa code/test/trạng thái (đúng yêu cầu)
+
+Không đụng `package.json`, không chạy lại bất kỳ test nào của ticket cũ, không đổi kết luận PASS/FAIL
+hay trạng thái DONE của bất kỳ ticket nào — đúng 100% phạm vi đã giao.
+
+### Cập nhật tài liệu
+
+Toàn bộ 12 file liệt kê ở trên (không tính chính `CHECKPOINT.md`) + `ACTIVE-BACKLOG.md` (đóng
+`DOC-TEST-COUNT-AUDIT-T01`, cập nhật "Ticket mới trong đợt 2026-07-09"/"Việc tiếp theo").
+
+**Tiếp theo:** không còn ticket P2/P3 nào sẵn sàng code ngay không cần quyết định. Có thể: (a) mở rộng
+`DOC-TEST-COUNT-AUDIT-T01` ngược về trước checkpoint 16 nếu người phụ trách muốn; (b) tiếp tục rà soát
+Playwright cho `exception-center`/`rpt-notes`/`payroll-report`/`tool-disposal`; (c) chờ quyết định phạm
+vi nghiệp vụ mới (AR/AP bù trừ, BCLCTT gián tiếp, 33 mẫu chứng từ TT99, thuế TNCN, `TAM_UNG`, khảo sát
+NPL).

@@ -123,10 +123,14 @@ Không dùng tài khoản/dữ liệu giả lập ngoài các user seed sẵn (`
 ## 7. Test hồi quy
 
 ```
-npm test (20 bộ, bao gồm testNavT03VoucherTypeMapping.js và testAuthT01PermissionFailClosed.js mới) → PASS, exit code 0
+npm test (19 bộ, gồm testAuthT01PermissionFailClosed.js mới — testNavT03VoucherTypeMapping.js đã có từ trước, thuộc NAV-T03) → PASS, exit code 0
 ```
 
-Tổng số test case cộng dồn từ các bộ có in kết quả dạng đếm được: **~410 test case, 0 fail, 0 skip** (một số bộ test cũ hơn — `testLogin`, `testVouchers`, `testReports`, `testBankMigration*`, `testBankMenu` — không in dòng tổng kết dạng đếm, nhưng `npm test` dùng `&&` nối tiếp nên bất kỳ bộ nào exit khác 0 sẽ dừng toàn chuỗi; exit code 0 cuối cùng xác nhận cả 20 bộ đều pass).
+> [!NOTE]
+> Đính chính DOC-TEST-COUNT-AUDIT-T01 (2026-07-09): số gốc ghi nhầm "20 bộ", số thật git-verified qua
+> commit `dd124aa` = 19.
+
+Tổng số test case cộng dồn từ các bộ có in kết quả dạng đếm được: **~410 test case, 0 fail, 0 skip** (một số bộ test cũ hơn — `testLogin`, `testVouchers`, `testReports`, `testBankMigration*`, `testBankMenu` — không in dòng tổng kết dạng đếm, nhưng `npm test` dùng `&&` nối tiếp nên bất kỳ bộ nào exit khác 0 sẽ dừng toàn chuỗi; exit code 0 cuối cùng xác nhận cả 19 bộ đều pass).
 
 Không bộ test nào trong 18 bộ hiện có bị ảnh hưởng bởi 2 thay đổi (`server.js` thêm 1 tham số middleware; `authController.js` thêm 1 bước kiểm tra đầu `refreshMe`) — đã xác nhận `testStability.js`/`testP0Fixes.js`/`testAccountingCoreFixes.js` (đều dùng token admin, không bị ảnh hưởng bởi kiểm tra `status` vì admin luôn active) vẫn PASS nguyên vẹn.
 
@@ -140,7 +144,8 @@ Không bộ test nào trong 18 bộ hiện có bị ảnh hưởng bởi 2 thay 
 - [x] Phạm vi đơn vị/chi nhánh được kiểm tra — **kết luận: hiện KHÔNG có scope theo `ma_dvcs`** trong toàn bộ hệ thống (đặc điểm kiến trúc, không phải regression); ghi ticket `AUTH-T02` (P1) thay vì tự sửa vì cần quyết định thiết kế.
 - [x] Không còn case mismatch bypass — `requireVoucherPermission` đã chuẩn hoá, áp dụng cho cả route mới thêm guard.
 - [x] Test role thực nghiệm PASS (33/33, dùng API thật + user thật, không mock).
-- [x] Toàn bộ `npm test` PASS (20 bộ, exit code 0).
+- [x] Toàn bộ `npm test` PASS (19 bộ, exit code 0; đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09 —
+      số gốc "20 bộ").
 
 ## 9. Files đã thay đổi
 

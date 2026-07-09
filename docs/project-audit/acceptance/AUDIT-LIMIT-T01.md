@@ -101,8 +101,9 @@ mặt ở CẢ 2 cách tải.
   trùng lặp, có đủ 2 chứng từ cũ, chọn "Tất cả" chọn đúng toàn bộ 180 dòng (kể cả các dòng
   đến từ trang tải sau, không chỉ trang đầu). **6/6 PASS** (đợt 2, sau khi sửa vòng lặp).
 
-`npm test` toàn bộ 36 bộ — PASS 100%, không hồi quy, chạy trọn vẹn không bị crash libuv lần
-này (exit code 0).
+`npm test` toàn bộ 32 bộ — PASS 100%, không hồi quy, chạy trọn vẹn không bị crash libuv lần
+này (exit code 0). [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "36 bộ", số
+thật = 32.]
 
 **Kết luận: cả 3 tiêu chí A/B/C nay đều có test bao phủ rõ ràng và PASS — xác nhận đóng
 ticket.**

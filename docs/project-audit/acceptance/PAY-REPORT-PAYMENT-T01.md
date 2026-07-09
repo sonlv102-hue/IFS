@@ -49,5 +49,6 @@
 
 ## Test tổng hợp
 
-`npm test` toàn bộ — **33/33 bộ PASS**, exit code 0. Đã dọn dữ liệu test debris phát sinh trong lúc gỡ
-lỗi (nhân viên/kỳ lương test còn sót từ các lần chạy thất bại trước khi sửa xong).
+`npm test` toàn bộ — **29/29 bộ PASS**, exit code 0. Đã dọn dữ liệu test debris phát sinh trong lúc gỡ
+lỗi (nhân viên/kỳ lương test còn sót từ các lần chạy thất bại trước khi sửa xong). [Đính chính
+DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "33/33 bộ", số thật = 29.]

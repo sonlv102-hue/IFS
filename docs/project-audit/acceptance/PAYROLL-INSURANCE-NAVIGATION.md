@@ -76,8 +76,12 @@ mạch trong cùng một quy trình nghiệp vụ, không phải các chức nă
 ```
 node src/config/testPayrollNavigation.js    → 41/41 PASS
 node src/config/testInsuranceNavigation.js  → 27/27 PASS
-npm test (toàn bộ 22 bộ, bao gồm 2 bộ trên)  → PASS, exit code 0
+npm test (toàn bộ 21 bộ, bao gồm 2 bộ trên)  → PASS, exit code 0
 ```
+
+> [!NOTE]
+> Đính chính DOC-TEST-COUNT-AUDIT-T01 (2026-07-09): số gốc ghi nhầm "22 bộ", số thật git-verified qua
+> commit `caf2a00` = 21.
 
 Kiểm tra: mỗi trong 6+4 menu id có `route`/`mode`/`featureKey` riêng biệt, 6 route Tiền lương khác
 nhau từng đôi một, 4 route BHXH khác nhau từng đôi một, không còn `mode: null` (trạng thái lỗi gốc

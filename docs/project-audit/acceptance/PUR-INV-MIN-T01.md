@@ -131,10 +131,14 @@ Theo đúng 17 nguyên tắc kỹ thuật bắt buộc (quyết định mục 7)
 | 30 | Phân trang: 7 hóa đơn, ghép nhiều trang nhỏ (limit=3) = đúng 1 lần tải lớn, không trùng/thiếu | PASS |
 | 31 | Permission 403 cho user không có `purchase_invoice.manage` | PASS |
 
-### 4.2 `npm test` — 38 bộ, không hồi quy
+### 4.2 `npm test` — 33 bộ, không hồi quy
 
 Chạy toàn bộ sau khi sửa `postingEngine.js`/`exceptionCenterService.js` (dùng chung bởi TSCĐ, CCDC, Lương,
-BHXH, UNC, Sales Invoice) — **0 FAIL** trên toàn bộ 38 file test (37 file cũ + `testPurchaseInvoice.js`).
+BHXH, UNC, Sales Invoice) — **0 FAIL** trên toàn bộ 33 file test (32 file cũ + `testPurchaseInvoice.js`).
+
+> [!NOTE]
+> Đính chính DOC-TEST-COUNT-AUDIT-T01 (2026-07-09): số gốc ghi nhầm "38 bộ (37 cũ + mới)", số thật
+> (đối chiếu bằng git + cộng dồn ticket-theo-ticket từ baseline git-verified) = 33 (32 cũ + mới).
 `testNavigationRegistry.js` yêu cầu cập nhật tay danh sách `KNOWN_VIEWS` (đã thêm `ap-invoice`).
 
 ### 4.3 Kiểm chứng UI thật (Playwright)

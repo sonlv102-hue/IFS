@@ -109,14 +109,16 @@ chứng từ nháp có ngày cũ (bằng chứng cụ thể: 2 chứng từ PK1 
 thứ 17124 và 35038 trong 41021 dòng). Cả 2 đã sửa (dùng `meta.total` có sẵn; thêm tham số
 `excludeStatus` lọc server-side trước OFFSET/LIMIT). Đã kiểm tra và loại trừ 4 chỗ preload
 khác — xác nhận không phải lỗi. Test: `testLimitTruncationAudit.js` 8/8 PASS + kiểm chứng UI
-thật 3/3 PASS. `npm test` 36 bộ không hồi quy. Xem `docs/project-audit/acceptance/AUDIT-LIMIT-T01.md`.
+thật 3/3 PASS. `npm test` 32 bộ không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09, gốc
+ghi nhầm 36). Xem `docs/project-audit/acceptance/AUDIT-LIMIT-T01.md`.
 
 > **Cập nhật 2026-07-08 — đóng ticket theo 3 tiêu chí cụ thể**: rà soát lại phát hiện bộ test ban đầu
 > chưa bao phủ đủ (1) `excludeStatus` không gây regression cho lời gọi cũ, (2) `total` phản ánh đúng sau
 > lọc (không đổi theo `limit`), (3) Ghi sổ hàng loạt xử lý được chứng từ ở **mọi trang** — mục (3) phát
 > hiện thêm 1 lỗi thiết kế còn sót (`loadDraftList()` chỉ tải 1 trang cố định) và đã sửa thành vòng lặp
 > tải hết mọi trang. Test tăng lên **16/16 PASS**, kiểm chứng UI thêm 6/6 PASS (chọn "Tất cả" đúng
-> 180/180 dòng kể cả dòng đến từ trang sau). `npm test` 36 bộ — PASS 100%, không hồi quy.
+> 180/180 dòng kể cả dòng đến từ trang sau). `npm test` 32 bộ — PASS 100%, không hồi quy. [Đính chính
+> DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "36 bộ", số thật = 32.]
 
 ### Quyết định nghiệp vụ 2026-07-08 — 5 chức năng Mua/Bán hàng
 
@@ -141,8 +143,8 @@ mở rộng cột (migration 020: `ma_ct`→VARCHAR(10), `stt_rec`→VARCHAR(20)
 `GGHB1`/`PBCTMH1` ở 2 ticket sau. Kèm sửa 1 bug tiềm ẩn trong `postingEngine.js:nextSttRec()` (cắt chuỗi
 hardcode giả định `ma_ct` luôn 3 ký tự).
 
-Test: `testPurchaseInvoice.js` 31/31 PASS (đủ 17 nguyên tắc bắt buộc của quyết định mục 7). `npm test` 38
-bộ — không hồi quy (bao gồm các module dùng chung `postingEngine.js`/`exceptionCenterService.js`: TSCĐ,
+Test: `testPurchaseInvoice.js` 31/31 PASS (đủ 17 nguyên tắc bắt buộc của quyết định mục 7). `npm test` 33
+bộ — không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09, gốc ghi nhầm 38; bao gồm các module dùng chung `postingEngine.js`/`exceptionCenterService.js`: TSCĐ,
 CCDC, Lương, BHXH, UNC, Sales Invoice). Kiểm chứng UI thật (Playwright) PASS. Xem
 `docs/project-audit/acceptance/PUR-INV-MIN-T01.md`.
 
@@ -164,7 +166,8 @@ cần đồng bộ cùng ledger (trước đây chỉ cộng khi nhập kho, ch�
 dùng 152 cho NVL, không phải 156) — migration 023 sửa thành `152,153,156,632`.
 
 Test: `testPurchaseAllocation.js` 31/31 PASS (17 nhóm gốc + 15 case bổ sung về ledger/DIRECT/reconciliation).
-`npm test` 39 bộ — không hồi quy. Kiểm chứng UI thật (Playwright) PASS. Xem
+`npm test` 34 bộ — không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09, gốc ghi nhầm 39).
+Kiểm chứng UI thật (Playwright) PASS. Xem
 `docs/project-audit/acceptance/PUR-ALLOC-T01.md`.
 
 ### SALE-DISC-T01 — Giảm giá hàng bán sau ghi sổ (2026-07-09, DONE)
@@ -180,7 +183,8 @@ Không phát sinh vấn đề kỹ thuật cần trình bày thêm (khác 2 tick
 
 Test: `testSalesDiscount.js` 24/24 PASS ngay lần chạy đầu (bút toán hóa đơn gốc xác nhận không đổi;
 giới hạn lũy kế qua nhiều lần giảm kể cả sau khi đảo; thuế suất gốc theo dòng; nhiều hóa đơn/1 chứng
-từ; ngoại lệ; kỳ khóa; phân trang). `npm test` 40 bộ — không hồi quy. Kiểm chứng UI thật (Playwright)
+từ; ngoại lệ; kỳ khóa; phân trang). `npm test` 35 bộ — không hồi quy (đính chính
+DOC-TEST-COUNT-AUDIT-T01 2026-07-09, gốc ghi nhầm 40). Kiểm chứng UI thật (Playwright)
 PASS. Xem `docs/project-audit/acceptance/SALE-DISC-T01.md`.
 
 ### SALE-QUOTE-T01 — Báo giá bán hàng (2026-07-09, DONE)
@@ -300,8 +304,9 @@ Cơ chế "generation counter" (`activeViewGen`) chặn view loader bất đồn
 màn hình mới bằng dữ liệu chậm trả về từ màn hình đã rời đi — áp dụng cho toàn bộ 37 hàm
 `load*View()` (19 điểm ghi có nguy cơ thật), không chỉ dashboard như mô tả gốc trong backlog.
 Phát hiện lại độc lập trong lúc kiểm chứng UI G1-06-T01 (gây crash khi lưu hóa đơn ngay sau
-đăng nhập). Kiểm chứng bằng Playwright tái hiện đúng kịch bản gốc — 3/3 PASS. `npm test` 34
-bộ không hồi quy. Xem `docs/project-audit/acceptance/NAV-T05.md`.
+đăng nhập). Kiểm chứng bằng Playwright tái hiện đúng kịch bản gốc — 3/3 PASS. `npm test` 30
+bộ không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09, gốc ghi nhầm 34). Xem
+`docs/project-audit/acceptance/NAV-T05.md`.
 
 ### Loại tiền & Tỷ giá
 

@@ -63,7 +63,7 @@ tiếp như một ngoại lệ có kiểm soát đối với BLOCKED Giai đoạ
 `docs/decisions/2026-07-07_sales-invoice-minimal-scope.md`): hóa đơn bán hàng header-only (không SO/
 giao hàng/tồn kho/giá vốn), vòng đời draft→confirmed→posted, hạch toán qua PostingEngine (event
 `SALES_INV_POST`, mã ct `HD1`, Nợ 131/Có 511+3331). Migration 016. Test:
-`testSalesInvoice.js` (21/21 PASS) + `npm test` toàn bộ 25 bộ PASS. `FEATURE_REGISTRY['ar-invoice']`
+`testSalesInvoice.js` (21/21 PASS) + `npm test` toàn bộ 24 bộ PASS (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 25). `FEATURE_REGISTRY['ar-invoice']`
 = `partial` (chưa kiểm chứng bằng Playwright). Biên bản:
 [SALES-INV-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/SALES-INV-T01.md). Đã xóa khỏi
 backlog TODO.
@@ -154,6 +154,12 @@ tự), xác nhận `ct00.so_ct` lưu đúng nguyên văn không bị cắt bớt
 
 **Tiếp theo theo đúng yêu cầu người phụ trách:** `DOC-TEST-COUNT-AUDIT-T01` — rà soát lại số bộ test đã
 báo trong các acceptance cũ (chỉ sửa tài liệu, không sửa code nghiệp vụ). Xem mục P3 bên dưới.
+
+**Cập nhật 2026-07-09 (sau `DOC-TEST-COUNT-AUDIT-T01`):** bổ sung tường minh luồng Lương/BHXH (LG1/BH1)
+vào bảng rà soát — trước đó kết luận "miễn nhiễm vì không truyền `soCt`" chỉ nằm trong phần giải thích
+cơ chế, chưa có dòng riêng/test riêng. Thêm test case `[9]` trong `testDocNumberWidth.js`, dùng 158 dòng
+dữ liệu LG1/BH1 thật đã có sẵn (`ct00`+`ct00history`), không tạo run lương mới. Không đổi migration,
+không đổi kết luận. `npm test` 38 bộ chạy lại 1 lần liền mạch — PASS 100%, `EXIT_CODE=0`.
 
 ---
 
@@ -251,16 +257,34 @@ minh "token trong URL bị lộ qua history/log". Đã xóa khỏi backlog.
 
 ## 🔵 P3 — Tiện ích / cải tiến
 
-### DOC-TEST-COUNT-AUDIT-T01 — Rà soát số bộ test đã báo sai trong các acceptance cũ
+**DOC-TEST-COUNT-AUDIT-T01 đã DONE** (2026-07-09) — rà soát số bộ `npm test` đã báo sai trong các
+acceptance/checkpoint cũ. Chỉ sửa tài liệu, không sửa `package.json`/code/test, không đổi kết luận
+PASS/FAIL hay trạng thái DONE của bất kỳ ticket nào.
 
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | DOC-TEST-COUNT-AUDIT-T01 |
-| **Ưu tiên** | P3 — chỉ sửa tài liệu, không sửa code nghiệp vụ |
-| **Trạng thái** | 🟢 READY — sẵn sàng bắt đầu, không phụ thuộc, không cần quyết định phạm vi |
-| **Bối cảnh** | Trong lúc làm `SALES-INV-T01`/`PAY-SLIP-T01`, phát hiện đã báo sai số bộ `npm test` ("41 bộ", "42 bộ") do cộng dồn theo trí nhớ thay vì đếm lại trực tiếp — lệch +5 so với số thật (37 lúc đó). Đã sửa các dòng trong phiên hiện tại (`PROJECT_STATUS.md`/`ACTIVE-BACKLOG.md`/`CHECKPOINT.md`/`SALE-QUOTE-T01.md`/`PAY-SLIP-T01.md`). **Chưa rà soát** các biên bản TRƯỚC đó — số liệu "38 bộ" (`PUR-INV-MIN-T01.md`), "39 bộ" (`PUR-ALLOC-T01.md`), "40 bộ" (`SALE-DISC-T01.md`) không khớp lại được với số file thực tế tồn tại tại thời điểm đó (tính lùi từ 37 hiện tại trừ số file đã biết thêm sau mỗi ticket) — nghi ngờ CÙNG lỗi lệch, có thể đã tồn tại từ trước phiên hội thoại này |
-| **Phạm vi** | Chỉ sửa số liệu trong tài liệu (`.md`) — KHÔNG sửa `package.json`, KHÔNG sửa bất kỳ file code/test nào. Đối chiếu bằng `git log`/`git show` trên `package.json` tại từng commit liên quan để biết CHÍNH XÁC số file tồn tại ở mỗi thời điểm ticket hoàn thành (không suy đoán bằng phép trừ số học) |
-| **Không làm** | Không sửa lại kết luận PASS/FAIL của các ticket cũ, không chạy lại test của các ticket đã đóng, không đổi trạng thái DONE/backlog |
+**Phương pháp:** `package.json` chỉ được commit tại vài thời điểm rời rạc (mọi ticket giữa các lần
+commit đó là uncommitted, gộp chung) — không thể `git show` từng ticket riêng lẻ như dự tính ban đầu.
+Thay vào đó: (1) lấy **6 mốc git-verified chắc chắn** bằng `git show <commit>:package.json` (`68f2529`=18,
+`dd124aa`=19, `caf2a00`=21, `c471a0e`=22, `6ecf31f`=23, cộng thời điểm hiện tại đếm trực tiếp=38); (2)
+với các ticket nằm GIỮA 2 mốc git, xác định chính xác **tên file test mới** ticket đó thêm (đọc trực
+tiếp mục "File đã thay đổi" của từng acceptance doc — sự kiện có thể kiểm chứng, không suy đoán) rồi
+cộng dồn từng bước 1; (3) đối chiếu kết quả với **3 điểm tự xác nhận độc lập** đã đếm trực tiếp trong
+phiên này (36/37/38 cho SALE-QUOTE-T01/PAY-SLIP-T01/DB-FIELD-WIDTH-T01) — khớp tuyệt đối cả 3, xác nhận
+phương pháp đúng.
+
+**Kết quả:** lỗi lệch có thật, xuất hiện từ checkpoint 16 (AUTH-T01) trở đi, tăng dần theo từng lần ghi
+chép không đếm lại (không phải 1 lần lệch +5 cố định) — từ +1 ở các checkpoint đầu, tăng lên +5 ở
+`PUR-INV-MIN-T01`/`PUR-ALLOC-T01`/`SALE-DISC-T01`. Đã sửa **~35 vị trí trong 11 file**
+(`CHECKPOINT.md` checkpoint 16-35, `PUR-INV-MIN-T01.md`, `PUR-ALLOC-T01.md`, `SALE-DISC-T01.md`,
+`AUDIT-LIMIT-T01.md`, `AUTOMATION-BATCH-AB.md`, `BK-STMT-RECON-UI.md`, `G1-06-T01.md`, `G1-06-T02.md`,
+`PAY-REPORT-PAYMENT-T01.md`, `RPT-B05-T01.md`, `SALES-INV-T01.md`, `AUTH-T01-PERMISSION-FAIL-CLOSED.md`,
+`PAYROLL-INSURANCE-NAVIGATION.md`, `07-implementation-plan.md`, `11-blueprint-granular-status.md`,
+`ACTIVE-BACKLOG.md`, `PROJECT_STATUS.md`). Mỗi chỗ sửa giữ nguyên số cũ trong ngoặc kèm ghi chú "đính
+chính DOC-TEST-COUNT-AUDIT-T01" — không xóa lịch sử, chỉ bổ sung số đúng đối chiếu được.
+
+**Giới hạn đã công bố rõ:** KHÔNG rà soát ngược trước checkpoint 16 (trước `AUTH-T01`) — các số liệu ở
+đó (~10-18 bộ) nằm ngoài chuỗi mốc git-verified đã thiết lập trong ticket này; nếu cần, phải mở ticket
+riêng kiểm tra thêm ~7 commit cũ hơn (`4b31265`, `f1f021d`, `38e2098`, `a2a1b8f`, `e557617`, `d39638c`,
+`e84af6d`).
 
 ---
 
@@ -329,7 +353,7 @@ migration có rollback; không tự sửa dữ liệu legacy; test bắt buộc:
 | **Phiếu nhập / tồn kho** | Đã xác nhận qua `AskUserQuestion`: dòng `STOCK` sinh đúng 1 `goods_receipts`/`goods_receipt_lines` + cộng dồn `inventory_balances` (CƠ BẢN — chỉ số lượng, không FIFO/AVCO/giá vốn, không xuất kho — chờ Blueprint Kho). Hủy ghi sổ trừ lại đúng số lượng đã cộng; phiếu nhập KHÔNG bị xóa (bằng chứng lịch sử, cùng nguyên tắc `ct00`/`ct00history`) |
 | **Phụ thuộc** | Không phụ thuộc ticket khác. `PUR-ALLOC-T01` phụ thuộc ngược lại vào ticket này — **nay đã sẵn sàng bắt đầu** |
 | **Phát sinh ngoài phạm vi ban đầu** | Test phát hiện `ct00`/`acc_events`.`ma_ct` là CHAR(3)/VARCHAR(3) cứng toàn hệ thống — mã `HDM1` (4 ký tự) không ghi được. Người phụ trách dự án chọn mở rộng cột (migration 020: `ma_ct`→VARCHAR(10), `stt_rec`→VARCHAR(20) trên cả `ct00`/`ct00history`/`acc_events`) thay vì rút ngắn mã. Kèm sửa bug `postingEngine.js:nextSttRec()` (cắt chuỗi hardcode giả định ma_ct luôn 3 ký tự). Xem `acceptance/PUR-INV-MIN-T01.md` |
-| **Tiêu chí nghiệm thu** | Tạo/sửa/hủy hóa đơn ở `DRAFT`; `CONFIRMED` không đổi sổ cái; `POSTED` phát sinh đúng bút toán qua `PostingEngine`, không sửa được sau khi `POSTED`; dòng `STOCK` tạo đúng 1 phiếu nhập liên kết (không tạo trùng) + cộng đúng tồn kho; dòng `EXPENSE_SERVICE` không đụng kho/phiếu nhập; chặn ghi sổ vào kỳ khóa; test đảo (`REVERSED`, terminal — không cho ghi sổ/xác nhận/hủy ghi sổ/hủy lại) + trừ lại đúng tồn kho; test ghi sổ lặp bị chặn (idempotent); đối chiếu sổ chi tiết (`ct00`) ↔ từng TK cân đối; phân trang >1 trang — **tất cả 31 kịch bản PASS, `npm test` 38 bộ không hồi quy** |
+| **Tiêu chí nghiệm thu** | Tạo/sửa/hủy hóa đơn ở `DRAFT`; `CONFIRMED` không đổi sổ cái; `POSTED` phát sinh đúng bút toán qua `PostingEngine`, không sửa được sau khi `POSTED`; dòng `STOCK` tạo đúng 1 phiếu nhập liên kết (không tạo trùng) + cộng đúng tồn kho; dòng `EXPENSE_SERVICE` không đụng kho/phiếu nhập; chặn ghi sổ vào kỳ khóa; test đảo (`REVERSED`, terminal — không cho ghi sổ/xác nhận/hủy ghi sổ/hủy lại) + trừ lại đúng tồn kho; test ghi sổ lặp bị chặn (idempotent); đối chiếu sổ chi tiết (`ct00`) ↔ từng TK cân đối; phân trang >1 trang — **tất cả 31 kịch bản PASS, `npm test` 33 bộ không hồi quy** (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 38) |
 | **Quyết định tham chiếu** | `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 2 |
 | **Biên bản nghiệm thu** | [PUR-INV-MIN-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/PUR-INV-MIN-T01.md) |
 
@@ -347,7 +371,7 @@ migration có rollback; không tự sửa dữ liệu legacy; test bắt buộc:
 | **source_mode** | Chỉ hỗ trợ `DIRECT` (chi phí CHƯA ghi sổ ở đâu khác — khóa cứng bằng CHECK constraint DB). `REALLOCATION` (chi phí đã ghi ở TK chờ phân bổ/trung gian như 242/154) là ticket sau — phát hiện qua review, sửa trước khi triển khai để tránh ghi trùng công nợ/tiền |
 | **Ledger truy vết** | Bảng mới `inventory_issue_allocations` (chuyển động `ISSUE_SALE`/`ISSUE_INTERNAL`/`TRANSFER`/`RETURN`/`REVERSAL`) — `goods_receipt_lines.so_luong_da_xuat` chỉ còn là CACHE, luôn đối chiếu với ledger, chặn ghi sổ nếu lệch. KHÔNG PHẢI tính năng Xuất kho đầy đủ (vẫn `BLOCKED`, chờ khảo sát NPL) — cơ chế tối thiểu phục vụ riêng ticket này |
 | **Phụ thuộc** | `PUR-INV-MIN-T01` (đã DONE) |
-| **Tiêu chí nghiệm thu** | Tổng tiền phân bổ luôn bằng đúng tổng chi phí gốc (làm tròn dồn về dòng cuối); không phân bổ vượt tổng chi phí; không phân bổ cho phiếu nhập thuộc hóa đơn đã đảo; chạy lại tính toán không tạo bản ghi trùng; ghi sổ idempotent; đảo chứng từ hoàn nguyên đúng phần đã điều chỉnh (không đụng tồn kho vật lý); chặn kỳ khóa; DIRECT ghi đúng 1 TK Có (331/111/112); cache lệch ledger bị chặn — **tất cả 31 kịch bản PASS, `npm test` 39 bộ không hồi quy** |
+| **Tiêu chí nghiệm thu** | Tổng tiền phân bổ luôn bằng đúng tổng chi phí gốc (làm tròn dồn về dòng cuối); không phân bổ vượt tổng chi phí; không phân bổ cho phiếu nhập thuộc hóa đơn đã đảo; chạy lại tính toán không tạo bản ghi trùng; ghi sổ idempotent; đảo chứng từ hoàn nguyên đúng phần đã điều chỉnh (không đụng tồn kho vật lý); chặn kỳ khóa; DIRECT ghi đúng 1 TK Có (331/111/112); cache lệch ledger bị chặn — **tất cả 31 kịch bản PASS, `npm test` 34 bộ không hồi quy** (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 39) |
 | **Quyết định tham chiếu** | `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 5 + quyết định xác nhận/chỉnh sửa 2026-07-08 |
 | **Biên bản nghiệm thu** | [PUR-ALLOC-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/PUR-ALLOC-T01.md) |
 
@@ -363,7 +387,7 @@ migration có rollback; không tự sửa dữ liệu legacy; test bắt buộc:
 | **Phạm vi** | Hóa đơn `sales_invoices` chưa `posted`: sửa trực tiếp qua `updateInvoice()` có sẵn (không cần chứng từ riêng). Hóa đơn đã `posted`: chứng từ điều chỉnh riêng `sales_discounts`/`sales_discount_lines` (mã `GGHB1`), liên kết hóa đơn gốc theo từng dòng, KHÔNG sửa/mở khóa hóa đơn gốc, KHÔNG xóa bút toán gốc. Thuế suất gốc lưu theo TỪNG DÒNG (kế toán xác nhận, không tự suy đoán). Hạch toán: Nợ 511 + Nợ 3331 / Có 131,111,112. Trạng thái `DRAFT→CONFIRMED→POSTED→REVERSED` (REVERSED terminal, cùng nguyên tắc `HDM1`/`PBCTMH1`) |
 | **Giá trị còn có thể giảm** | Tính ĐỘNG từ `SUM(sales_discount_lines` của các `sales_discounts` đã `POSTED)` — không thêm cột lũy kế vào `sales_invoices` (giữ đúng "không sửa trực tiếp hóa đơn gốc"). Chứng từ `REVERSED` không tính vào lũy kế (đã xác nhận qua test) |
 | **Phụ thuộc** | Không (độc lập với `PUR-INV-MIN-T01`/`PUR-ALLOC-T01`) |
-| **Tiêu chí nghiệm thu** | Hóa đơn gốc `posted` không bị sửa bởi thao tác giảm giá (xác nhận `ct00` bút toán gốc không đổi, kể cả sau khi hủy ghi sổ chứng từ giảm giá); bút toán điều chỉnh mới cân đối, đúng TK theo quyết định; chặn giảm giá hóa đơn chưa `posted`; chặn giảm vượt giá trị còn lại (tính lũy kế đúng qua nhiều lần giảm, kể cả sau khi 1 chứng từ bị đảo); 1 chứng từ giảm giá cho nhiều hóa đơn khác nhau; thuế suất gốc lưu đúng theo dòng; chặn kỳ khóa — **tất cả 24 kịch bản PASS, `npm test` 40 bộ không hồi quy** |
+| **Tiêu chí nghiệm thu** | Hóa đơn gốc `posted` không bị sửa bởi thao tác giảm giá (xác nhận `ct00` bút toán gốc không đổi, kể cả sau khi hủy ghi sổ chứng từ giảm giá); bút toán điều chỉnh mới cân đối, đúng TK theo quyết định; chặn giảm giá hóa đơn chưa `posted`; chặn giảm vượt giá trị còn lại (tính lũy kế đúng qua nhiều lần giảm, kể cả sau khi 1 chứng từ bị đảo); 1 chứng từ giảm giá cho nhiều hóa đơn khác nhau; thuế suất gốc lưu đúng theo dòng; chặn kỳ khóa — **tất cả 24 kịch bản PASS, `npm test` 35 bộ không hồi quy** (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 40) |
 | **Quyết định tham chiếu** | `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 4 |
 | **Biên bản nghiệm thu** | [SALE-DISC-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/SALE-DISC-T01.md) |
 
@@ -450,7 +474,7 @@ trước OFFSET/LIMIT cho (2) — giữ đúng ngữ nghĩa cũ ("khác status 2
 suy đoán thêm về ý nghĩa dữ liệu NULL. Đã kiểm tra và loại trừ 4 chỗ preload khác (bank
 statements, reversal-history, unposted/approval-pending vouchers, các view có phân trang đầy
 đủ) — xác nhận không phải lỗi. Test: `testLimitTruncationAudit.js` mới (8/8 PASS) + kiểm
-chứng UI thật (3/3 PASS). `npm test` 36 bộ — không hồi quy. Biên bản:
+chứng UI thật (3/3 PASS). `npm test` 32 bộ — không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 36). Biên bản:
 [AUDIT-LIMIT-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/AUDIT-LIMIT-T01.md).
 
 ---
@@ -481,8 +505,9 @@ Test: `testPurchaseInvoice.js` mới (31 kịch bản theo đúng 17 nguyên t�
 mục 7 — validate header/dòng, tạo/sửa/hủy, đối chiếu sổ chi tiết ↔ sổ cái theo từng TK, phiếu nhập +
 tồn kho tăng/giảm đúng số lượng, hóa đơn thuần dịch vụ không sinh phiếu nhập, ngoại lệ TK sai vào
 Exception Center, kỳ khóa chặn tự động hạch toán, phân trang >1 trang ghép đúng, permission 403) — PASS
-100%. `npm test` 38 bộ — không hồi quy (bao gồm cả các test dùng chung `postingEngine.js`/
-`exceptionCenterService.js` như TSCĐ/CCDC/Lương/BHXH/UNC/Sales Invoice). Kiểm chứng UI thật bằng
+100%. `npm test` 33 bộ — không hồi quy (bao gồm cả các test dùng chung `postingEngine.js`/
+`exceptionCenterService.js` như TSCĐ/CCDC/Lương/BHXH/UNC/Sales Invoice). [Đính chính
+DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "38 bộ", số thật = 33.] Kiểm chứng UI thật bằng
 Playwright: menu, danh sách, modal tạo, dropdown tìm NCC/Kho, tính thành tiền trực tiếp, thêm/xóa dòng —
 PASS. Biên bản: [PUR-INV-MIN-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/PUR-INV-MIN-T01.md).
 
@@ -513,7 +538,8 @@ transaction.
 
 Test: `testPurchaseAllocation.js` mới — 31 kịch bản bao phủ đủ 17 nhóm gốc + 15 case bổ sung (ledger:
 nhiều lần xuất, đảo, điều chuyển, trả hàng, 1 xuất từ nhiều lô, xuất vượt tồn; cache lệch ledger bị
-chặn; DIRECT ghi đúng 1 TK Có cho cả 331/111/112) — PASS 100%. `npm test` 39 bộ — không hồi quy. Kiểm
+chặn; DIRECT ghi đúng 1 TK Có cho cả 331/111/112) — PASS 100%. `npm test` 34 bộ — không hồi quy. [Đính
+chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "39 bộ", số thật = 34.] Kiểm
 chứng UI thật (Playwright): menu "Phân bổ chi phí mua hàng" (kích hoạt placeholder có sẵn `inv-cost-alloc`),
 danh sách, modal tạo, dropdown TK Có, tìm/thêm/xóa dòng nhập — PASS. Biên bản:
 [PUR-ALLOC-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/PUR-ALLOC-T01.md).
@@ -535,8 +561,9 @@ Test: `testSalesDiscount.js` mới — 24 kịch bản (chặn giảm giá hóa 
 xác nhận không đổi trước/sau/kể cả sau khi hủy ghi sổ chứng từ giảm giá; giới hạn lũy kế qua nhiều lần
 giảm — kể cả sau khi 1 lần bị đảo không còn tính vào lũy kế; thuế suất gốc theo dòng; nhiều hóa đơn/1
 chứng từ; ngoại lệ TK sai vào Exception Center; kỳ khóa; phân trang; permission) — PASS 100% ngay lần
-chạy đầu. `npm test` 40 bộ — không hồi quy (gặp lại crash libuv đã biết trước đây khi chạy chuỗi đầy đủ,
-xác nhận không liên quan code bằng cách chạy riêng + chạy nối tiếp phần còn lại — toàn bộ PASS). Kiểm
+chạy đầu. `npm test` 35 bộ — không hồi quy (gặp lại crash libuv đã biết trước đây khi chạy chuỗi đầy đủ,
+xác nhận không liên quan code bằng cách chạy riêng + chạy nối tiếp phần còn lại — toàn bộ PASS). [Đính
+chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "40 bộ", số thật = 35.] Kiểm
 chứng UI thật (Playwright): menu mới "Giảm giá hàng bán sau ghi sổ" (`ar-discount`, nhóm AR — không có
 placeholder khớp nghĩa sẵn nên thêm mới, không tái dùng `ar-adjust` quá chung chung), danh sách, modal
 tạo, dropdown TK Có, tìm/thêm/xóa dòng hóa đơn, hiển thị đúng "giá trị còn có thể giảm" — PASS. Biên bản:
@@ -616,10 +643,11 @@ chứng Playwright PASS đầy đủ ở các ticket trước nhưng cờ trạn
 khi người phụ trách cho phép tiếp tục hoàn thiện hệ thống), và **`DB-FIELD-WIDTH-T01`** (rà soát độ
 rộng số chứng từ giữa 5 luồng nghiệp vụ và `ct00` — migration 026 mở rộng `ct00`/`ct00history.so_ct`
 `CHAR(16)`→`VARCHAR(30)`, xác nhận dữ liệu thật đã kẹt trước đó hạch toán thành công ngay sau migration,
-không sửa bất kỳ code nghiệp vụ nào).
+không sửa bất kỳ code nghiệp vụ nào), và **`DOC-TEST-COUNT-AUDIT-T01`** (rà soát ~35 vị trí số bộ
+`npm test` báo sai trong 11 file tài liệu, checkpoint 16-35 — chỉ sửa tài liệu, không đổi kết luận
+PASS/FAIL hay trạng thái DONE của bất kỳ ticket nào).
 **Ticket mới đang mở (chờ quyết định):** `DB-DATE-NULL-T01` (P1 — chờ kế toán trưởng xác nhận phương án
-backfill). **Ticket mới sẵn sàng, không cần quyết định (P3):** `DOC-TEST-COUNT-AUDIT-T01` (rà soát số
-bộ test đã báo sai trong acceptance cũ, chỉ sửa tài liệu).
+backfill).
 
 **Việc tiếp theo phụ thuộc quyết định của người phụ trách:**
 
@@ -630,13 +658,13 @@ bộ test đã báo sai trong acceptance cũ, chỉ sửa tài liệu).
 - `DB-DATE-NULL-T01`: cần kế toán trưởng xác nhận ngày đúng cho ít nhất nhóm có tham chiếu rõ (hợp đồng
   Hohenstein, quan trắc nước thải, tờ khai hải quan) trước khi backfill có kiểm soát (Phương án A).
 - Hàng đợi 4 mục Mua/Bán hàng (`docs/decisions/2026-07-08_sales-purchase-scope-decision.md`) đã DONE
-  toàn bộ, cùng `PAY-SLIP-T01`, `SALES-INV-T01` bổ sung Playwright, và `DB-FIELD-WIDTH-T01` (không cần
-  quyết định phạm vi mới) — bước tiếp theo theo đúng thứ tự người phụ trách đã chọn:
-  **`DOC-TEST-COUNT-AUDIT-T01`** (dọn tài liệu, sẵn sàng ngay), sau đó chờ quyết định phạm vi nghiệp vụ
-  mới (vd AR/AP bù trừ, hoặc khảo sát NPL để mở khóa Blueprint Kho/Sản xuất) trước khi lập ticket kỹ
-  thuật lớn kế tiếp, HOẶC tiếp tục rà soát các mục PARTIAL còn lại không cần quyết định mới
+  toàn bộ, cùng `PAY-SLIP-T01`, `SALES-INV-T01` bổ sung Playwright, `DB-FIELD-WIDTH-T01`, và
+  `DOC-TEST-COUNT-AUDIT-T01` — **không còn ticket P2/P3 nào sẵn sàng code ngay không cần quyết định**.
+  Bước tiếp theo cần quyết định phạm vi nghiệp vụ mới (vd AR/AP bù trừ, hoặc khảo sát NPL để mở khóa
+  Blueprint Kho/Sản xuất), HOẶC tiếp tục rà soát các mục PARTIAL còn lại không cần quyết định mới
   (`exception-center`, `rpt-notes`, `payroll-report`, `tool-disposal` đều vẫn thiếu kiểm chứng
-  Playwright).
+  Playwright), HOẶC mở rộng `DOC-TEST-COUNT-AUDIT-T01` ngược về trước checkpoint 16 nếu người phụ trách
+  muốn rà soát tiếp phần chưa kiểm tra.
 
 ---
 

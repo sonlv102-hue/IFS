@@ -59,9 +59,9 @@ Xác minh sau chạy: `sales_invoices` tồn tại (0 dòng ban đầu), `postin
 7. Danh sách chỉ trả về đúng hóa đơn cần hạch toán (bước 10, 14, 18 — `needsPosting=1`).
 8. Sau khi hạch toán thành công, bản ghi biến mất khỏi danh sách cần hạch toán (bước 14).
 
-`npm test` toàn bộ — **25/25 bộ PASS**, exit code 0 (không có hồi quy; sửa 1 điểm phụ:
+`npm test` toàn bộ — **24/24 bộ PASS**, exit code 0 (không có hồi quy; sửa 1 điểm phụ:
 `testNavigationRegistry.js` thiếu `ar-invoice` trong `KNOWN_VIEWS` sau khi thêm dispatch mới — đã cập
-nhật).
+nhật). [Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "25/25 bộ", số thật = 24.]
 
 ## 5.2 Kiểm chứng UI thật (Playwright) — bổ sung 2026-07-09
 

@@ -28,7 +28,7 @@
 | G1-02 | Migration `009_company_settings`: hợp thức hóa bảng + seed 18 key | ✅ DONE | 009 | `testStability.js` (GET /company) | Migration runner output 2026-07-05 | — |
 | G1-03 | Nâng quyền mutation currencies/exchange-rates lên `admin.manage` | ✅ DONE | — | `testStability.js` | `server.js` line 229-233 | — |
 | G1-04 | Bỏ token qua query string cho print/export (dùng fetch + blob) | ⚠️ PARTIAL | — | Chưa có test | Chưa có biên bản | Vẫn còn `window.open?token=` ở một số nơi trong UI |
-| G1-05 | `npm test` gộp tất cả bộ test | ✅ DONE | — | `package.json` | `npm test` chạy 20 bộ, exit 0 (tính đến Checkpoint 16) | — |
+| G1-05 | `npm test` gộp tất cả bộ test | ✅ DONE | — | `package.json` | `npm test` chạy 19 bộ, exit 0 (tính đến Checkpoint 16 — đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 20, số thật git-verified qua commit `dd124aa`) | — |
 | G1-06 | UI-001: dropdown TK/đối tác có tìm kiếm trong modal chứng từ | 📋 TODO | — | — | — | Cần UX design trước |
 | G1-07 | Kiến trúc Navigation: registry điều hướng tập trung + routing thật (URL) + active-state đúng theo item.id, toàn bộ 247 menu | ✅ DONE | — | `testNavigationRegistry.js` (10/10), Playwright thật 26/26 | `acceptance/NAVIGATION-ARCHITECTURE-FIX.md` | 12 menu (Tiền lương/BHXH) còn dùng chung view — xem NAV-T01/NAV-T02 trong ACTIVE-BACKLOG.md. Cash/Bank (NAV-T03) đã DONE 2026-07-06 — xem `acceptance/NAV-T03-VOUCHER-TYPE-MAPPING.md` |
 

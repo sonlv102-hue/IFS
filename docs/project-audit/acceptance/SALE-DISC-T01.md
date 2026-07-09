@@ -81,13 +81,16 @@ trước khi kế toán nhập số tiền.
 | Phân trang | 7 chứng từ, ghép nhiều trang nhỏ = đúng 1 lần tải lớn | PASS |
 | Permission | 403 cho user không có `sales_discount.manage` | PASS |
 
-### 3.2 `npm test` — 40 bộ, không hồi quy
+### 3.2 `npm test` — 35 bộ, không hồi quy
 
 Chuỗi `&&` đầy đủ gặp lỗi libuv đã biết trước đây (`UV_HANDLE_CLOSING`, Node/Windows, không liên quan
 code — xem `docs/project-audit/acceptance/PUR-INV-MIN-T01.md`/`CHECKPOINT.md` các lần trước) ngay sau
 `PAY-REPORT-T01`. Xác nhận: (1) script kế tiếp (`testPayrollPayment.js`) chạy riêng PASS 19/19; (2)
 toàn bộ phần còn lại của chuỗi (`testG106SearchableDropdown.js` → `testSalesDiscount.js`, 9 file) chạy
-nối tiếp bằng `&&` riêng — PASS 100%, EXIT_CODE=0. Kết hợp cả 2 nửa: toàn bộ 40 file đều PASS.
+nối tiếp bằng `&&` riêng — PASS 100%, EXIT_CODE=0. Kết hợp cả 2 nửa: toàn bộ 35 file đều PASS.
+
+> [!NOTE]
+> Đính chính DOC-TEST-COUNT-AUDIT-T01 (2026-07-09): số gốc ghi nhầm "40 bộ", số thật = 35.
 
 ### 3.3 Kiểm chứng UI thật (Playwright)
 

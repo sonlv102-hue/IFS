@@ -39,24 +39,24 @@ quyết định hướng đi.
 | Đề nghị mua (Purchase Requisition) | `DEFERRED_BY_BUSINESS_DECISION` | **Quyết định 2026-07-08**: hoãn triển khai — quy trình quản trị nội bộ, không bắt buộc để hệ thống vận hành, ưu tiên thấp hơn 4 mục còn lại | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 1 |
 | Đơn mua hàng (PO) | `BLOCKED_BY_BUSINESS_DECISION` | Cần master data NPL (nguyên phụ liệu: loại vải, khổ, màu, đơn vị tính) — đây chính là nội dung khảo sát nghiệp vụ mà quyết định 2026-07-03 đã xác định là bước bắt buộc, chưa thực hiện | Khảo sát nghiệp vụ NPL |
 | Nhận hàng (GRN) | `BLOCKED_BY_BUSINESS_DECISION` | Phụ thuộc PO + Kho (nhập kho) | PO, Kho |
-| Hóa đơn mua hàng | ✅ `DONE` — ticket `PUR-INV-MIN-T01` (2026-07-08) | Header + dòng `STOCK`/`EXPENSE_SERVICE`, mã ct `HDM1`, phiếu nhập tối thiểu + tồn kho cơ bản (chỉ số lượng) cho dòng `STOCK`. Test 31/31 PASS, `npm test` 38 bộ không hồi quy. Xem `docs/project-audit/acceptance/PUR-INV-MIN-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 2 |
+| Hóa đơn mua hàng | ✅ `DONE` — ticket `PUR-INV-MIN-T01` (2026-07-08) | Header + dòng `STOCK`/`EXPENSE_SERVICE`, mã ct `HDM1`, phiếu nhập tối thiểu + tồn kho cơ bản (chỉ số lượng) cho dòng `STOCK`. Test 31/31 PASS, `npm test` 33 bộ không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 38). Xem `docs/project-audit/acceptance/PUR-INV-MIN-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 2 |
 | Công nợ phải trả | `READY_TO_IMPLEMENT` phần báo cáo | Sổ chi tiết công nợ phải trả (331) **đã DONE** (`RPT-SoCN-NCC`, `GET /reports/ar-ap-ledger?tk=331`). Phần "cấn trừ theo PO/hóa đơn" cần PO/hóa đơn mua trước | — |
 | Thanh toán nhà cung cấp | `READY_TO_IMPLEMENT` (đã DONE) | UNC (Ủy nhiệm chi) đã hoạt động đầy đủ, không phụ thuộc PO | — |
-| Chi phí mua hàng (phân bổ) | ✅ `DONE` — ticket `PUR-ALLOC-T01` (2026-07-08) | Phân bổ đến từng lô hàng, đủ cả 3 trường hợp (còn nguyên/bán một phần/bán hết) qua ledger `inventory_issue_allocations`, mã ct `PBCTMH1`, chỉ hỗ trợ `source_mode=DIRECT`. Test 31/31 PASS, `npm test` 39 bộ không hồi quy. Xem `docs/project-audit/acceptance/PUR-ALLOC-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 5 |
+| Chi phí mua hàng (phân bổ) | ✅ `DONE` — ticket `PUR-ALLOC-T01` (2026-07-08) | Phân bổ đến từng lô hàng, đủ cả 3 trường hợp (còn nguyên/bán một phần/bán hết) qua ledger `inventory_issue_allocations`, mã ct `PBCTMH1`, chỉ hỗ trợ `source_mode=DIRECT`. Test 31/31 PASS, `npm test` 34 bộ không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 39). Xem `docs/project-audit/acceptance/PUR-ALLOC-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 5 |
 | Trả hàng nhà cung cấp | `BLOCKED_BY_BUSINESS_DECISION` | Phụ thuộc PO/GRN tồn tại trước | PO, GRN |
 
 ## 2. Bán hàng
 
 | Chức năng | Trạng thái | Lý do | Phụ thuộc |
 | --- | --- | --- | --- |
-| Báo giá (Quotation) | ✅ `DONE` — ticket `SALE-QUOTE-T01` (2026-07-09) | Theo từng dòng hàng hóa/dịch vụ (mã hàng tự do, cho phép không có), không hạch toán (không `posting_rules`/`PostingEngine`). Vòng đời `draft→sent→accepted/rejected/expired→converted`; chuyển đổi tái dùng `createInvoice()` có sẵn, tạo `sales_invoices` draft mới (snapshot). Test 28/28 PASS, `npm test` 41 bộ không hồi quy, kiểm chứng UI thật PASS. Xem `docs/project-audit/acceptance/SALE-QUOTE-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 3 |
+| Báo giá (Quotation) | ✅ `DONE` — ticket `SALE-QUOTE-T01` (2026-07-09) | Theo từng dòng hàng hóa/dịch vụ (mã hàng tự do, cho phép không có), không hạch toán (không `posting_rules`/`PostingEngine`). Vòng đời `draft→sent→accepted/rejected/expired→converted`; chuyển đổi tái dùng `createInvoice()` có sẵn, tạo `sales_invoices` draft mới (snapshot). Test 28/28 PASS, `npm test` 36 bộ không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 41), kiểm chứng UI thật PASS. Xem `docs/project-audit/acceptance/SALE-QUOTE-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 3 |
 | Đơn bán hàng (SO) | `BLOCKED_BY_BUSINESS_DECISION` | Cần master data mã hàng/size/màu, đơn giá theo khách hàng | Khảo sát nghiệp vụ bán hàng |
 | Xuất kho | `BLOCKED_BY_BUSINESS_DECISION` | Phụ thuộc Kho (nhập/xuất) + phương pháp giá vốn | Kho, giá vốn |
 | Hóa đơn bán hàng | `READY_TO_IMPLEMENT` — **đã DONE** | `SALES-INV-T01` đã triển khai (header-only, auto-post) | — |
 | Công nợ phải thu | `READY_TO_IMPLEMENT` — **đã DONE** | `RPT-SoCN-KH` + `ar-invoice` | — |
 | Thu tiền khách hàng | `READY_TO_IMPLEMENT` — **đã DONE** | BC1 (Báo Có) hoạt động đầy đủ | — |
 | Trả hàng (Sales return) | `BLOCKED_BY_BUSINESS_DECISION` | Phụ thuộc SO/xuất kho/giá vốn để đảo đúng bút toán | SO, Kho, giá vốn |
-| Giảm giá sau bán | ✅ `DONE` — ticket `SALE-DISC-T01` (2026-07-09) | Hóa đơn chưa `posted` sửa trực tiếp (có sẵn); hóa đơn `posted` dùng chứng từ điều chỉnh RIÊNG (mã ct `GGHB1`), "giá trị còn có thể giảm" tính động, không sửa hóa đơn gốc, thuế suất gốc lưu theo dòng. Test 24/24 PASS, `npm test` 40 bộ không hồi quy. Xem `docs/project-audit/acceptance/SALE-DISC-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 4 |
+| Giảm giá sau bán | ✅ `DONE` — ticket `SALE-DISC-T01` (2026-07-09) | Hóa đơn chưa `posted` sửa trực tiếp (có sẵn); hóa đơn `posted` dùng chứng từ điều chỉnh RIÊNG (mã ct `GGHB1`), "giá trị còn có thể giảm" tính động, không sửa hóa đơn gốc, thuế suất gốc lưu theo dòng. Test 24/24 PASS, `npm test` 35 bộ không hồi quy (đính chính DOC-TEST-COUNT-AUDIT-T01, gốc ghi nhầm 40). Xem `docs/project-audit/acceptance/SALE-DISC-T01.md` | Xem `docs/decisions/2026-07-08_sales-purchase-scope-decision.md` mục 4 |
 
 ## 3. Kho
 

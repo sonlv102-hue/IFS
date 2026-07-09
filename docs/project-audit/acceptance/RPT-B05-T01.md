@@ -35,7 +35,8 @@ V, VII, VIII, IX, X (**bản gốc bỏ số VI** — đã xác minh trực ti�
 `testReportDisclosures.js` mới (15/15 PASS): 401 không token; đủ 9 phần đúng thứ tự; guidance_text có
 nội dung; upsert đúng (tạo mới lần 1, cập nhật không tạo dòng mới lần 2); đọc lại đúng nội dung; bảng
 phụ TSCĐ trả đủ trường; 403 cho người không có `reports.manage`/`reports.view`. Dùng `periodType` riêng
-theo từng lần chạy để test độc lập, không đụng dữ liệu thật. `npm test` toàn bộ — **30/30 bộ PASS**.
+theo từng lần chạy để test độc lập, không đụng dữ liệu thật. `npm test` toàn bộ — **27/27 bộ PASS**.
+[Đính chính DOC-TEST-COUNT-AUDIT-T01 2026-07-09: số gốc ghi nhầm "30/30 bộ", số thật = 27.]
 
 ## Giới hạn
 
