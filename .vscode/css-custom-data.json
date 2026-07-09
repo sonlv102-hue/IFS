@@ -1,0 +1,25 @@
+{
+  "version": 1.1,
+  "properties": [
+    {
+      "name": "scrollbar-width",
+      "description": "Chuẩn CSS (Scrollbars Styling Module) — điều khiển độ dày thanh cuộn. Dùng kèm ::-webkit-scrollbar cho các engine chưa hỗ trợ.",
+      "values": [
+        { "name": "auto" },
+        { "name": "thin" },
+        { "name": "none" }
+      ],
+      "references": [
+        { "name": "MDN Reference", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-width" }
+      ]
+    },
+    {
+      "name": "scrollbar-color",
+      "description": "Chuẩn CSS (Scrollbars Styling Module) — màu thanh cuộn (thumb) và rãnh cuộn (track). Dùng kèm ::-webkit-scrollbar-thumb/track cho các engine chưa hỗ trợ.",
+      "syntax": "auto | <color>{2}",
+      "references": [
+        { "name": "MDN Reference", "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-color" }
+      ]
+    }
+  ]
+}
