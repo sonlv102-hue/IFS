@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-10 (Checkpoint 47 — IFS-G1-EXPORT-PRINT-FOUNDATION-T01 DONE; sendExcelWorkbook()/renderPrintShell() dùng chung, printUnc() bỏ code trùng lặp, phiếu lương có route in backend mới)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE (P0-lock, voucher-lifecycle, action-permission, audit-log, export-print-foundation); nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright), ACC-PAGINATION-TIEBREAK-T01 (P2, phát hiện phụ chưa sửa) · Migration cao nhất: 030 (không đổi — ticket này không đụng schema)**
+Ngày cập nhật: 2026-07-10 (Checkpoint 48 — ACC-PAGINATION-TIEBREAK-T01 DONE; getVouchers() ORDER BY thêm stt_rec tie-breaker, npm test 44 bộ PASS 100% lần đầu tiên không FAIL nào trong phiên)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2: 0 còn lại (ACC-PAGINATION-TIEBREAK-T01 DONE) · quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE (P0-lock, voucher-lifecycle, action-permission, audit-log, export-print-foundation); nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Migration cao nhất: 030 (không đổi — ticket này không đụng schema)**
 
 **Tài liệu chính:**
 
@@ -2011,3 +2011,31 @@ trách chọn hướng tiếp theo giữa: (a) Phase 1 `ifs-tt99-rebuild-plan.md
 (b) các ticket P1/P2 đang chờ quyết định (AUTH-T02/T03, DB-DATE-NULL-T01,
 ACC-PAGINATION-TIEBREAK-T01), hoặc (c) khảo sát nghiệp vụ dệt-may thật để mở khóa Blueprint
 Mua/Bán/Kho/Sản xuất.
+
+## 48. ACC-PAGINATION-TIEBREAK-T01 — ✅ DONE
+
+Người phụ trách chọn sửa ticket P2 này (phát hiện phụ từ `IFS-G1-AUDIT-LOG-T01`, đã xác nhận
+bằng `git stash` là lỗi tồn tại từ trước) thay vì các hướng cần quyết định nghiệp vụ mới.
+
+**Sửa:** `getVouchers()` (`voucherController.js:142`) — thêm `stt_rec` (khóa duy nhất tuyệt đối,
+xác nhận `COUNT(*) = COUNT(DISTINCT stt_rec)` cho cả 5 bảng header) làm tie-breaker cuối cùng:
+`ORDER BY ngay_ct DESC, so_ct DESC, stt_rec DESC`.
+
+**Phát hiện thêm khi sửa:** sau khi thêm tie-breaker, `testLimitTruncationAudit.js` mục `[4][C]`
+**vẫn FAIL** — điều tra trực tiếp qua API (limit=250) cho thấy 2 tập hợp giống hệt nhau, chứng
+minh fix ORDER BY đúng. Nguyên nhân FAIL còn lại: chính test dùng `limit=200` cứng cho "1 lần tải
+lớn" (`itemsA`), nhưng số chứng từ PK1 chưa ghi sổ tích lũy qua nhiều lần chạy test trong suốt
+dự án đã tăng lên 217 — vượt 200, khiến `itemsA` tự nó chỉ là tập con 200/217 dòng, không thể
+bằng tập đầy đủ dù ORDER BY có đúng hay không. Đây là giả định lỗi thời của chính test
+(`total ≤ 200`), không phải lỗi sản phẩm. **Đã sửa test:** `itemsA` (limit cứng) → `itemsBig`
+(limit tính động theo `filteredTotal + 10`) để không còn phụ thuộc một ngưỡng cố định.
+
+**Test:** `testLimitTruncationAudit.js` 17/17 PASS (trước: FAIL đúng 1 mục `[4][C]` suốt từ
+`IFS-G1-AUDIT-LOG-T01`). `npm test` 44 bộ — **PASS 100%, EXIT_CODE=0, chạy 1 lần liền mạch không
+đứt đoạn** — lần đầu tiên trong dự án không còn FAIL nào khi chạy toàn bộ. Không đổi schema/dữ
+liệu. Biên bản:
+[acceptance/ACC-PAGINATION-TIEBREAK-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/ACC-PAGINATION-TIEBREAK-T01.md).
+
+**Tiếp theo:** không còn ticket P0/P1(code)/P2 nào sẵn sàng làm ngay không cần quyết định — chờ
+người phụ trách chọn giữa Phase 1 TT99 (Công nợ AR/AP), AUTH-T02/T03, hoặc khảo sát nghiệp vụ
+dệt-may để mở khóa Blueprint Mua/Bán/Kho/Sản xuất.

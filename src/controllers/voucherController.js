@@ -135,11 +135,15 @@ export async function getVouchers(req, res) {
       selectFields += ', ma_kh, tk';
     }
 
+    // ACC-PAGINATION-TIEBREAK-T01: ngay_ct+so_ct không phải khóa duy nhất — nhiều dòng có
+    // thể trùng cả 2 cột, khiến SQL Server không đảm bảo thứ tự ổn định giữa các lần gọi
+    // OFFSET/FETCH riêng biệt (phân trang ghép nhiều lần có thể khác 1 lần tải lớn dù cùng
+    // tổng số dòng). stt_rec là khóa duy nhất tuyệt đối — thêm làm tie-breaker cuối cùng.
     const rowsResult = await request.query(`
-      SELECT ${selectFields} 
-      FROM ${headerTable} 
-      ${whereClause} 
-      ORDER BY ngay_ct DESC, so_ct DESC
+      SELECT ${selectFields}
+      FROM ${headerTable}
+      ${whereClause}
+      ORDER BY ngay_ct DESC, so_ct DESC, stt_rec DESC
       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
     `);
 

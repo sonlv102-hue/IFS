@@ -32,6 +32,14 @@
 > `MiniERPPrint('payslip', ...)` giống các chứng từ khác. Không đổi schema. `npm test` 44 bộ —
 > chỉ 1 FAIL đã biết trước không liên quan. Chi tiết:
 > [acceptance/IFS-G1-EXPORT-PRINT-FOUNDATION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-EXPORT-PRINT-FOUNDATION-T01.md).
+>
+> **2026-07-10 — ACC-PAGINATION-TIEBREAK-T01:** sửa nốt P2 cuối cùng còn mở — `getVouchers()`
+> thêm `stt_rec` làm tie-breaker cuối trong `ORDER BY` (khóa duy nhất tuyệt đối, chống
+> non-determinism khi phân trang). Phát hiện thêm: chính `testLimitTruncationAudit.js` có giả
+> định lỗi thời (`limit=200` cứng cho "1 lần tải lớn", trong khi dữ liệu test tích lũy đã vượt
+> 200) — đã sửa test dùng limit tính động theo tổng số thật. **`npm test` 44 bộ PASS 100%,
+> EXIT_CODE=0 — lần đầu tiên chạy toàn bộ không còn FAIL nào.** Chi tiết:
+> [acceptance/ACC-PAGINATION-TIEBREAK-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/ACC-PAGINATION-TIEBREAK-T01.md).
 
 ---
 

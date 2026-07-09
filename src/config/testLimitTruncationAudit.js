@@ -88,8 +88,15 @@ async function runTest() {
     pk1a.body.data?.total === pk1b.body.data?.total);
 
   console.log('[4][C] Phân trang (page/limit) ghép nhiều trang nhỏ = kết quả 1 lần tải lớn — không trùng, không thiếu');
+  // "1 lần tải lớn" phải chắc chắn LẤY HẾT filteredTotal dòng — limit cứng 200 (itemsA ở
+  // bước [3]) đã trở nên lỗi thời khi filteredTotal vượt 200 do dữ liệu test tích lũy qua
+  // nhiều lần chạy (không phải lỗi ORDER BY) — tính limit động theo đúng filteredTotal.
+  const bigFetch = await api(headers, `/vouchers/PK1?page=1&limit=${filteredTotal + 10}&excludeStatus=2`);
+  const itemsBig = bigFetch.body.data?.items || [];
+  assert('[C] "1 lần tải lớn" (limit đủ lớn) lấy đủ filteredTotal dòng',
+    itemsBig.length === filteredTotal);
   // Mô phỏng đúng vòng lặp mới trong loadDraftList(): tải từng trang nhỏ (limit=7) cho
-  // đến khi đủ total, rồi so với 1 lần tải limit=200 (đủ 1 trang, đã xác nhận ở bước 3).
+  // đến khi đủ total, rồi so với 1 lần tải ở trên.
   let page = 1;
   let pagedItems = [];
   const smallLimit = 7;
@@ -104,7 +111,7 @@ async function runTest() {
   assert('[C] Tải hết nhiều trang nhỏ (limit=7) thu được ĐÚNG tổng số dòng như total báo cáo',
     pagedItems.length === filteredTotal);
   const pagedSttRecs = new Set(pagedItems.map((v) => v.stt_rec.trim()));
-  const singleFetchSttRecs = new Set(itemsA.map((v) => v.stt_rec.trim()));
+  const singleFetchSttRecs = new Set(itemsBig.map((v) => v.stt_rec.trim()));
   const sameSet = pagedSttRecs.size === singleFetchSttRecs.size &&
     [...pagedSttRecs].every((s) => singleFetchSttRecs.has(s));
   assert('[C] Tập hợp chứng từ thu được từ nhiều trang nhỏ GIỐNG HỆT tập hợp từ 1 lần tải lớn (không trùng, không thiếu, không lặp)',
@@ -117,7 +124,7 @@ async function runTest() {
   // ngay_ct DESC nay đã xuất hiện trong kết quả lọc server-side (ở CẢ 2 cách tải).
   const oldDraftsPresentSingle = singleFetchSttRecs.has('APK10044663') && singleFetchSttRecs.has('APK10011422');
   const oldDraftsPresentPaged = pagedSttRecs.has('APK10044663') && pagedSttRecs.has('APK10011422');
-  if (itemsA.length > 0) {
+  if (itemsBig.length > 0) {
     assert('2 chứng từ nháp cũ đã biết (APK10044663, APK10011422) có mặt trong kết quả 1 lần tải lớn',
       oldDraftsPresentSingle);
     assert('[C] 2 chứng từ nháp cũ đã biết CŨNG có mặt khi ghép từ nhiều trang nhỏ',

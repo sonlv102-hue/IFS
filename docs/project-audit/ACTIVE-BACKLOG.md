@@ -233,16 +233,8 @@ Test: `testNavT06FaDisposal.js` (5/5 PASS). Biên bản:
 
 ## 🟡 P2 — Cần trước PRODUCTION READY
 
-### ACC-PAGINATION-TIEBREAK-T01 — Phân trang `getVouchers()` không ổn định tuyệt đối khi có dòng trùng ngày+số chứng từ
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | ACC-PAGINATION-TIEBREAK-T01 |
-| **Ưu tiên** | P2 |
-| **Trạng thái** | 🔵 TODO — phát hiện phụ khi nghiệm thu `IFS-G1-AUDIT-LOG-T01` (2026-07-09), không thuộc phạm vi ticket đó |
-| **Phạm vi** | `getVouchers()` (`src/controllers/voucherController.js`) — `ORDER BY ngay_ct DESC, so_ct DESC` không phải khóa duy nhất tuyệt đối; khi nhiều dòng trùng cả 2 cột, SQL Server không đảm bảo thứ tự ổn định giữa các lần gọi `OFFSET/FETCH` riêng biệt — `testLimitTruncationAudit.js` phát hiện tập hợp chứng từ ghép từ nhiều trang nhỏ có thể khác tập hợp từ 1 lần tải lớn dù tổng số dòng khớp và không trùng lặp nội bộ |
-| **Bằng chứng** | Xác nhận bằng `git stash` — tái hiện được trên code đã commit trước `IFS-G1-AUDIT-LOG-T01`, không phải do ticket đó gây ra. `testLimitTruncationAudit.js` mục 4-C |
-| **Hướng sửa gợi ý** | Thêm `stt_rec` (khóa chính, duy nhất) làm tie-breaker cuối cùng trong `ORDER BY` |
+*Không còn ticket P2 mở — `ACC-PAGINATION-TIEBREAK-T01` đã DONE (2026-07-10), xem
+`acceptance/ACC-PAGINATION-TIEBREAK-T01.md`.*
 
 ---
 
