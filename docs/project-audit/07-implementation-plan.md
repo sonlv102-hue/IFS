@@ -122,25 +122,39 @@
 | CCDC-phân-bổ | Phân bổ CCDC tự động | ✅ DONE | Cùng engine FA, migration 004 |
 | CCDC-ghi-tăng | Ghi tăng CCDC | ⚠️ PARTIAL | Tương tự FA |
 | PP-242 | Chi phí trả trước (242) dùng engine phân bổ chung | ✅ DONE | Phân bổ tháng từ CCDC engine |
-| NAV-FA-CCDC | Tách 7 màn hình TSCĐ + 8 màn hình CCDC thành route/mode riêng (sửa lỗi "nhiều menu mở cùng 1 màn hình") | ✅ DONE | 2026-07-06, xem `acceptance/FIXED-ASSETS-NAVIGATION.md`. Decision `docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md` đã **duyệt + triển khai** (Checkpoint 14) — 5/8 màn hình từng PARTIAL nay `done`; chỉ còn `fa-disposal`/`tool-disposal` PARTIAL do thiếu ô giá bán/chi phí thanh lý trong modal — xem NAV-T06 |
+| NAV-FA-CCDC | Tách 7 màn hình TSCĐ + 8 màn hình CCDC thành route/mode riêng (sửa lỗi "nhiều menu mở cùng 1 màn hình") | ✅ DONE | 2026-07-06, xem `acceptance/FIXED-ASSETS-NAVIGATION.md`. Decision `docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md` đã **duyệt + triển khai** (Checkpoint 14) — 5/8 màn hình từng PARTIAL nay `done`. NAV-T06 (2026-07-07) đã thêm ô giá bán/chi phí thanh lý cho `fa-disposal` → `done`; `tool-disposal` vẫn PARTIAL — xác minh lại: `tool_movements` không có cột tương đương (khác `fa_movements`), là thiếu tính năng ở tầng dữ liệu, không phải chỉ thiếu UI |
 
 ---
 
 ## Giai đoạn 4 — Mua hàng / Bán hàng / Kho / Sản xuất
 
 > [!CAUTION]
-> **BLOCKED** — chưa chốt Blueprint ERP.
-> Không được tạo schema, bảng, hay API cho các module này trước khi Blueprint được phê duyệt.
-> Lý do: suy đoán nghiệp vụ dệt-may dẫn đến thiết kế sai và phải làm lại.
+> **Đa số vẫn BLOCKED** — chưa khảo sát nghiệp vụ NPL/ngành may (bước bắt buộc theo
+> `docs/decisions/2026-07-03_chon_huong_phat_trien_erp_detmay.md`, đã xác minh lại là quyết định chính
+> thức, không phải giả định sai — xem `docs/project-audit/11-blueprint-granular-status.md` mục 0).
+> Không được tạo schema, bảng, hay API cho các chức năng `BLOCKED_BY_BUSINESS_DECISION` trước khi có
+> khảo sát/Blueprint. Lý do: suy đoán nghiệp vụ dệt-may dẫn đến thiết kế sai và phải làm lại.
 
-| Module | Trạng thái | Điều kiện mở khóa |
+**2026-07-07: đã tách trạng thái theo TỪNG chức năng con** (không còn 1 dòng BLOCKED chung cho cả
+module) — xem bảng đầy đủ tại **`docs/project-audit/11-blueprint-granular-status.md`**. Tóm tắt:
+
+| Module | Trạng thái tổng quan | Chi tiết |
 | --- | --- | --- |
-| Mua hàng (PR→PO→GRN→Invoice) | 🔴 BLOCKED | Blueprint Mua hàng ký duyệt |
-| Bán hàng (SO→Delivery→Invoice→AR) | 🔴 BLOCKED | Blueprint Bán hàng ký duyệt |
-| Kho (nhập/xuất/tồn/kiểm kê) | 🔴 BLOCKED | Blueprint Kho ký duyệt + chốt phương pháp tính giá xuất |
-| Sản xuất (lệnh SX, BOM, giá thành) | 🔴 BLOCKED | Blueprint Sản xuất ký duyệt |
+| Mua hàng | Hỗn hợp | Đã DONE: công nợ phải trả (báo cáo), thanh toán (UNC). `NEEDS_CLARIFICATION`: đề nghị mua, hóa đơn mua tối thiểu, phân bổ chi phí. `BLOCKED`: PO, GRN, trả hàng |
+| Bán hàng | Hỗn hợp | Đã DONE: hóa đơn bán (SALES-INV-T01), công nợ phải thu, thu tiền (BC1). `NEEDS_CLARIFICATION`: báo giá, giảm giá sau bán. `BLOCKED`: SO, xuất kho, trả hàng |
+| Kho | BLOCKED toàn bộ | Mọi chức năng đều cần master data NPL/khảo sát nghiệp vụ trước |
+| Sản xuất | BLOCKED toàn bộ | Đặc thù ngành may rõ rệt (BOM, định mức, chuyền may, giá thành theo mã hàng) |
 
-**Workaround vận hành:** nhập bút toán tổng hợp qua PK1 cuối kỳ.
+**Workaround vận hành:** nhập bút toán tổng hợp qua PK1 cuối kỳ (cho các phần còn BLOCKED).
+
+> [!NOTE]
+> **SALES-INV-T01 (2026-07-07) — ngoại lệ đã duyệt trực tiếp, không mở khóa toàn bộ Bán hàng.**
+> Menu `ar-invoice` ("Hóa đơn bán hàng cần hạch toán") được người phụ trách dự án phê duyệt một phạm vi
+> tối thiểu header-only: hóa đơn (số, ngày, KH, tiền hàng/thuế/tổng, TK do kế toán chọn), vòng đời
+> draft→confirmed→posted, hạch toán qua PostingEngine (`SALES_INV_POST`, ma_ct `HD1`). **Không bao gồm**
+> SO, giao hàng, xuất kho, giá vốn, tồn kho — các phần đó **vẫn BLOCKED**, chờ đúng Blueprint Bán hàng.
+> Xem `docs/decisions/2026-07-07_sales-invoice-minimal-scope.md` và
+> `docs/project-audit/acceptance/SALES-INV-T01.md`. Migration 016.
 
 ---
 

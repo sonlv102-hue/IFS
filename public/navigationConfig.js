@@ -32,6 +32,7 @@ export const MENU_CONFIG = [
       { id: 'dashboard',          label: 'Dashboard kế toán',              icon: 'fa-solid fa-gauge',            permission: 'dashboard.view' },
       { id: 'accounting-flow',   label: 'Luồng kế toán thực tế',          icon: 'fa-solid fa-route',            permission: 'dashboard.view', tabTarget: 'accounting-flow' },
       { id: 'reconcile-close',   label: 'Đối chiếu & Khóa sổ',            icon: 'fa-solid fa-scale-balanced',   permission: 'reports.view', tabTarget: 'reconcile-close' },
+      { id: 'exception-center',  label: 'Hàng chờ ngoại lệ kế toán',      icon: 'fa-solid fa-triangle-exclamation', permission: 'reports.view' },
       { id: 'pending-vouchers',   label: 'UNC chờ duyệt',                  icon: 'fa-solid fa-clock',             permission: 'jv.view' },
       { id: 'unposted-vouchers',  label: 'Chứng từ chưa ghi sổ',           icon: 'fa-solid fa-file-circle-xmark',permission: 'jv.view' },
       { id: 'balance-alert',      label: 'Cảnh báo mất cân đối',           icon: 'fa-solid fa-triangle-exclamation', permission: 'reports.view' },
@@ -89,7 +90,9 @@ export const MENU_CONFIG = [
     children: [
       { id: 'ar-customers',       label: 'Danh sách khách hàng',             icon: 'fa-solid fa-address-book',     permission: 'partners.view', tabTarget: 'partners' },
       { id: 'ar-vouchers',        label: 'Chứng từ công nợ phải thu',        icon: 'fa-solid fa-file-invoice',     permission: 'reports.view' },
-      { id: 'ar-invoice',         label: 'Hóa đơn bán hàng cần hạch toán',  icon: 'fa-solid fa-file-invoice-dollar', permission: 'reports.view' },
+      { id: 'ar-quote',           label: 'Báo giá bán hàng',                 icon: 'fa-solid fa-file-signature',   permission: 'sales_quote.view' },
+      { id: 'ar-invoice',         label: 'Hóa đơn bán hàng cần hạch toán',  icon: 'fa-solid fa-file-invoice-dollar', permission: 'sales_invoice.view' },
+      { id: 'ar-discount',        label: 'Giảm giá hàng bán sau ghi sổ',    icon: 'fa-solid fa-tag',              permission: 'sales_discount.view' },
       { id: 'ar-collection',      label: 'Thu tiền khách hàng',              icon: 'fa-solid fa-hand-holding-dollar', permission: 'cash.view' },
       { id: 'ar-advance',         label: 'Khách hàng ứng trước',             icon: 'fa-solid fa-money-bill-wave',  permission: 'reports.view' },
       { id: 'ar-offset',          label: 'Bù trừ công nợ',                   icon: 'fa-solid fa-arrows-left-right',permission: 'reports.view' },
@@ -112,7 +115,7 @@ export const MENU_CONFIG = [
     children: [
       { id: 'ap-vendors',         label: 'Danh sách nhà cung cấp',           icon: 'fa-solid fa-address-book',     permission: 'partners.view', tabTarget: 'partners' },
       { id: 'ap-vouchers',        label: 'Chứng từ công nợ phải trả',        icon: 'fa-solid fa-file-invoice',     permission: 'reports.view' },
-      { id: 'ap-invoice',         label: 'Hóa đơn mua hàng cần hạch toán',  icon: 'fa-solid fa-receipt',          permission: 'reports.view' },
+      { id: 'ap-invoice',         label: 'Hóa đơn mua hàng cần hạch toán',  icon: 'fa-solid fa-receipt',          permission: 'purchase_invoice.view' },
       { id: 'ap-payment',         label: 'Thanh toán nhà cung cấp',          icon: 'fa-solid fa-money-bill',       permission: 'bank.view' },
       { id: 'ap-advance',         label: 'Ứng trước nhà cung cấp',           icon: 'fa-solid fa-hand-holding-dollar', permission: 'reports.view' },
       { id: 'ap-offset',          label: 'Bù trừ công nợ',                   icon: 'fa-solid fa-arrows-left-right',permission: 'reports.view' },
@@ -140,7 +143,7 @@ export const MENU_CONFIG = [
       { id: 'inv-consign',        label: 'Hàng gửi bán',                     icon: 'fa-solid fa-handshake',        permission: 'reports.view' },
       { id: 'inv-process',        label: 'Hàng nhận gia công',               icon: 'fa-solid fa-industry',         permission: 'reports.view' },
       { id: 'inv-import-cost',    label: 'Nhập khẩu và chi phí mua hàng',   icon: 'fa-solid fa-ship',             permission: 'reports.view' },
-      { id: 'inv-cost-alloc',     label: 'Phân bổ chi phí mua hàng',        icon: 'fa-solid fa-sliders',          permission: 'reports.view' },
+      { id: 'inv-cost-alloc',     label: 'Phân bổ chi phí mua hàng',        icon: 'fa-solid fa-sliders',          permission: 'purchase_allocation.view' },
       { id: 'inv-cost-method',    label: 'Tính giá xuất kho',                icon: 'fa-solid fa-calculator',       permission: 'reports.view' },
       { id: 'inv-count',          label: 'Kiểm kê hàng tồn kho',             icon: 'fa-solid fa-clipboard-list',   permission: 'reports.view' },
       { id: 'inv-adjust',         label: 'Điều chỉnh thừa thiếu kho',        icon: 'fa-solid fa-pen-to-square',    permission: 'reports.view' },
@@ -502,6 +505,10 @@ export const FEATURE_REGISTRY = {
   'rpt-dashboard':    'done',
   'accounting-flow':  'done',
   'reconcile-close':  'done',
+  // Automation Batch A/B (2026-07-07): Exception Center v1 — tổng hợp thật từ
+  // sales_invoices/bank_payment_orders/bank_statement_lines/vouchers nháp. Xem
+  // docs/decisions/2026-07-07_automation-strategy.md mục 6.
+  'exception-center': 'partial',
   'accounts':         'done',
   'setup-coa':        'done',
   'ar-customers':     'done',
@@ -540,9 +547,46 @@ export const FEATURE_REGISTRY = {
   // Ticket 8 — RPT-B02/B03
   'bctc-b02':         'done',
   'bctc-b03':         'done',
+  // RPT-B05-T01 (2026-07-07): cấu trúc 9 phần chuẩn theo mẫu B09-DN (TT99/2025,
+  // trích nguyên văn TT99/tmbctc-theo-tt99.docx) + nội dung kế toán tự nhập theo
+  // kỳ + bảng phụ tăng giảm TSCĐ tự động. Xem migration 017.
+  'rpt-notes':        'partial',
   // Ticket 9 — RPT-SoCN
   'ar-ledger':        'done',
   'ap-ledger':        'done',
+  // SALES-INV-T01 (2026-07-07): phạm vi tối thiểu đã duyệt (xem
+  // docs/decisions/2026-07-07_sales-invoice-minimal-scope.md) — header-only,
+  // KHÔNG SO/giao hàng/tồn kho/giá vốn (phần đó vẫn BLOCKED chờ Blueprint Bán
+  // hàng). Backend + UI đầy đủ (CRUD, xác nhận, hạch toán qua PostingEngine,
+  // hủy ghi sổ) + test API thật PASS (testSalesInvoice.js). Đã kiểm chứng bằng
+  // trình duyệt thật (Playwright, 2026-07-09) PASS — danh sách/filter/phân
+  // trang/tạo/sửa/chi tiết/xác nhận→tự động hạch toán/số liệu tiền hàng-thuế-
+  // tổng-công nợ đều đúng. Xem docs/project-audit/acceptance/SALES-INV-T01.md.
+  'ar-invoice':       'done',
+  // PUR-INV-MIN-T01 (2026-07-08): phạm vi tối thiểu đã duyệt (xem
+  // docs/decisions/2026-07-08_sales-purchase-scope-decision.md mục 2) — header +
+  // dòng STOCK/EXPENSE_SERVICE, phiếu nhập tối thiểu + tồn kho cơ bản (không
+  // FIFO/AVCO/xuất kho). Backend + UI đầy đủ (CRUD, xác nhận, hạch toán qua
+  // PostingEngine, hủy ghi sổ terminal). Đã kiểm chứng bằng trình duyệt thật
+  // (Playwright) PASS — xem acceptance/PUR-INV-MIN-T01.md mục 4.3.
+  'ap-invoice':       'done',
+  // PUR-ALLOC-T01 (2026-07-08): phạm vi đầy đủ theo quyết định xác nhận + chỉnh sửa (xem
+  // docs/decisions/2026-07-08_pur-alloc-scope-confirmation.md) — bắt buộc cả 3 trường hợp
+  // (còn nguyên/bán một phần/bán hết) qua ledger inventory_issue_allocations, chỉ hỗ trợ
+  // source_mode=DIRECT (REALLOCATION là ticket sau). Đã kiểm chứng bằng trình duyệt thật
+  // (Playwright) PASS — xem acceptance/PUR-ALLOC-T01.md mục 6.3.
+  'inv-cost-alloc':   'done',
+  // SALE-DISC-T01 (2026-07-09): chỉ áp dụng hóa đơn ĐÃ posted (hóa đơn draft sửa trực tiếp qua
+  // updateInvoice() có sẵn, không cần chứng từ riêng). "Giá trị còn có thể giảm" tính động từ
+  // SUM(sales_discount_lines đã posted) — không sửa trực tiếp sales_invoices gốc. Đã kiểm
+  // chứng bằng trình duyệt thật (Playwright) PASS — xem acceptance/SALE-DISC-T01.md mục 3.3.
+  'ar-discount':      'done',
+  // SALE-QUOTE-T01 (2026-07-09): theo từng dòng hàng hóa/dịch vụ, mã hàng tự do (chưa có danh
+  // mục hàng hóa). Không hạch toán — không PostingEngine/posting_rules. Chuyển đổi tạo
+  // sales_invoices draft mới (snapshot, không liên kết động) qua createInvoice() có sẵn. Đã
+  // kiểm chứng bằng trình duyệt thật (Playwright) PASS (phát hiện + sửa 1 bug UI mất dữ liệu
+  // khi thêm dòng) — xem acceptance/SALE-QUOTE-T01.md mục 3.3.
+  'ar-quote':         'done',
   // Chấm công – Tiền lương (NAV-T01, 2026-07-06: đã tách 6 id thành route/mode
   // riêng qua PAYROLL_MODE_OVERRIDES + loadPayrollView(mode) — không còn dùng
   // chung 1 view không phân biệt như trước)
@@ -561,9 +605,15 @@ export const FEATURE_REGISTRY = {
   // chỉnh công) hoạt động đúng đầu-cuối — xem testPayrollAdjustment.js (14/14
   // PASS) và acceptance/PAY-ADJ-T01.md. Nâng lên 'done'.
   'payroll-adjustment': 'done',
-  // payroll-slip vẫn 'partial' — chỉ xác nhận được trạng thái rỗng (chưa có kỳ
-  // lương nào đã tính), chưa xác nhận hiển thị/in với dữ liệu thật.
-  'payroll-slip':       'partial',
+  // PAY-REPORT-T01 (2026-07-07): tổng hợp lương/BHXH theo bộ phận, tính từ
+  // pr_run_lines/ins_run_lines đã có — không tạo bảng mới.
+  'payroll-report':     'partial',
+  // PAY-SLIP-T01 (2026-07-09): xác nhận danh sách + chi tiết + in với dữ liệu THẬT
+  // (nhân viên/bảng công/kỳ lương tính qua computeRun()) — trước đợt này chỉ xác
+  // nhận được trạng thái rỗng. testPayrollSlip.js (27/27 PASS) + Playwright PASS
+  // (danh sách, modal chi tiết đúng số liệu, nút "In phiếu" mở popup đúng nội
+  // dung). Xem docs/project-audit/acceptance/PAY-SLIP-T01.md.
+  'payroll-slip':       'done',
   // BHXH & Công đoàn (NAV-T02, 2026-07-06: đã tách 4 id thành route/mode riêng
   // qua INSURANCE_MODE_OVERRIDES + loadInsuranceView(mode))
   'ins-rate':      'done',
@@ -582,12 +632,11 @@ export const FEATURE_REGISTRY = {
   'fa-reconcile':     'done',
   'fa-opening':       'done',
   'fa-transfer':      'done',
-  // fa-disposal vẫn 'partial': modal DISPOSAL có lịch sử nhưng KHÔNG có ô nhập
-  // "giá bán"/"chi phí thanh lý" dù backend (fa_movements.disposal_proceeds/
-  // disposal_cost, FixedAssetService.dispose()) đã hỗ trợ sẵn — phát hiện khi
-  // triển khai lịch sử, ghi ticket NAV-T06 (ACTIVE-BACKLOG.md), không tự thêm
-  // trường mới ngoài phạm vi đề xuất API lịch sử đã duyệt.
-  'fa-disposal':      'partial',
+  // NAV-T06 (2026-07-07): đã thêm 2 ô nhập "giá bán"/"chi phí thanh lý" vào modal
+  // DISPOSAL (chỉ hiện khi mv-type=DISPOSAL) — backend (fa_movements.disposal_proceeds/
+  // disposal_cost, FixedAssetService.dispose()) đã hỗ trợ sẵn từ trước, chỉ thiếu UI.
+  // Test: testNavT06FaDisposal.js (5/5 PASS, xác nhận giá trị lưu đúng qua API thật).
+  'fa-disposal':      'done',
 
   // --- CCDC — 8 màn hình tách riêng, cùng lý do như trên ---
   'tool-list':        'done',
@@ -597,7 +646,13 @@ export const FEATURE_REGISTRY = {
   'tool-opening':     'done',
   'tool-transfer':    'done',
   'tool-broken':      'done',
-  // tool-disposal: cùng lý do fa-disposal ở trên (thiếu ô giá bán/chi phí thanh lý)
+  // tool-disposal vẫn 'partial' — NHƯNG lý do khác với fa-disposal (đã sửa nhầm lẫn
+  // trong ghi chú cũ khi rà soát NAV-T06): xác minh trực tiếp schema DB xác nhận
+  // `tool_movements` KHÔNG có cột disposal_proceeds/disposal_cost (khác fa_movements),
+  // và `ToolService.writeOff()` không đọc/dùng 2 field này — đây không phải "thiếu UI"
+  // mà là tính năng chưa có ở tầng dữ liệu cho CCDC. Không tự thêm cột DB khi chưa có
+  // đề xuất/duyệt riêng (CLAUDE.md §4) — ghi lại thành ticket mới nếu cần (không phải
+  // NAV-T06, vì phạm vi ticket đó không bao gồm thay đổi schema).
   'tool-disposal':    'partial',
 };
 

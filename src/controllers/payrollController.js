@@ -1,4 +1,5 @@
 import { PayrollService } from '../services/payrollService.js';
+import { getMonthlyReport } from '../services/payrollReportService.js';
 import { logAudit } from '../utils/logger.js';
 
 const ok = (res, data) => res.json({ success: true, data });
@@ -91,6 +92,22 @@ export const unpostRun = handle(async (req, res) => {
   ok(res, result);
 });
 
+// ===== PAY-PAYMENT-T01: Thanh toán lương =====
+export const payRun = handle(async (req, res) => {
+  const result = await PayrollService.payRun(parseInt(req.params.id, 10), {
+    paymentDate: req.body.paymentDate,
+    paymentTk: req.body.paymentTk,
+  }, req.user.username);
+  await logAudit(req.user.username, 'PAY', 'pr_runs', req.params.id, null, result, req.ip);
+  ok(res, result);
+});
+
+export const unpayRun = handle(async (req, res) => {
+  const result = await PayrollService.unpayRun(parseInt(req.params.id, 10), req.user.username);
+  await logAudit(req.user.username, 'UNPAY', 'pr_runs', req.params.id, null, result, req.ip);
+  ok(res, result);
+});
+
 export const getPayslip = handle(async (req, res) => {
   ok(res, await PayrollService.getPayslip(
     parseInt(req.params.id, 10), parseInt(req.params.empId, 10)));
@@ -133,4 +150,12 @@ export const listSlips = handle(async (req, res) => {
 export const getSlipDetail = handle(async (req, res) => {
   ok(res, await PayrollService.getSlipDetail(
     parseInt(req.params.runId, 10), parseInt(req.params.empId, 10)));
+});
+
+// ===== PAY-REPORT-T01: Báo cáo lương/BHXH tháng =====
+export const getMonthlyReportHandler = handle(async (req, res) => {
+  ok(res, await getMonthlyReport({
+    period: req.query.period,
+    branch: req.query.branch || null,
+  }));
 });

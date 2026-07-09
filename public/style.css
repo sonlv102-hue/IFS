@@ -2765,7 +2765,8 @@ input[type="number"]::-webkit-outer-spin-button {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.searchable-select-item:hover { background: rgba(99, 102, 241, 0.15); }
+.searchable-select-item:hover,
+.searchable-select-item.active { background: rgba(99, 102, 241, 0.15); }
 .searchable-select-empty {
   padding: 10px 12px;
   font-size: 12px;

@@ -320,6 +320,12 @@ async function run() {
   // 2c. TK 1 ký tự — chắc chắn là tổng hợp (1, 2, 3...)
   await testPost('P0-03c: TK tổng hợp bậc 1 (1)', '1', 500, 400, 'tổng hợp');
 
+  // 2e. DB-AUDIT-T01 (2026-07-07): TK rỗng — đúng lỗ hổng lịch sử gây ra 89 dòng
+  // ct00.tk NULL/rỗng phát hiện khi audit chuẩn bị FK vật lý (11 chứng từ PK1/BN1
+  // kế thừa 2024, xem docs/project-audit/acceptance/DB-AUDIT-T01.md). Khóa lại để
+  // chứng từ MỚI không thể lặp lại lỗi này.
+  await testPost('P0-03e: TK rỗng (chuỗi rỗng)', '', 1000, 400, 'không tồn tại');
+
   // 2d. Voucher mix: 1 TK hợp lệ + 1 TK không tồn tại → TOÀN BỘ từ chối
   console.log('  [P0-03d] Voucher mix TK hợp lệ + TK rác — kiểm tra không tạo dữ liệu mồ côi');
   const dMix = await api(H, '/vouchers/PK1', {

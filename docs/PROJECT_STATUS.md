@@ -81,9 +81,227 @@
 | --- | --- | --- | --- |
 | HR — hồ sơ nhân viên, nhập chấm công | `GET/POST /api/v1/hr/*` | `payrollService.js` | ✅ |
 | Tiền lương — bảng lương, duyệt, ghi sổ TK334 | `GET/POST /api/v1/payroll/*` | `payrollService.js` | ✅ |
+| Thanh toán lương — Nợ 334/Có 111-112, TK do kế toán chọn | `POST /api/v1/payroll/runs/:id/pay`, `.../unpay` | `payrollService.js` | ✅ |
+| Báo cáo tổng hợp lương/BHXH theo tháng (theo bộ phận) | `GET /api/v1/payroll/monthly-report` | `payrollReportService.js` | ✅ |
 | BHXH & Công đoàn — mức đóng, tính BH, đối chiếu | `GET/POST /api/v1/insurance/*` | `insuranceService.js` | ✅ |
 
-> Chứng từ sổ cái: `LG1` (lương), `BH1` (bảo hiểm).
+> Chứng từ sổ cái: `LG1` (lương + thanh toán lương), `BH1` (bảo hiểm). Migration 018 (PAY-PAYMENT-T01). Test: `testPayrollPayment.js` 19/19, `testPayrollMonthlyReport.js` 14/14.
+
+### Searchable dropdown dùng chung (G1-06-T01)
+
+| Tính năng | Nơi áp dụng | Trạng thái |
+| --- | --- | --- |
+| Component `createAsyncSearchSelect()` — tìm kiếm phía server, debounce, bàn phím | `public/app.js` | ✅ |
+| Khách hàng/Nhà cung cấp, TK kế toán | Form Hóa đơn bán hàng | ✅ |
+| Nhân viên (chỉ đang làm việc) | Form Điều chỉnh công | ✅ |
+| Đối tác — sửa lỗi bỏ sót 73% KH (preload cũ giới hạn 500/1869 dòng) | Form UNC | ✅ |
+| Đối tác — sửa lỗi bỏ sót **89%** KH (preload cũ giới hạn 200/1869 dòng) | Form chứng từ PK1/PT1/PC1/BC1/BN1 (header + dòng chi tiết động) | ✅ (G1-06-T02) |
+
+> Test: `testG106SearchableDropdown.js` 14/14 PASS, `testG106T02.js` 9/9 PASS. TK kế toán trong form chứng từ và 2 trường TK trong UNC giữ nguyên `enhanceSelectSearch()` — xác nhận không có lỗi giới hạn dòng. Đã kiểm chứng UI qua trình duyệt thật 2026-07-08 (Playwright, thủ công) — 5 form, 30/30 assertion PASS. Xem `docs/project-audit/acceptance/G1-06-T01.md` và `G1-06-T02.md`.
+
+### AUDIT-LIMIT-T01 — Rà soát chủ động lỗi "limit cứng che dữ liệu" (2026-07-08, DONE)
+
+Sau khi cùng lớp lỗi (preload limit cứng, lọc/đếm ở client) xuất hiện 2 lần liên tiếp
+(G1-06-T01, G1-06-T02), rà soát chủ động toàn bộ `public/app.js` — tìm thêm 2 lỗi thật:
+"Số dòng bút toán" ở Đối Chiếu & Khóa Sổ hiển thị sai (100 thay vì 2944 dòng thật, do lấy
+`.length` của mảng bị giới hạn thay vì `meta.total`); Ghi sổ hàng loạt bỏ sót vĩnh viễn các
+chứng từ nháp có ngày cũ (bằng chứng cụ thể: 2 chứng từ PK1 thật từ 2023/2024 từng ở vị trí
+thứ 17124 và 35038 trong 41021 dòng). Cả 2 đã sửa (dùng `meta.total` có sẵn; thêm tham số
+`excludeStatus` lọc server-side trước OFFSET/LIMIT). Đã kiểm tra và loại trừ 4 chỗ preload
+khác — xác nhận không phải lỗi. Test: `testLimitTruncationAudit.js` 8/8 PASS + kiểm chứng UI
+thật 3/3 PASS. `npm test` 36 bộ không hồi quy. Xem `docs/project-audit/acceptance/AUDIT-LIMIT-T01.md`.
+
+> **Cập nhật 2026-07-08 — đóng ticket theo 3 tiêu chí cụ thể**: rà soát lại phát hiện bộ test ban đầu
+> chưa bao phủ đủ (1) `excludeStatus` không gây regression cho lời gọi cũ, (2) `total` phản ánh đúng sau
+> lọc (không đổi theo `limit`), (3) Ghi sổ hàng loạt xử lý được chứng từ ở **mọi trang** — mục (3) phát
+> hiện thêm 1 lỗi thiết kế còn sót (`loadDraftList()` chỉ tải 1 trang cố định) và đã sửa thành vòng lặp
+> tải hết mọi trang. Test tăng lên **16/16 PASS**, kiểm chứng UI thêm 6/6 PASS (chọn "Tất cả" đúng
+> 180/180 dòng kể cả dòng đến từ trang sau). `npm test` 36 bộ — PASS 100%, không hồi quy.
+
+### Quyết định nghiệp vụ 2026-07-08 — 5 chức năng Mua/Bán hàng
+
+Người phụ trách nghiệp vụ đã trả lời đầy đủ
+[SALES-PURCHASE-CLARIFICATION.md](file:///f:/MiniERP/docs/project-audit/acceptance/SALES-PURCHASE-CLARIFICATION.md)
+— xem toàn văn quyết định tại
+[2026-07-08_sales-purchase-scope-decision.md](file:///f:/MiniERP/docs/decisions/2026-07-08_sales-purchase-scope-decision.md).
+Không còn mục nào `NEEDS_CLARIFICATION`: Đề nghị mua hàng → `DEFERRED_BY_BUSINESS_DECISION`; 4 mục còn
+lại → `READY_FOR_IMPLEMENTATION` theo thứ tự PUR-INV-MIN-T01 → PUR-ALLOC-T01 → SALE-DISC-T01 →
+SALE-QUOTE-T01 (chi tiết từng ticket: `docs/project-audit/ACTIVE-BACKLOG.md`).
+
+### PUR-INV-MIN-T01 — Hóa đơn mua hàng tối thiểu (2026-07-08, DONE)
+
+Header + dòng `STOCK`/`EXPENSE_SERVICE`, sinh phiếu nhập tối thiểu + cộng tồn kho cơ bản (chỉ số lượng,
+không FIFO/AVCO) cho dòng `STOCK`, ghi sổ qua Posting Engine (mã ct `HDM1`). `REVERSED` là trạng thái
+terminal (khác `sales_invoices`) — sửa sau ghi sổ phải lập chứng từ mới. Migration 019 (5 bảng mới).
+
+**Phát sinh ngoài phạm vi**: test phát hiện `ct00`/`acc_events`.`ma_ct` CHAR(3)/VARCHAR(3) cứng toàn hệ
+thống — `HDM1` (4 ký tự) không ghi được. Đã trình hiện trạng + 2 phương án, người phụ trách dự án chọn
+mở rộng cột (migration 020: `ma_ct`→VARCHAR(10), `stt_rec`→VARCHAR(20) trên `ct00`/`ct00history`/
+`acc_events`, sau khi audit xác nhận không có FK/CHECK/computed-column phụ thuộc) — giải quyết luôn cho
+`GGHB1`/`PBCTMH1` ở 2 ticket sau. Kèm sửa 1 bug tiềm ẩn trong `postingEngine.js:nextSttRec()` (cắt chuỗi
+hardcode giả định `ma_ct` luôn 3 ký tự).
+
+Test: `testPurchaseInvoice.js` 31/31 PASS (đủ 17 nguyên tắc bắt buộc của quyết định mục 7). `npm test` 38
+bộ — không hồi quy (bao gồm các module dùng chung `postingEngine.js`/`exceptionCenterService.js`: TSCĐ,
+CCDC, Lương, BHXH, UNC, Sales Invoice). Kiểm chứng UI thật (Playwright) PASS. Xem
+`docs/project-audit/acceptance/PUR-INV-MIN-T01.md`.
+
+### PUR-ALLOC-T01 — Phân bổ chi phí mua hàng (2026-07-08, DONE)
+
+Phân bổ chi phí mua hàng (vận chuyển, bốc xếp, kiểm định...) vào giá trị tồn kho (152/153/156-nhóm)
+và/hoặc giá vốn (632) theo tỷ lệ còn tồn/đã bán của từng lô hàng — **đủ cả 3 trường hợp bắt buộc**
+(còn nguyên, bán một phần, bán hết), không giới hạn ở "còn nguyên" như đề xuất ban đầu. Mã ct `PBCTMH1`.
+
+Sau khi trình thiết kế đầu tiên, người phụ trách dự án phát hiện + yêu cầu sửa 2 rủi ro kỹ thuật trước
+khi hoàn thiện: (1) TK Có `331/111/112` chỉ đúng khi chứng từ ĐỒNG THỜI ghi nhận chi phí lần đầu — thêm
+`source_mode`, khóa cứng `DIRECT` (chưa hỗ trợ `REALLOCATION` — chi phí đã ghi ở TK chờ phân bổ khác,
+tránh ghi trùng công nợ/tiền); (2) `so_luong_da_xuat` không được là nguồn dữ liệu duy nhất — thêm ledger
+`inventory_issue_allocations` (migration 022) ghi từng chuyển động tiêu thụ/đảo/điều chuyển/trả hàng,
+cache phải luôn đối chiếu được với ledger, chặn ghi sổ nếu lệch. Phát hiện thêm: `inventory_balances`
+cần đồng bộ cùng ledger (trước đây chỉ cộng khi nhập kho, chưa từng bị trừ).
+
+**Lỗi thật phát hiện khi chạy test**: `dr_prefixes` ban đầu `156,632` không khớp TK thật (công ty
+dùng 152 cho NVL, không phải 156) — migration 023 sửa thành `152,153,156,632`.
+
+Test: `testPurchaseAllocation.js` 31/31 PASS (17 nhóm gốc + 15 case bổ sung về ledger/DIRECT/reconciliation).
+`npm test` 39 bộ — không hồi quy. Kiểm chứng UI thật (Playwright) PASS. Xem
+`docs/project-audit/acceptance/PUR-ALLOC-T01.md`.
+
+### SALE-DISC-T01 — Giảm giá hàng bán sau ghi sổ (2026-07-09, DONE)
+
+Hóa đơn chưa ghi sổ tiếp tục sửa trực tiếp qua `updateInvoice()` có sẵn (không xây lại). Hóa đơn đã ghi
+sổ dùng chứng từ điều chỉnh riêng (`sales_discounts`/`sales_discount_lines`, mã ct `GGHB1`) — "giá trị
+còn có thể giảm" tính ĐỘNG từ `SUM()` các `GGHB1` đã `POSTED`, không thêm cột nào vào `sales_invoices`
+(giữ đúng "tuyệt đối không sửa trực tiếp hóa đơn gốc"). Thuế suất gốc lưu theo từng dòng (kế toán xác
+nhận, không suy đoán ngược) — đúng yêu cầu dùng thuế suất tại thời điểm bán, không phải hiện hành. 1
+chứng từ có thể gộp nhiều dòng cho nhiều hóa đơn khác nhau.
+
+Không phát sinh vấn đề kỹ thuật cần trình bày thêm (khác 2 ticket trước — thiết kế ban đầu đã đúng).
+
+Test: `testSalesDiscount.js` 24/24 PASS ngay lần chạy đầu (bút toán hóa đơn gốc xác nhận không đổi;
+giới hạn lũy kế qua nhiều lần giảm kể cả sau khi đảo; thuế suất gốc theo dòng; nhiều hóa đơn/1 chứng
+từ; ngoại lệ; kỳ khóa; phân trang). `npm test` 40 bộ — không hồi quy. Kiểm chứng UI thật (Playwright)
+PASS. Xem `docs/project-audit/acceptance/SALE-DISC-T01.md`.
+
+### SALE-QUOTE-T01 — Báo giá bán hàng (2026-07-09, DONE)
+
+Bảng độc lập mới `sales_quotes`/`sales_quote_lines` theo TỪNG dòng hàng hóa/dịch vụ (mã hàng tự do, cho
+phép NULL — chưa có danh mục hàng hóa). **Không hạch toán** — không `posting_rules`/`dmct`/
+`PostingEngine`. Vòng đời `draft→sent→accepted/rejected/expired→converted` với 2 quy tắc tự đặt ra: chỉ
+sửa/xóa khi `draft` (đã `sent` coi như phát hành); `accepted`/`rejected`/`expired` TERMINAL CHÉO NHAU
+(không tự chuyển qua lại). Chuyển đổi (`accepted→converted`, chỉ 1 lần) tái dùng nguyên
+`salesInvoiceService.createInvoice()` có sẵn (patch thêm tham số tùy chọn `externalTx` để atomic với
+khóa chống chuyển đổi trùng) — tạo `sales_invoices` **draft** mới (snapshot, không liên kết động), không
+thêm cột nào vào `sales_invoices` đã duyệt trước đó.
+
+Test: `testSalesQuote.js` 28/28 PASS (dòng không mã hàng được phép; `thanh_tien`/`tong_tien` tính
+server-side; khóa sửa/xóa sau `sent`; terminal chéo nhau; chuyển đổi snapshot + chặn trùng; xác nhận
+trực tiếp 0 bút toán phát sinh trong toàn bộ vòng đời; `is_overdue`; kỳ khóa không ảnh hưởng; phân
+trang/tìm kiếm/permission) sau khi sửa 2 lỗi app thật: `is_overdue` trả số thay vì boolean (SQL
+`CASE WHEN` cần `CAST(...AS BIT)` tường minh cho driver `mssql`), và lỗi UI phát hiện qua Playwright —
+bấm "Thêm dòng" trong modal tạo làm mất dữ liệu đã gõ ở dòng khác (sửa bằng đồng bộ DOM→mảng trước khi
+thêm/xóa dòng). `npm test` 36 bộ — PASS 100%, không hồi quy. Kiểm chứng UI thật (Playwright) — luồng
+tạo→gửi→chấp nhận→chuyển đổi chạy trọn vẹn, 0 lỗi console. Xem
+`docs/project-audit/acceptance/SALE-QUOTE-T01.md`.
+
+**Cả 4/4 ticket trong hàng đợi quyết định 2026-07-08 đã DONE** (`PUR-INV-MIN-T01 → PUR-ALLOC-T01 →
+SALE-DISC-T01 → SALE-QUOTE-T01`).
+
+### PAY-SLIP-T01 — Phiếu lương: xác nhận với dữ liệu thật (2026-07-09, DONE)
+
+Sau khi hàng đợi 4 ticket Mua/Bán hàng hoàn tất, người phụ trách xác nhận cho phép tiếp tục thêm trường/
+dữ liệu test để hoàn thiện hệ thống. `PAY-SLIP-T01` được chọn tiếp theo vì **không cần quyết định phạm
+vi nghiệp vụ mới** — API + UI phiếu lương đã có sẵn từ trước, chỉ thiếu dữ liệu thật để xác nhận (trước
+đó `MinERP_DEV` chỉ xác nhận được trạng thái danh sách rỗng). Tạo 1 nhân viên + bảng công + tính 1 kỳ
+lương qua `computeRun()` (chỉ tính, không duyệt/ghi sổ — đúng phạm vi hẹp, không lặp lại luồng đã có ở
+`PAY-PAYMENT-T01`). Viết mới `testPayrollSlip.js` (27/27 PASS — trước đây phiếu lương chưa có test tự
+động riêng). Kiểm chứng UI thật (Playwright): danh sách đúng số liệu, modal chi tiết đúng
+`LUONG_TG`/`PC_CD`/THỰC LĨNH, không hiện mục KHẤU TRỪ thừa, nút "In phiếu" mở đúng popup — PASS, 0 lỗi
+console. Dọn dẹp theo đúng quy ước có sẵn (đưa nhân viên test về `status='0'`, giữ nguyên `pr_runs` làm
+bằng chứng). `FEATURE_REGISTRY['payroll-slip']` nâng lên `done`. Không có thay đổi schema. Xem
+`docs/project-audit/acceptance/PAY-SLIP-T01.md`.
+
+**Housekeeping đi kèm:** phát hiện 4 mục `FEATURE_REGISTRY` (`ap-invoice`, `inv-cost-alloc`,
+`ar-discount`, `ar-quote`) vẫn ghi `partial` dù đã được kiểm chứng Playwright PASS đầy đủ ở các ticket
+trước (cờ trạng thái không được cập nhật theo sau khi hoàn thành) — đã sửa lên `done`, kèm bằng chứng
+tham chiếu tới từng biên bản nghiệm thu tương ứng. `ar-invoice` (`SALES-INV-T01`) vẫn giữ `partial` vì
+thật sự chưa có kiểm chứng Playwright — không sửa nhầm (đóng nốt ngay sau đây).
+
+### SALES-INV-T01 — bổ sung kiểm chứng Playwright cho ar-invoice (2026-07-09, DONE)
+
+Người phụ trách yêu cầu tiếp tục theo phạm vi hẹp: không mở nghiệp vụ mới, không đổi schema nếu không
+thật sự bắt buộc, tạo dữ liệu test thật nếu thiếu. `MinERP_DEV` đã có sẵn 129 hóa đơn thật (từ các lần
+verify/test trước) — dùng để kiểm tra danh sách/filter/phân trang; chỉ tạo MỚI 1 hóa đơn qua form thật
+để kiểm tra riêng luồng tạo → sửa → xác nhận → tự động hạch toán đầu-cuối. Kiểm chứng: danh sách đủ cột
+tiền hàng/thuế/tổng tiền, filter `status=posted` đúng, chi tiết hóa đơn `posted` có sẵn hiển thị đủ TK
+Nợ (công nợ 131x)/TK Có doanh thu/thuế + mã bút toán, không còn nút Sửa; tạo hóa đơn mới với KH + 3 TK
+đều qua async search-select; số liệu danh sách/chi tiết đúng tuyệt đối; xác nhận → tự động hạch toán
+ngay, badge đổi đúng; phân trang hoạt động. **0 lỗi console, 0 API lỗi.**
+
+**Phát hiện + sửa 1 lỗi ứng dụng thật:** nút "Đóng" trong nội dung MỌI modal (6 vị trí trong
+`public/app.js`) dùng `onclick="closeModal()"` — hàm này chỉ tồn tại trong closure cục bộ của app, không
+phải `window.closeModal`, nên bấm nút ném `ReferenceError: closeModal is not defined` và modal không
+đóng được (chỉ nút X góc trên còn hoạt động, vì gắn qua `addEventListener`). Sửa tận gốc bằng 1 dòng
+`window.closeModal = closeModal;` — áp dụng cho toàn bộ 6 vị trí cùng lúc (gồm cả modal `ar-discount`/
+`ar-quote` tự viết ở 2 ticket trước trong session này).
+
+**Phát hiện khác, ghi nhận không sửa** (đúng yêu cầu không đổi schema nếu không bắt buộc):
+`ct00.so_ct CHAR(16)` hẹp hơn `sales_invoices.so_hd VARCHAR(20)` — số hóa đơn dài 17-20 ký tự tạo được
+nhưng hạch toán thất bại với lỗi SQL thô thay vì thông báo nghiệp vụ rõ ràng. Cùng lớp vấn đề đã gặp với
+`ma_ct` ở `PUR-INV-MIN-T01` (migration 020), lần này ở cột `so_ct` — chưa đủ cấp thiết để mở migration
+mới trong ticket phạm vi hẹp này.
+
+`FEATURE_REGISTRY['ar-invoice']` nâng lên `done`. Xem `docs/project-audit/acceptance/SALES-INV-T01.md`
+(đã cập nhật, không tạo file mới).
+
+### DB-FIELD-WIDTH-T01 — Độ rộng số chứng từ giữa bảng nghiệp vụ và ct00 (2026-07-09, DONE)
+
+Người phụ trách accept `SALES-INV-T01`, mở 2 ticket riêng cho 2 phát hiện phụ (không xử lý chen ngang
+trong ticket gốc): `DB-FIELD-WIDTH-T01` (lỗi chặn nghiệp vụ, ưu tiên trước) và
+`DOC-TEST-COUNT-AUDIT-T01` (dọn tài liệu, làm sau).
+
+Rà soát đủ 5 luồng theo yêu cầu (mua hàng/bán hàng/phân bổ chi phí/phiếu thu-chi/thanh toán) qua
+`INFORMATION_SCHEMA.COLUMNS` trực tiếp, không suy đoán — xác nhận mismatch có thật ở 5/6 nguồn, TỰ PHÁT
+SINH từ chính 5 migration của dự án này (`sales_invoices.so_hd` VARCHAR(20), `sales_discounts.so_ct`/
+`purchase_invoices.so_hd_ncc`/`purchase_cost_allocations.so_ct` VARCHAR(30), `bank_payment_orders.so_unc`
+VARCHAR(20) — đều vượt `ct00.so_ct CHAR(16)` cũ). Chứng từ cũ PK1/PT1/PC1/BC1/BN1 hoàn toàn KHÔNG bị ảnh
+hưởng — `ph11/ph41/ph46/ph51/ph56.so_ct` vốn đã `CHAR(16)` khớp sẵn từ thiết kế gốc.
+
+Migration 026: mở rộng `ct00`/`ct00history.so_ct` `CHAR(16)`→`VARCHAR(30)` (khớp đúng width lớn nhất
+đang khai báo, không phóng đại) — audit phụ thuộc trước khi đổi xác nhận đơn giản hơn migration 020
+(chỉ 1 index `IX_CT00_so_ct`, không có UNIQUE constraint nào phải xử lý). **Không sửa bất kỳ dòng code
+nghiệp vụ nào** — đúng yêu cầu "không tự mở rộng nghiệp vụ", chỉ mở rộng đúng hạ tầng lưu trữ đã chứng
+minh bị thiếu. Xác nhận dữ liệu thật đã kẹt trước migration (hóa đơn test `#1122`, lỗi truncation) hạch
+toán thành công ngay sau migration — không chỉ đúng lý thuyết schema.
+
+Test mới `testDocNumberWidth.js`: PASS 100% cho cả 5 luồng với số chứng từ dài SÁT NGƯỠNG cột nguồn
+(20-30 ký tự), xác nhận `ct00.so_ct` lưu đúng nguyên văn không bị cắt bớt (so sánh string chính xác,
+không chỉ status code), cộng xác nhận chứng từ cũ vẫn `CHAR(16)` không cần sửa. `npm test` **38 bộ**
+(đếm trực tiếp qua `grep`, không dùng số nhớ) — PASS 100%. Xem
+`docs/project-audit/acceptance/DB-FIELD-WIDTH-T01.md`.
+
+**Tiếp theo**: `DOC-TEST-COUNT-AUDIT-T01` (rà soát số bộ test đã báo sai trong acceptance cũ — chỉ sửa
+tài liệu, không sửa code nghiệp vụ, theo đúng thứ tự người phụ trách đã chọn). Sau đó chưa có ticket
+P2/P3 nào cần quyết định phạm vi nghiệp vụ mới sẵn sàng code ngay — có thể tiếp tục rà soát các mục
+PARTIAL còn lại không cần quyết định mới (`exception-center`, `rpt-notes`, `payroll-report`,
+`tool-disposal` đều vẫn thiếu kiểm chứng Playwright), hoặc chờ quyết định phạm vi mới (AR/AP bù trừ,
+BCLCTT gián tiếp, 33 mẫu chứng từ TT99, thuế TNCN, khảo sát NPL) trước khi mở ticket lớn tiếp theo (xem
+`docs/project-audit/ACTIVE-BACKLOG.md`).
+
+### Rà soát mở rộng (2026-07-07)
+
+- **DB-DATE-NULL-T01** (P1, mới mở): 28 chứng từ `ngay_ct IS NULL` (161.5 tỷ đồng) — audit chi tiết + 3 phương án backfill, chưa sửa dữ liệu. Xem `docs/project-audit/DB-DATE-NULL-T01.md`.
+- **DB-AUDIT-T01** đào sâu: bảng phân loại đầy đủ 89 dòng `ct00.tk` rỗng (2 nhóm mẫu hình: Trích lương quý, Giao dịch VCB) + đã thêm test khóa lỗ hổng cho chứng từ mới (`P0-03e`, `testP0Fixes.js` 27/27).
+- **Blueprint dệt-may**: xác minh lại — **hợp lệ, có quyết định chính thức** (`docs/decisions/2026-07-03_chon_huong_phat_trien_erp_detmay.md`), không phải giả định sai. Đã tách trạng thái BLOCKED chung thành từng chức năng con — xem `docs/project-audit/11-blueprint-granular-status.md`.
+
+### NAV-T05 — Race condition tabContent khi chuyển tab nhanh (2026-07-08, DONE)
+
+Cơ chế "generation counter" (`activeViewGen`) chặn view loader bất đồng bộ ghi đè nội dung
+màn hình mới bằng dữ liệu chậm trả về từ màn hình đã rời đi — áp dụng cho toàn bộ 37 hàm
+`load*View()` (19 điểm ghi có nguy cơ thật), không chỉ dashboard như mô tả gốc trong backlog.
+Phát hiện lại độc lập trong lúc kiểm chứng UI G1-06-T01 (gây crash khi lưu hóa đơn ngay sau
+đăng nhập). Kiểm chứng bằng Playwright tái hiện đúng kịch bản gốc — 3/3 PASS. `npm test` 34
+bộ không hồi quy. Xem `docs/project-audit/acceptance/NAV-T05.md`.
 
 ### Loại tiền & Tỷ giá
 
@@ -131,7 +349,37 @@
 | Chống thanh toán trùng hóa đơn, kiểm tra hạn mức tín dụng, khóa kỳ | `uncService.js` | ✅ |
 
 > TK Nợ đối ứng không hard-code — kiểm theo `posting_rules` (event `UNC_PAID`, prefix cấu hình được). Test E2E 22/22 PASS (`docs/project-audit/08-acceptance-results.md`).
-> Còn thiếu: đối chiếu với sao kê ngân hàng (BANK-STMT/BANK-RECON — kế hoạch GĐ2 tiếp theo, chờ duyệt).
+> Đối chiếu sao kê ngân hàng (BANK-STMT/BANK-RECON) — ✅ DONE (2026-07-07), xem mục dưới.
+
+### Hóa đơn bán hàng cần hạch toán (SALES-INV-T01) — phạm vi tối thiểu đã duyệt
+
+| Tính năng | API | Trạng thái |
+| --- | --- | --- |
+| CRUD hóa đơn (nháp), xác nhận, hủy | `GET/POST/PUT/DELETE /api/v1/sales-invoices*`, `.../confirm`, `.../cancel` | ✅ |
+| Kiểm tra trước khi hạch toán | `GET /api/v1/sales-invoices/:id/validate` | ✅ |
+| Ghi sổ / hủy ghi sổ qua Posting Engine (`SALES_INV_POST`, ma_ct `HD1`) | `POST .../post`, `.../unpost` | ✅ |
+| Danh sách "cần hạch toán" (đã xác nhận, chưa có bút toán, kèm lỗi lần cuối) | `GET /api/v1/sales-invoices?needsPosting=1` | ✅ |
+
+> Phạm vi header-only (không SO/giao hàng/tồn kho/giá vốn — phần đó vẫn BLOCKED chờ Blueprint Bán hàng), duyệt riêng theo `docs/decisions/2026-07-07_sales-invoice-minimal-scope.md`. TK Nợ/Có do kế toán chọn theo từng hóa đơn, không hard-code. Test: `testSalesInvoice.js` 22/22 PASS. UI đã wire nhưng chưa kiểm chứng bằng trình duyệt thật — `FEATURE_REGISTRY['ar-invoice']` = `partial`.
+> **Automation Batch A/B (2026-07-07):** `confirmInvoice()` nay TỰ ĐỘNG hạch toán ngay nếu hợp lệ — không cần bấm "Hạch toán" riêng. Hóa đơn có vấn đề dừng ở `confirmed` kèm lý do rõ ràng, xuất hiện ở Exception Center.
+
+### Accounting Exception Center v1 (Automation Batch A/B)
+
+| Tính năng | API | Trạng thái |
+| --- | --- | --- |
+| Tổng hợp ngoại lệ kế toán (hóa đơn chưa hạch toán, UNC tồn đọng, sao kê chưa khớp, chứng từ nháp lâu ngày) | `GET /api/v1/exceptions` | ✅ |
+
+> Xem `docs/decisions/2026-07-07_automation-strategy.md` và `docs/project-audit/10-automation-maturity-matrix.md`. Test: `testExceptionCenter.js` 13/13 PASS. `FEATURE_REGISTRY['exception-center']` = `partial` (chưa kiểm chứng UI qua trình duyệt).
+
+### Thuyết minh BCTC — B09-DN (RPT-B05-T01)
+
+| Tính năng | API | Trạng thái |
+| --- | --- | --- |
+| 9 phần chuẩn (I,II,III,IV,V,VII,VIII,IX,X) trích nguyên văn TT99/2025 + hướng dẫn tham khảo | `GET /api/v1/report-disclosures` | ✅ |
+| Nhập/lưu nội dung thuyết minh theo từng kỳ | `PUT /api/v1/report-disclosures/:id` | ✅ |
+| Bảng phụ tự động: tăng giảm TSCĐ (tính từ `fa_assets`/`fa_movements`, không cần nhập tay) | `GET /api/v1/report-disclosures/fa-movement-summary` | ✅ |
+
+> Migration 017. Test: `testReportDisclosures.js` 15/15 PASS. `FEATURE_REGISTRY['rpt-notes']` = `partial` (chưa kiểm chứng UI qua trình duyệt). Xem `docs/project-audit/acceptance/RPT-B05-T01.md`.
 
 ### UI Dark Theme — Chuẩn hóa toàn hệ thống
 

@@ -41,12 +41,17 @@ async function assertValidPayload(pool, { account_no, bank_name, tk, ma_nt, ma_d
   }
 }
 
-/** Danh sách TK ngân hàng kèm số dư sổ cái (ct00 đã ghi sổ) và tình trạng hạn mức */
-export async function listBankAccounts({ status = null, branch = null } = {}) {
+/**
+ * Danh sách TK ngân hàng kèm số dư sổ cái (ct00 đã ghi sổ) và tình trạng hạn mức.
+ * G1-06-T01 (2026-07-07): thêm `search` (tên NH/số TK/TK kế toán) để dùng cho
+ * searchable dropdown dùng chung — trước đây chỉ có status/branch.
+ */
+export async function listBankAccounts({ status = null, branch = null, search = null } = {}) {
   const pool = await poolPromise;
   const rs = await pool.request()
     .input('status', sql.Char, status)
     .input('branch', sql.VarChar, branch)
+    .input('search', sql.NVarChar, search ? `%${search}%` : null)
     .query(`
       SELECT b.*,
              COALESCE(g.balance, 0) AS ledger_balance
@@ -59,6 +64,7 @@ export async function listBankAccounts({ status = null, branch = null } = {}) {
       ) g
       WHERE (@status IS NULL OR b.status = @status)
         AND (@branch IS NULL OR RTRIM(b.ma_dvcs) = @branch)
+        AND (@search IS NULL OR b.bank_name LIKE @search OR b.account_no LIKE @search OR RTRIM(b.tk) LIKE @search)
       ORDER BY b.bank_name, b.account_no
     `);
   return rs.recordset.map(r => ({

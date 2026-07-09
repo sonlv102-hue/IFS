@@ -446,6 +446,7 @@ export class PayrollService {
     await tx.begin();
     try {
       if (run.status === '2') {
+        if (run.payment_status === 'paid') throw new Error('Kỳ lương đã thanh toán — phải hủy thanh toán trước khi hủy ghi sổ.');
         if (run.acc_event_salary) await PostingEngine.reverseEvent(run.acc_event_salary, username, tx);
         if (run.acc_event_deduct) await PostingEngine.reverseEvent(run.acc_event_deduct, username, tx);
         await new sql.Request(tx).input('id', sql.Int, runId)
@@ -458,6 +459,85 @@ export class PayrollService {
       }
       await tx.commit();
       return { runId, status: run.status === '2' ? '1' : '0' };
+    } catch (e) {
+      await tx.rollback();
+      throw e;
+    }
+  }
+
+  /**
+   * PAY-PAYMENT-T01: Thanh toán lương — Nợ 334 / Có 111 (tiền mặt) hoặc 112x
+   * (chuyển khoản), TK trả do kế toán chọn (không hard-code). Gộp theo từng TK
+   * 334 đã dùng trong kỳ (không giả định chỉ có 1 TK 334) — số tiền mỗi nhóm =
+   * tổng thu nhập trừ tổng khấu trừ đã gán cho đúng TK 334 đó trong pr_run_lines.
+   */
+  static async payRun(runId, { paymentDate, paymentTk }, username) {
+    const pool = await poolPromise;
+    const run = (await pool.request().input('id', sql.Int, runId)
+      .query('SELECT * FROM pr_runs WHERE id = @id')).recordset[0];
+    if (!run) throw new Error('Không tìm thấy kỳ lương');
+    if (run.status !== '2') throw new Error('Chỉ thanh toán được kỳ lương đã ghi sổ.');
+    if (run.payment_status === 'paid') throw new Error('Kỳ lương này đã thanh toán — không thể thanh toán trùng.');
+    if (!paymentTk || !String(paymentTk).trim()) throw new Error('Thiếu tài khoản chi trả (tiền mặt/ngân hàng).');
+    if (!paymentDate) throw new Error('Thiếu ngày thanh toán.');
+    await assertPeriodOpen(pool, new Date(paymentDate));
+
+    // TK 334 (phải trả người lao động) là thuộc tính của nhân viên (hr_employees.tk_334),
+    // không phải của từng dòng lương — JOIN để nhóm đúng theo TK 334 thật sự dùng.
+    const groups = (await pool.request().input('id', sql.Int, runId).query(`
+      SELECT RTRIM(e.tk_334) AS tk_334,
+        SUM(CASE WHEN l.comp_type = 'EARNING' THEN l.amount + ISNULL(l.adjustment,0) ELSE 0 END)
+        - SUM(CASE WHEN l.comp_type = 'DEDUCTION' THEN l.amount + ISNULL(l.adjustment,0) ELSE 0 END) AS net_amount
+      FROM pr_run_lines l JOIN hr_employees e ON e.id = l.emp_id
+      WHERE l.run_id = @id
+      GROUP BY RTRIM(e.tk_334)`)).recordset.filter((g) => g.net_amount > 0.005);
+    if (!groups.length) throw new Error('Không có số tiền thực lĩnh dương để thanh toán.');
+
+    const tx = new sql.Transaction(pool);
+    await tx.begin();
+    try {
+      const label = `${run.period.slice(4)}/${run.period.slice(0, 4)}`;
+      const result = await PostingEngine.postEvent({
+        eventCode: 'PR_PAYMENT', sourceModule: 'PR_PAYMENT', sourceRef: `RUN:${runId}`,
+        maCt: 'LG1', ngayCt: paymentDate, dienGiai: `Thanh toán lương kỳ ${label} (${run.ma_dvcs})`,
+        maDvcs: run.ma_dvcs, username,
+        lines: groups.map((g) => ({ tk_no: g.tk_334, tk_co: String(paymentTk).trim(), amount: g.net_amount })),
+      }, tx);
+
+      await new sql.Request(tx)
+        .input('id', sql.Int, runId)
+        .input('tk', sql.VarChar, String(paymentTk).trim())
+        .input('date', sql.Date, paymentDate)
+        .input('ev', sql.Int, result.eventId)
+        .input('user', sql.VarChar, username)
+        .query(`UPDATE pr_runs SET payment_status = 'paid', payment_tk = @tk, payment_date = @date,
+                  payment_acc_event_id = @ev, paid_by = @user, paid_at = GETDATE() WHERE id = @id`);
+      await tx.commit();
+      return { runId, status: 'paid', sttRec: result.sttRec, total: result.totalAmount };
+    } catch (e) {
+      await tx.rollback();
+      throw e;
+    }
+  }
+
+  /** Hủy thanh toán lương — đảo bút toán PR_PAYMENT, đưa kỳ lương về payment_status='unpaid'. */
+  static async unpayRun(runId, username) {
+    const pool = await poolPromise;
+    const run = (await pool.request().input('id', sql.Int, runId)
+      .query('SELECT * FROM pr_runs WHERE id = @id')).recordset[0];
+    if (!run) throw new Error('Không tìm thấy kỳ lương');
+    if (run.payment_status !== 'paid') throw new Error('Kỳ lương chưa thanh toán — không thể hủy thanh toán.');
+    await assertPeriodOpen(pool, run.payment_date);
+
+    const tx = new sql.Transaction(pool);
+    await tx.begin();
+    try {
+      await PostingEngine.reverseEvent(run.payment_acc_event_id, username, tx);
+      await new sql.Request(tx).input('id', sql.Int, runId)
+        .query(`UPDATE pr_runs SET payment_status = 'unpaid', payment_tk = NULL, payment_date = NULL,
+                  payment_acc_event_id = NULL, paid_by = NULL, paid_at = NULL WHERE id = @id`);
+      await tx.commit();
+      return { runId, status: 'unpaid' };
     } catch (e) {
       await tx.rollback();
       throw e;

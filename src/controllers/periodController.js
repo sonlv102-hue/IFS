@@ -9,6 +9,7 @@
  */
 import { poolPromise } from '../config/db.js';
 import * as PeriodService from '../services/periodService.js';
+import { logAudit } from '../utils/logger.js';
 
 export async function listPeriods(req, res) {
   try {
@@ -29,6 +30,7 @@ export async function lockPeriod(req, res) {
     const pool   = await poolPromise;
     const { note } = req.body;
     const updated = await PeriodService.lockPeriod(pool, parseInt(req.params.id), req.user.username, note);
+    await logAudit(req.user.username, 'LOCK_PERIOD', 'accounting_periods', req.params.id, null, { note }, req.ip);
     return res.json({ success: true, data: updated, message: 'Kỳ kế toán đã được khóa.' });
   } catch (err) {
     const status = err.status || 500;
@@ -41,6 +43,7 @@ export async function unlockPeriod(req, res) {
     const pool    = await poolPromise;
     const { reason } = req.body;
     const updated = await PeriodService.unlockPeriod(pool, parseInt(req.params.id), req.user.username, reason);
+    await logAudit(req.user.username, 'UNLOCK_PERIOD', 'accounting_periods', req.params.id, null, { reason }, req.ip);
     return res.json({ success: true, data: updated, message: 'Kỳ kế toán đã được mở lại.' });
   } catch (err) {
     const status = err.status || 500;

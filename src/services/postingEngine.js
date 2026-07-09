@@ -7,15 +7,18 @@ import { sql, poolPromise } from '../config/db.js';
  *        -> ghi ct00 (cặp dòng Nợ/Có, cùng chuẩn với VoucherService) -> lưu acc_events.
  */
 
-// stt_rec 11 ký tự: 3 ký tự ma_ct + YYMM + 4 số thứ tự (vd KH1260700001 -> cắt còn 11)
+// stt_rec = ma_ct + YYMM + 4 số thứ tự. ma_ct vốn luôn đúng 3 ký tự (PK1, HD1...) nên
+// trước đây cắt cứng slice(7) (3+2+2). Từ 2026-07-08 (migration 020) ma_ct có thể dài
+// hơn 3 ký tự (HDM1, GB1, CM1...) — PHẢI cắt theo đúng prefix.length, không hardcode 7,
+// nếu không sẽ đọc sai số thứ tự cho mọi ma_ct không đúng 3 ký tự.
 async function nextSttRec(maCt, ngayCt, transaction) {
   const d = new Date(ngayCt);
-  const prefix = `${maCt}${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, '0')}`; // 7 ký tự
+  const prefix = `${maCt}${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, '0')}`;
   const rs = await new sql.Request(transaction)
     .input('prefix', sql.VarChar, prefix + '%')
     .query('SELECT MAX(stt_rec) AS mx FROM acc_events WHERE stt_rec LIKE @prefix');
   const last = rs.recordset[0].mx;
-  const seq = last ? parseInt(last.slice(7), 10) + 1 : 1;
+  const seq = last ? parseInt(last.trim().slice(prefix.length), 10) + 1 : 1;
   return prefix + String(seq).padStart(4, '0');
 }
 

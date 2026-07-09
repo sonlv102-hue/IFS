@@ -11,6 +11,7 @@ import {
   executeClosingEntries,
   reverseClosingEntries,
 } from '../services/closingEntryService.js';
+import { logAudit } from '../utils/logger.js';
 
 export async function getClosingPreview(req, res) {
   try {
@@ -43,6 +44,7 @@ export async function postClosingEntries(req, res) {
     }
 
     const result = await executeClosingEntries(pool, periodId, username);
+    await logAudit(username, 'CLOSE_PERIOD', 'accounting_periods', String(periodId), null, result, req.ip);
     return res.json({ success: true, data: result });
   } catch (err) {
     console.error('postClosingEntries error:', err);
@@ -65,6 +67,7 @@ export async function postReverseClosing(req, res) {
     }
 
     const result = await reverseClosingEntries(pool, periodId, username);
+    await logAudit(username, 'REVERSE_CLOSE_PERIOD', 'accounting_periods', String(periodId), null, result, req.ip);
     return res.json({ success: true, data: result });
   } catch (err) {
     console.error('postReverseClosing error:', err);

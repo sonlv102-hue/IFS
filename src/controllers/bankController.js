@@ -16,6 +16,7 @@ export async function getBankAccounts(req, res) {
     const items = await listBankAccounts({
       status: req.query.status || null,
       branch: req.query.branch || null,
+      search: req.query.search || null,
     });
     return res.json({ success: true, data: { items } });
   } catch (err) {

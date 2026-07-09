@@ -88,7 +88,7 @@ function validateVoucherPayload(type, header, details) {
 // 1. GET ALL VOUCHERS
 export async function getVouchers(req, res) {
   const { type } = req.params; // PK1, PC1, PT1, BC1, BN1
-  const { search, page = 1, limit = 20, status } = req.query;
+  const { search, page = 1, limit = 20, status, excludeStatus } = req.query;
   const offset = (parseInt(page) - 1) * parseInt(limit);
 
 
@@ -105,6 +105,16 @@ export async function getVouchers(req, res) {
     if (status !== undefined && status !== '') {
       whereParts.push('RTRIM(status) = @statusFilter');
       request.input('statusFilter', sql.VarChar, String(status));
+    }
+    // Ghi sổ hàng loạt (loadDraftList) cần LỌC "chưa ghi sổ" (status <> 2, kể cả NULL —
+    // dữ liệu cũ thiếu status) TRƯỚC KHI OFFSET/LIMIT, không phải lọc sau ở client trên
+    // 200 dòng mới nhất theo ngày — nếu không, chứng từ nháp cũ (ngay_ct xa quá khứ) bị
+    // "chôn" ngoài trang 1 và biến mất khỏi công cụ ghi sổ hàng loạt. Xác nhận thật: 2
+    // chứng từ PK1 nháp (2023, 2024) từng ở vị trí #17124/#35038 trong 41021 dòng khi sắp
+    // theo ngay_ct DESC — không cách nào limit đủ lớn để bắt được nếu lọc ở client.
+    if (excludeStatus !== undefined && excludeStatus !== '') {
+      whereParts.push('(status IS NULL OR RTRIM(status) <> @excludeStatusFilter)');
+      request.input('excludeStatusFilter', sql.VarChar, String(excludeStatus));
     }
     const whereClause = whereParts.length ? ' WHERE ' + whereParts.join(' AND ') : '';
 
@@ -276,10 +286,21 @@ export async function getVoucherById(req, res) {
     const detailTable = getDetailTableName(type);
     const pool = await poolPromise;
 
-    // Get Header
+    // Get Header — LEFT JOIN dmkh chỉ để lấy tên đối tác hiển thị khi sửa (G1-06-T02,
+    // ô tìm kiếm bất đồng bộ cần nhãn hiển thị ban đầu, không preload lại toàn bộ danh
+    // mục). Không đổi schema, chỉ thêm 1 cột vào kết quả SELECT.
+    // ph11 (PK1) KHÔNG có cột ma_kh (chứng từ hạch toán kép thuần, không có đối tác cố
+    // định ở header — chỉ có ở từng dòng chi tiết) — xác nhận qua INFORMATION_SCHEMA,
+    // JOIN theo ma_kh chỉ áp dụng cho ph41/ph46/ph51/ph56.
+    const headerQuery = type.toUpperCase() === 'PK1'
+      ? `SELECT h.* FROM ${headerTable} h WHERE h.stt_rec = @stt_rec`
+      : `SELECT h.*, dk.ten_kh AS ten_kh
+         FROM ${headerTable} h
+         LEFT JOIN dmkh dk ON RTRIM(dk.ma_kh) = RTRIM(h.ma_kh)
+         WHERE h.stt_rec = @stt_rec`;
     const headerResult = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
-      .query(`SELECT * FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      .query(headerQuery);
 
     const header = headerResult.recordset[0];
     if (!header) {
@@ -292,10 +313,13 @@ export async function getVoucherById(req, res) {
       });
     }
 
-    // Get Details
+    // Get Details — cùng lý do JOIN như trên, cho ma_kh_i của từng dòng chi tiết.
     const detailsResult = await new sql.Request(pool)
       .input('stt_rec', sql.VarChar, id)
-      .query(`SELECT * FROM ${detailTable} WHERE stt_rec = @stt_rec ORDER BY stt_rec0`);
+      .query(`SELECT d.*, dk.ten_kh AS ten_kh_i
+              FROM ${detailTable} d
+              LEFT JOIN dmkh dk ON RTRIM(dk.ma_kh) = RTRIM(d.ma_kh_i)
+              WHERE d.stt_rec = @stt_rec ORDER BY d.stt_rec0`);
 
     return res.json({
       success: true,

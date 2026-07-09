@@ -16,6 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let token = null;
   let activeMenuId = 'dashboard';
   let currentPage = 1;
+  // NAV-T05: tăng mỗi lần chuyển màn hình — các loader bất đồng bộ (await apiCall(...)
+  // rồi mới ghi tabContent.innerHTML) phải so lại giá trị này trước khi ghi, để bỏ qua
+  // kết quả trả về chậm từ màn hình đã rời đi (cùng nguyên tắc requestGen trong
+  // createAsyncSearchSelect). Xem docs/project-audit/acceptance/NAV-T05.md.
+  let activeViewGen = 0;
   const itemsPerPage = 15;
 
   // DOM Elements
@@ -61,6 +66,12 @@ document.addEventListener('DOMContentLoaded', () => {
     modalContainer.classList.add('hidden');
     modalBody.innerHTML = '';
   }
+  // Nhiều modal chèn nút "Đóng" qua chuỗi HTML với onclick="closeModal()" — thuộc tính
+  // inline chạy trong global scope, không thấy được closeModal cục bộ trong closure này
+  // (khác nút X ở header, gắn qua addEventListener nên vẫn hoạt động đúng). Thiếu dòng
+  // này khiến nút "Đóng" ở mọi modal ném ReferenceError và không đóng được modal — phát
+  // hiện qua Playwright khi kiểm chứng ar-invoice (SALES-INV-T01).
+  window.closeModal = closeModal;
 
   modalCloseBtn.addEventListener('click', closeModal);
   modalContainer.addEventListener('click', (e) => {
@@ -584,6 +595,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // (chỉ khác null với TSCĐ/CCDC — 2 phân hệ đã tách màn hình riêng).
   function renderViewContent(tabId, { mode, label, voucherType, menuId } = {}) {
     currentPage = 1;
+    activeViewGen++;
 
     if (VIEW_LOADERS[tabId]) {
       const loader = VIEW_LOADERS[tabId];
@@ -593,11 +605,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       pageTitle.innerText = loader.title;
       pageSubtitle.innerText = loader.subtitle;
+      const myGen = activeViewGen;
       try {
         const p = loader.fn();
         if (p && typeof p.catch === 'function') {
           p.catch((err) => {
             console.error(`[VIEW_LOADERS] Lỗi khi tải view "${tabId}":`, err);
+            if (myGen !== activeViewGen) return;
             tabContent.innerHTML = `<div class="alert alert-danger">Lỗi tải màn hình: ${err.message}</div>`;
           });
         }
@@ -620,6 +634,10 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Đối Chiếu & Khóa Sổ';
       pageSubtitle.innerText = 'Theo dõi bút toán phát sinh, kiểm tra số dư và chuẩn bị kỳ kế toán trước khi khóa sổ';
       loadReconcileCloseView();
+    } else if (tabId === 'exception-center') {
+      pageTitle.innerText = 'Hàng chờ ngoại lệ kế toán';
+      pageSubtitle.innerText = 'Tổng hợp các nghiệp vụ cần con người xử lý — nghiệp vụ hợp lệ đã được tự động hạch toán, không hiện ở đây';
+      loadExceptionCenterView();
     } else if (tabId === 'accounts') {
       pageTitle.innerText = 'Danh mục Tài khoản';
       pageSubtitle.innerText = 'Hệ thống tài chính tài khoản kế toán (Chart of Accounts)';
@@ -739,10 +757,38 @@ document.addEventListener('DOMContentLoaded', () => {
       pageTitle.innerText = 'Sổ chi tiết công nợ phải thu (TK 131)';
       pageSubtitle.innerText = 'Số dư đầu kỳ, phát sinh trong kỳ, số dư cuối kỳ theo từng khách hàng';
       loadArLedgerView();
+    } else if (tabId === 'payroll-report') {
+      pageTitle.innerText = 'Báo cáo tổng hợp tiền lương / BHXH tháng';
+      pageSubtitle.innerText = 'Tổng hợp lương và bảo hiểm theo bộ phận cho một kỳ — tính từ dữ liệu bảng lương/BHXH đã có';
+      loadPayrollMonthlyReportView();
+    } else if (tabId === 'rpt-notes') {
+      pageTitle.innerText = 'Thuyết minh báo cáo tài chính (B09-DN)';
+      pageSubtitle.innerText = 'Cấu trúc chuẩn theo Thông tư 99/2025 — kế toán nhập nội dung theo từng kỳ báo cáo';
+      loadReportDisclosuresView();
     } else if (tabId === 'ap-ledger') {
       pageTitle.innerText = 'Sổ chi tiết công nợ phải trả (TK 331)';
       pageSubtitle.innerText = 'Số dư đầu kỳ, phát sinh trong kỳ, số dư cuối kỳ theo từng nhà cung cấp';
       loadApLedgerView();
+    } else if (tabId === 'ar-invoice') {
+      pageTitle.innerText = 'Hóa đơn bán hàng cần hạch toán';
+      pageSubtitle.innerText = 'Hóa đơn đã xác nhận nhưng chưa ghi sổ, hoặc hạch toán thất bại — kiểm tra và ghi sổ qua Posting Engine';
+      loadSalesInvoiceView();
+    } else if (tabId === 'ap-invoice') {
+      pageTitle.innerText = 'Hóa đơn mua hàng cần hạch toán';
+      pageSubtitle.innerText = 'Hóa đơn đã xác nhận nhưng chưa ghi sổ, hoặc hạch toán thất bại — kiểm tra và ghi sổ qua Posting Engine';
+      loadPurchaseInvoiceView();
+    } else if (tabId === 'inv-cost-alloc') {
+      pageTitle.innerText = 'Phân bổ chi phí mua hàng';
+      pageSubtitle.innerText = 'Phân bổ chi phí (vận chuyển, bốc xếp, kiểm định...) vào giá trị tồn kho/giá vốn theo từng dòng nhập — tự động chia theo tỷ lệ còn tồn/đã bán';
+      loadPurchaseAllocationView();
+    } else if (tabId === 'ar-discount') {
+      pageTitle.innerText = 'Giảm giá hàng bán sau ghi sổ';
+      pageSubtitle.innerText = 'Lập chứng từ giảm giá cho hóa đơn đã hạch toán — không sửa trực tiếp hóa đơn gốc, tính riêng theo từng dòng và thuế suất';
+      loadSalesDiscountView();
+    } else if (tabId === 'ar-quote') {
+      pageTitle.innerText = 'Báo giá bán hàng';
+      pageSubtitle.innerText = 'Lập báo giá theo từng dòng hàng hóa/dịch vụ — không hạch toán, không đổi tồn kho; chuyển đổi thành hóa đơn khi khách hàng chấp nhận';
+      loadSalesQuoteView();
     } else {
       // Placeholder — trạng thái đọc từ FEATURE_REGISTRY theo menu id, không hard-code nhãn
       const displayLabel = label || menuId || tabId;
@@ -875,6 +921,127 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('blur', () => setTimeout(() => { list.classList.add('hidden'); sync(); }, 150));
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  G1-06-T01 — Searchable dropdown DÙNG CHUNG, tìm kiếm PHÍA SERVER
+  //  (khác enhanceSelectSearch() ở trên — cái đó chỉ lọc client-side trên 1 list
+  //  đã tải sẵn, không phù hợp với danh mục lớn như dmkh — 1869 dòng, API cũ
+  //  từng chỉ tải 500 dòng đầu rồi lọc, âm thầm bỏ sót 73% khách hàng).
+  //
+  //  Cách dùng: gắn vào 1 <div id="..."></div> rỗng đặt cạnh 1
+  //  <input type="hidden" id="..."> giữ giá trị thật (mã KH/TK/NV...) — mọi code
+  //  đọc giá trị bằng document.getElementById(hiddenId).value như input thường,
+  //  không cần sửa logic submit của form hiện có.
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function createAsyncSearchSelect(containerId, hiddenInputId, opts) {
+    const container = document.getElementById(containerId);
+    const hidden = document.getElementById(hiddenInputId);
+    if (!container || !hidden) { console.error(`[AsyncSearchSelect] Không tìm thấy #${containerId} hoặc #${hiddenInputId}`); return; }
+    const {
+      fetchUrl,                    // (query) => URL API (đã gồm search=...)
+      extractItems,                // (responseData) => mảng item thô
+      getValue,                    // (item) => giá trị lưu vào hidden input (mã)
+      getLabel,                    // (item) => nhãn hiển thị
+      initialLabel = '',           // nhãn hiển thị ban đầu (KHÔNG gọi API để lấy — tránh mất giá trị đã chọn khi mở form sửa)
+      placeholder = 'Gõ để tìm kiếm...',
+      minChars = 0,
+      debounceMs = 300,
+      limitHint = 20,
+    } = opts;
+
+    container.classList.add('searchable-select');
+    container.innerHTML = `
+      <input type="text" class="searchable-select-input" autocomplete="off" placeholder="${placeholder}">
+      <div class="searchable-select-list hidden"></div>
+    `;
+    const input = container.querySelector('.searchable-select-input');
+    const list = container.querySelector('.searchable-select-list');
+    input.value = initialLabel;
+
+    let lastLabel = initialLabel;
+    let debounceTimer = null;
+    let requestGen = 0;          // chống race condition: bỏ qua kết quả của request cũ (bài học NAV-T05)
+    let highlightIdx = -1;
+    let currentItems = [];
+
+    function closeList() { list.classList.add('hidden'); highlightIdx = -1; }
+    function revert() { input.value = lastLabel; closeList(); }
+
+    function renderItems(items) {
+      currentItems = items;
+      highlightIdx = -1;
+      list.innerHTML = items.length
+        ? items.map((it, i) => `<div class="searchable-select-item" data-idx="${i}">${getLabel(it)}</div>`).join('')
+        : '<div class="searchable-select-empty">Không tìm thấy kết quả phù hợp</div>';
+      list.classList.remove('hidden');
+      list.querySelectorAll('.searchable-select-item').forEach((el) => {
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); pick(parseInt(el.dataset.idx, 10)); });
+      });
+    }
+    function renderLoading() { list.innerHTML = '<div class="searchable-select-empty"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>'; list.classList.remove('hidden'); }
+    function renderError(msg) { list.innerHTML = `<div class="searchable-select-empty" style="color:var(--danger);">${msg}</div>`; list.classList.remove('hidden'); }
+
+    function pick(idx) {
+      const item = currentItems[idx];
+      if (!item) return;
+      hidden.value = getValue(item);
+      lastLabel = getLabel(item);
+      input.value = lastLabel;
+      hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      closeList();
+      if (opts.onSelect) opts.onSelect(item);
+    }
+
+    async function search(query) {
+      const gen = ++requestGen;
+      renderLoading();
+      try {
+        const res = await apiCall(fetchUrl(query));
+        if (gen !== requestGen) return; // có request mới hơn đã chạy sau — bỏ kết quả cũ (chống race condition)
+        renderItems((extractItems(res.data) || []).slice(0, limitHint));
+      } catch (err) {
+        if (gen !== requestGen) return;
+        renderError(err.message?.includes('quyền')
+          ? 'Bạn không có quyền tra cứu danh mục này.'
+          : `Lỗi tải dữ liệu: ${err.message}`);
+      }
+    }
+
+    input.addEventListener('focus', () => {
+      input.select();
+      if (input.value.length >= minChars) search(input.value === lastLabel ? '' : input.value);
+    });
+    input.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      const q = input.value;
+      if (q.length < minChars) { closeList(); return; }
+      debounceTimer = setTimeout(() => search(q), debounceMs);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (list.classList.contains('hidden')) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        highlightIdx = Math.min(highlightIdx + 1, currentItems.length - 1);
+        list.querySelectorAll('.searchable-select-item').forEach((el, i) => el.classList.toggle('active', i === highlightIdx));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        highlightIdx = Math.max(highlightIdx - 1, 0);
+        list.querySelectorAll('.searchable-select-item').forEach((el, i) => el.classList.toggle('active', i === highlightIdx));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        pick(highlightIdx >= 0 ? highlightIdx : 0);
+      } else if (e.key === 'Escape') {
+        revert();
+      }
+    });
+    input.addEventListener('blur', () => setTimeout(revert, 150));
+
+    return {
+      setValue(value, label) { hidden.value = value || ''; lastLabel = label || ''; input.value = lastLabel; },
+      getValue() { return hidden.value; },
+    };
+  }
+
   function loadAccountingFlowView() {
     tabContent.innerHTML = `
       <div class="workflow-shell">
@@ -1003,12 +1170,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const [metricsRes, trialRes, journalRes] = await Promise.all([
         apiCall('/api/v1/dashboard/metrics'),
         apiCall(`/api/v1/reports/trial-balance?fromDate=${fromDate}&toDate=${toDate}${branchParam}`),
-        apiCall(`/api/v1/reports/general-journal?fromDate=${fromDate}&toDate=${toDate}&page=1&limit=100${branchParam}`)
+        // Chỉ cần meta.total (tổng số dòng thật, không bị giới hạn limit — trả về từ
+        // COUNT(*) riêng ở backend), không cần dữ liệu dòng thật -> limit=1 để không tải
+        // thừa. Trước đây limit=100 rồi lấy .length hiển thị "Số dòng bút toán" — SAI khi
+        // kỳ có >100 dòng thật (hiển thị 100 dù có thể có hàng nghìn dòng), có thể khiến
+        // kế toán đánh giá nhầm mức độ đầy đủ dữ liệu trước khi khóa sổ.
+        apiCall(`/api/v1/reports/general-journal?fromDate=${fromDate}&toDate=${toDate}&page=1&limit=1${branchParam}`)
       ]);
 
       const metrics = metricsRes.data.metrics || {};
       const trialData = trialRes.data || [];
-      const journalData = journalRes.data || [];
+      const journalLineCount = journalRes.meta?.total ?? (journalRes.data || []).length;
 
       let totalDebit = 0;
       let totalCredit = 0;
@@ -1030,7 +1202,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <p>Đối chiếu tổng phát sinh giữa các tài khoản trong kỳ ${fromDate} → ${toDate}.</p>
             <ul class="workflow-list">
               <li>Số tài khoản phát sinh: <strong>${trialData.length}</strong></li>
-              <li>Số dòng bút toán: <strong>${journalData.length}</strong></li>
+              <li>Số dòng bút toán: <strong>${journalLineCount}</strong></li>
               <li>Chênh lệch tổng Nợ/Có: <strong>${formatVND(mismatch)}</strong></li>
             </ul>
           </div>
@@ -1184,6 +1356,7 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: DASHBOARD
      ========================================== */
   async function loadDashboardView() {
+    const myGen = activeViewGen;
     tabContent.innerHTML = `
       <div class="glass-card style-custom-264">
         <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
@@ -1193,8 +1366,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const result = await apiCall('/api/v1/dashboard/metrics');
+      if (myGen !== activeViewGen) return;
       renderDashboardData(result.data);
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `
         <div class="alert alert-danger">
           <strong>Lỗi tải dữ liệu:</strong> ${err.message}
@@ -1363,6 +1538,7 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: CHART OF ACCOUNTS
      ========================================== */
   async function loadAccountsView(searchQuery = '') {
+    const myGen = activeViewGen;
     tabContent.innerHTML = `
       <div class="glass-card style-custom-264">
         <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
@@ -1373,8 +1549,10 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const url = searchQuery ? `/api/v1/accounts?search=${encodeURIComponent(searchQuery)}` : '/api/v1/accounts';
       const result = await apiCall(url);
+      if (myGen !== activeViewGen) return;
       renderAccountsTable(result.data, searchQuery);
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `
         <div class="alert alert-danger">
           <strong>Lỗi tải dữ liệu:</strong> ${err.message}
@@ -1455,6 +1633,7 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: CUSTOMERS & PARTNERS
      ========================================== */
   async function loadPartnersView(searchQuery = '', filterType = '') {
+    const myGen = activeViewGen;
     tabContent.innerHTML = `
       <div class="glass-card style-custom-264">
         <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
@@ -1466,10 +1645,12 @@ document.addEventListener('DOMContentLoaded', () => {
       let url = `/api/v1/partners?page=${currentPage}&limit=${itemsPerPage}`;
       if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
       if (filterType) url += `&type=${filterType}`;
-      
+
       const result = await apiCall(url);
+      if (myGen !== activeViewGen) return;
       renderPartnersTable(result.data, searchQuery, filterType);
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `
         <div class="alert alert-danger">
           <strong>Lỗi tải dữ liệu:</strong> ${err.message}
@@ -1679,6 +1860,7 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: TRANSACTIONS & VOUCHERS
      ========================================== */
   async function loadVouchersView(type, searchQuery = '') {
+    const myGen = activeViewGen;
     tabContent.innerHTML = `
       <div class="glass-card style-custom-264">
         <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
@@ -1689,10 +1871,12 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       let url = `/api/v1/vouchers/${type}?page=${currentPage}&limit=${itemsPerPage}`;
       if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
-      
+
       const result = await apiCall(url);
+      if (myGen !== activeViewGen) return;
       renderVouchersTable(type, result.data, searchQuery);
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `
         <div class="alert alert-danger">
           <strong>Lỗi tải dữ liệu:</strong> ${err.message}
@@ -2122,11 +2306,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const acctsResult = await apiCall('/api/v1/accounts');
-      const partnersResult = await apiCall('/api/v1/partners?limit=200');
       const branchesResult = await apiCall('/api/v1/branches');
 
       const accountsList = acctsResult.data;
-      const partnersList = partnersResult.data.items;
       const branchListForForm = branchesResult.data;
 
       let header = { ngay_ct: new Date().toISOString().substring(0,10), so_ct: '', dien_giai: '', t_tien: 0, tk: '', ma_kh: '' };
@@ -2151,7 +2333,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const acctOptions = accountsList.map(a => `<option value="${a.tk}">${a.tk} — ${a.ten_tk}</option>`).join('');
-      const partnerOptions = `<option value="">-- Không chọn --</option>` + partnersList.map(p => `<option value="${p.ma_kh}">${p.ma_kh} — ${p.ten_kh}</option>`).join('');
 
       let headerSectionHtml = '';
       if (type !== 'PK1') {
@@ -2166,9 +2347,8 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <div class="form-group">
               <label for="v-head-kh"><i class="fa-solid fa-address-card"></i> Đối tác giao dịch</label>
-              <select id="v-head-kh" required class="style-custom-325">
-                ${partnersList.map(p => `<option value="${p.ma_kh}" ${header.ma_kh === p.ma_kh ? 'selected' : ''}>${p.ma_kh} — ${p.ten_kh}</option>`).join('')}
-              </select>
+              <div id="v-head-kh-wrap"></div>
+              <input type="hidden" id="v-head-kh" value="${header.ma_kh ? header.ma_kh.trim() : ''}" required>
             </div>
           </div>
         `;
@@ -2253,16 +2433,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
       openModal(modalTitleText, editorHtml);
 
-      // Dropdown gõ-để-lọc cho TK quỹ/NH và đối tác ở phần header
+      // Dropdown gõ-để-lọc cho TK quỹ/NH và đối tác ở phần header (không tồn tại cho PK1
+      // — chứng từ hạch toán kép thuần, không có TK quỹ/NH cố định ở header).
       enhanceSelectSearch(document.getElementById('v-head-tk'), 'Gõ số hiệu hoặc tên TK quỹ/NH...');
-      enhanceSelectSearch(document.getElementById('v-head-kh'), 'Gõ mã hoặc tên đối tác...');
+      if (type !== 'PK1') {
+        // G1-06-T02: cùng lý do như dòng chi tiết — partnersList cũ giới hạn 200/1869 dòng.
+        createAsyncSearchSelect('v-head-kh-wrap', 'v-head-kh', {
+          fetchUrl: (q) => `/api/v1/partners?search=${encodeURIComponent(q)}&limit=20`,
+          extractItems: (d) => d.items,
+          getValue: (it) => it.ma_kh.trim(),
+          getLabel: (it) => `${it.ma_kh.trim()} — ${it.ten_kh}`,
+          initialLabel: header.ma_kh ? `${header.ma_kh.trim()} — ${header.ten_kh || ''}`.trim() : '',
+          placeholder: 'Gõ mã hoặc tên đối tác...',
+        });
+      }
 
       const tbody = document.getElementById('voucher-detail-tbody');
 
+      let rowSeq = 0;
       function addRow(data = null) {
         const tr = document.createElement('tr');
         tr.className = 'edit-detail-row';
-        
+        const seq = ++rowSeq;
+        const khWrapId = `row-kh-wrap-${seq}`;
+        const khHiddenId = `row-kh-${seq}`;
+        const khInitialVal = data && data.ma_kh_i ? data.ma_kh_i.trim() : '';
+
         let rowCols = '';
         if (type === 'PK1') {
           const psNo = data ? parseFloat(data.ps_no || 0) : 0;
@@ -2275,9 +2471,8 @@ document.addEventListener('DOMContentLoaded', () => {
               </select>
             </td>
             <td>
-              <select class="row-kh">
-                ${partnerOptions}
-              </select>
+              <div id="${khWrapId}"></div>
+              <input type="hidden" class="row-kh" id="${khHiddenId}" value="${khInitialVal}">
             </td>
             <td><input type="number" class="row-no" value="${psNo}" min="0" step="100"></td>
             <td><input type="number" class="row-co" value="${psCo}" min="0" step="100"></td>
@@ -2293,21 +2488,19 @@ document.addEventListener('DOMContentLoaded', () => {
               </select>
             </td>
             <td>
-              <select class="row-kh">
-                ${partnerOptions}
-              </select>
+              <div id="${khWrapId}"></div>
+              <input type="hidden" class="row-kh" id="${khHiddenId}" value="${khInitialVal}">
             </td>
             <td><input type="number" class="row-tien" value="${tien}" min="0" required></td>
             <td><button type="button" class="btn-remove-row"><i class="fa-solid fa-trash"></i></button></td>
           `;
         }
-        
+
         tr.innerHTML = rowCols;
         tbody.appendChild(tr);
 
         if (data) {
           tr.querySelector('.row-tk').value = data.tk_i.trim();
-          tr.querySelector('.row-kh').value = (data.ma_kh_i || '').trim();
         }
 
         tr.querySelector('.btn-remove-row').addEventListener('click', () => {
@@ -2324,9 +2517,19 @@ document.addEventListener('DOMContentLoaded', () => {
           el.addEventListener('keyup', recalculateTotals);
         });
 
-        // Dropdown gõ-để-lọc cho TK và đối tác của dòng
+        // Dropdown gõ-để-lọc cho TK (danh mục nhỏ, đã tải đủ — không đổi, xem G1-06-T02.md)
         enhanceSelectSearch(tr.querySelector('.row-tk'), 'Gõ số hiệu hoặc tên TK...');
-        enhanceSelectSearch(tr.querySelector('.row-kh'), 'Gõ mã hoặc tên đối tác...');
+        // G1-06-T02: đối tác đổi sang tìm kiếm phía server — trước đây preload
+        // /api/v1/partners?limit=200 rồi lọc client, dmkh có 1869 dòng nên ÂM THẦM BỎ
+        // SÓT 89% đối tác trong dropdown này (nặng hơn cả lỗi UNC ở G1-06-T01).
+        createAsyncSearchSelect(khWrapId, khHiddenId, {
+          fetchUrl: (q) => `/api/v1/partners?search=${encodeURIComponent(q)}&limit=20`,
+          extractItems: (d) => d.items,
+          getValue: (it) => it.ma_kh.trim(),
+          getLabel: (it) => `${it.ma_kh.trim()} — ${it.ten_kh}`,
+          initialLabel: khInitialVal ? `${khInitialVal} — ${(data && data.ten_kh_i) || ''}`.trim() : '',
+          placeholder: 'Gõ mã hoặc tên đối tác (bỏ trống nếu không cần)...',
+        });
       }
 
       details.forEach(d => addRow(d));
@@ -2486,9 +2689,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadTrialBalanceView() {
+    const myGen = activeViewGen;
     const fromStr = '2026-01-01';
     const toStr = '2026-12-31';
     const branchOpts = await getBranchOptionsHtml();
+    if (myGen !== activeViewGen) return;
 
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
@@ -2613,6 +2818,7 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: REPORT - CASH LEDGER BOOK
      ========================================== */
   async function loadCashLedgerView() {
+    const myGen = activeViewGen;
     const fromStr = '2026-01-01';
     const toStr = '2026-12-31';
 
@@ -2627,6 +2833,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const acctsResult = await apiCall('/api/v1/accounts');
       const accounts = acctsResult.data;
       const branchOpts = await getBranchOptionsHtml();
+      if (myGen !== activeViewGen) return;
 
       const acctSelectOptions = accounts.map(a => `<option value="${a.tk}">${a.tk} — ${a.ten_tk}</option>`).join('');
 
@@ -2664,6 +2871,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('btn-ledger-query').addEventListener('click', queryAccountLedger);
 
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
     }
   }
@@ -2783,9 +2991,11 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: REPORT - GENERAL JOURNAL
      ========================================== */
   async function loadGeneralJournalView() {
+    const myGen = activeViewGen;
     const fromStr = '2026-07-01'; // shorter period for journal to prevent massive initial table load
     const toStr = '2026-07-31';
     const branchOpts = await getBranchOptionsHtml();
+    if (myGen !== activeViewGen) return;
 
     tabContent.innerHTML = `
       <div class="glass-card data-table-container">
@@ -2905,7 +3115,9 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: REPORT - TT200 FINANCIAL STATEMENTS
      ========================================== */
   async function loadTT200View() {
+    const myGen = activeViewGen;
     const branchOpts = await getBranchOptionsHtml();
+    if (myGen !== activeViewGen) return;
     const curYear = new Date().getFullYear();
     const inputStyle = 'padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); color:var(--text-main); border-radius:var(--radius-sm); outline:none;';
 
@@ -3319,8 +3531,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function renderSubledgerView(cfg) {
+    const myGen = activeViewGen;
     const mode = cfg.mode;
     const branchOptions = await getBranchOptionsHtml();
+    if (myGen !== activeViewGen) return;
     const defaultPeriod = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
     const manage = canManageAssets();
 
@@ -3495,11 +3709,39 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="form-group"><label>Ngày</label><input type="date" id="mv-date" value="${new Date().toISOString().substring(0, 10)}"></div>
         <div class="form-group" id="mv-dept-group"><label>Bộ phận đích (khi điều chuyển)</label><input type="text" id="mv-to-dept" placeholder="VD: VP, KD..."></div>
         ${!isFa ? '<div class="form-group"><label>TK phải thu cá nhân (khi báo mất, bỏ trống = 1381 chờ xử lý)</label><input type="text" id="mv-loss-tk" placeholder="VD: 13888"></div>' : ''}
+        ${isFa ? `
+        <div class="form-group" id="mv-disposal-group" style="display:none;">
+          <label>Giá bán thanh lý (khi thanh lý, bỏ trống nếu không bán)</label>
+          <input type="number" id="mv-disposal-proceeds" step="0.01" min="0" placeholder="0">
+        </div>
+        <div class="form-group" id="mv-disposal-cost-group" style="display:none;">
+          <label>Chi phí thanh lý (khi thanh lý, bỏ trống nếu không có)</label>
+          <input type="number" id="mv-disposal-cost" step="0.01" min="0" placeholder="0">
+        </div>` : ''}
         <div class="form-group"><label>Lý do * (bắt buộc, lưu vết phê duyệt)</label><input type="text" id="mv-reason" required></div>
         <div id="mv-error" class="alert alert-danger hidden"></div>
         <button type="submit" class="btn btn-primary style-custom-47"><i class="fa-solid fa-check"></i> Thực hiện</button>
       </form>
     `);
+    // NAV-T06: 2 ô giá bán/chi phí thanh lý chỉ hiện khi loại nghiệp vụ = DISPOSAL.
+    // CHỈ áp dụng cho TSCĐ — xác minh trực tiếp schema DB: `fa_movements` có cột
+    // disposal_proceeds/disposal_cost (và fixedAssetService.dispose() đọc 2 field
+    // này), nhưng `tool_movements` KHÔNG có 2 cột này và toolService.writeOff()
+    // không đọc/dùng chúng — mô tả gốc của ticket (cả 2 bảng đều có) không đúng
+    // với CCDC, nên không thêm UI gây hiểu lầm (nhập vào nhưng không có tác dụng).
+    const mvTypeSelect = document.getElementById('mv-type');
+    const disposalGroup = document.getElementById('mv-disposal-group');
+    const disposalCostGroup = document.getElementById('mv-disposal-cost-group');
+    if (isFa && disposalGroup && disposalCostGroup) {
+      const toggleDisposalFields = () => {
+        const show = mvTypeSelect.value === 'DISPOSAL';
+        disposalGroup.style.display = show ? '' : 'none';
+        disposalCostGroup.style.display = show ? '' : 'none';
+      };
+      mvTypeSelect.addEventListener('change', toggleDisposalFields);
+      toggleDisposalFields();
+    }
+
     // NAV-T04 decision (docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md) — lịch sử nghiệp vụ
     // đọc từ fa_movements/tool_movements đã có sẵn, lọc theo đúng loại nghiệp vụ của màn hình đang mở.
     (async () => {
@@ -3536,6 +3778,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!isFa) {
         const lossTk = document.getElementById('mv-loss-tk');
         if (lossTk && lossTk.value.trim()) payload.loss_receivable_tk = lossTk.value.trim();
+      }
+      if (isFa && payload.mv_type === 'DISPOSAL') {
+        const proceeds = document.getElementById('mv-disposal-proceeds').value;
+        const cost = document.getElementById('mv-disposal-cost').value;
+        if (proceeds !== '') payload.disposal_proceeds = parseFloat(proceeds);
+        if (cost !== '') payload.disposal_cost = parseFloat(cost);
       }
       try {
         await apiCall(`/api/v1/${isFa ? 'fa/assets' : 'tools'}/${item.id}/movements`, {
@@ -3801,6 +4049,10 @@ document.addEventListener('DOMContentLoaded', () => {
       : st === '1' ? '<span class="badge badge-info">Đã duyệt</span>'
       : '<span class="badge badge-warning">Nháp</span>';
   }
+  function paymentStatusBadge(st) {
+    return st === 'paid' ? '<span class="badge badge-success"><i class="fa-solid fa-check"></i> Đã thanh toán</span>'
+      : '<span class="badge badge-warning">Chưa thanh toán</span>';
+  }
 
   // NAV-T01: tiêu đề/mô tả + subtab mặc định riêng cho từng menu con — trước đây
   // cả 6 id (payroll-employees/import/timesheet/calculate/sheet/post) cùng mở
@@ -3900,7 +4152,7 @@ document.addEventListener('DOMContentLoaded', () => {
           body.innerHTML = `<div class="table-responsive"><table class="data-table"><thead><tr>
               <th>Kỳ</th><th>ĐV</th><th class="style-custom-11">Số NV</th>
               <th class="style-custom-11">Tổng thu nhập</th><th class="style-custom-11">Khấu trừ</th>
-              <th class="style-custom-11">Thực lĩnh</th><th>Trạng thái</th><th></th>
+              <th class="style-custom-11">Thực lĩnh</th><th>Trạng thái</th><th>Thanh toán</th><th></th>
             </tr></thead><tbody>
             ${res.data.map((run) => `<tr>
               <td><b>${run.period}</b></td><td>${(run.ma_dvcs || '').trim()}</td>
@@ -3909,11 +4161,14 @@ document.addEventListener('DOMContentLoaded', () => {
               <td class="style-custom-11">${fmtNum(run.total_deduction)}</td>
               <td class="style-custom-11"><b>${fmtNum(run.total_net)}</b></td>
               <td>${runStatusBadge(run.status)}</td>
+              <td>${run.status === '2' ? paymentStatusBadge(run.payment_status) : '—'}</td>
               <td class="style-custom-48">
                 <button class="btn btn-secondary btn-sm pr-run-detail" data-id="${run.id}">Chi tiết</button>
                 ${manage && run.status === '0' ? `<button class="btn btn-primary btn-sm pr-run-approve" data-id="${run.id}">Duyệt</button>` : ''}
                 ${manage && run.status === '1' ? `<button class="btn btn-primary btn-sm pr-run-post" data-id="${run.id}">Ghi sổ</button>` : ''}
-                ${manage && run.status !== '0' ? `<button class="btn btn-secondary btn-sm pr-run-unpost" data-id="${run.id}">Hoàn tác</button>` : ''}
+                ${manage && run.status === '2' && run.payment_status !== 'paid' ? `<button class="btn btn-primary btn-sm pr-run-pay" data-id="${run.id}">Thanh toán</button>` : ''}
+                ${manage && run.status === '2' && run.payment_status === 'paid' ? `<button class="btn btn-secondary btn-sm pr-run-unpay" data-id="${run.id}">Hủy TT</button>` : ''}
+                ${manage && run.status !== '0' && run.payment_status !== 'paid' ? `<button class="btn btn-secondary btn-sm pr-run-unpost" data-id="${run.id}">Hoàn tác</button>` : ''}
               </td>
             </tr>`).join('')}
             </tbody></table></div>`;
@@ -3932,6 +4187,12 @@ document.addEventListener('DOMContentLoaded', () => {
           body.querySelectorAll('.pr-run-unpost').forEach((b) => b.addEventListener('click', async () => {
             if (!confirm('Hoàn tác kỳ lương này một bậc trạng thái?')) return;
             try { await apiCall(`/api/v1/payroll/runs/${b.dataset.id}/unpost`, { method: 'POST' }); renderBody(); }
+            catch (err) { msg(`<div class="alert alert-danger">${err.message}</div>`); }
+          }));
+          body.querySelectorAll('.pr-run-pay').forEach((b) => b.addEventListener('click', () => openPayRunModal(b.dataset.id, renderBody)));
+          body.querySelectorAll('.pr-run-unpay').forEach((b) => b.addEventListener('click', async () => {
+            if (!confirm('Hủy thanh toán kỳ lương này? Bút toán Nợ 334/Có 111-112 sẽ bị đảo.')) return;
+            try { await apiCall(`/api/v1/payroll/runs/${b.dataset.id}/unpay`, { method: 'POST' }); renderBody(); }
             catch (err) { msg(`<div class="alert alert-danger">${err.message}</div>`); }
           }));
         }
@@ -3970,6 +4231,41 @@ document.addEventListener('DOMContentLoaded', () => {
             Khoản BHXH/BHYT/BHTN phần người lao động được khấu trừ qua phân hệ "BHXH & Công đoàn" (không tính trùng ở đây).</p>
         `);
       } catch (err) { msg(`<div class="alert alert-danger">${err.message}</div>`); }
+    }
+
+    // PAY-PAYMENT-T01: modal thanh toán lương — TK trả (tiền mặt/ngân hàng) do
+    // kế toán chọn, không hard-code; hạch toán Nợ 334/Có TK đã chọn qua PostingEngine.
+    function openPayRunModal(runId, refresh) {
+      openModal('Thanh toán lương', `
+        <form id="pr-pay-form">
+          <div class="form-group"><label>Ngày thanh toán *</label>
+            <input type="date" id="pr-pay-date" style="${STMT_IS}" value="${new Date().toISOString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Tài khoản chi trả * (111x tiền mặt / 112x chuyển khoản)</label>
+            <input type="text" id="pr-pay-tk" style="${STMT_IS}" placeholder="VD: 1111 hoặc 1121" required></div>
+          <div id="pr-pay-result" style="margin-top:8px;"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button type="button" class="btn btn-action" id="pr-pay-cancel">Hủy</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-money-bill-transfer"></i> Thanh toán</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('pr-pay-cancel').addEventListener('click', closeModal);
+      document.getElementById('pr-pay-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const resultEl = document.getElementById('pr-pay-result');
+        resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
+        try {
+          const res = await apiCall(`/api/v1/payroll/runs/${runId}/pay`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              paymentDate: document.getElementById('pr-pay-date').value,
+              paymentTk: document.getElementById('pr-pay-tk').value.trim(),
+            }),
+          });
+          resultEl.innerHTML = `<div class="alert alert-success">Đã thanh toán (stt_rec ${res.data.sttRec}, tổng ${fmtNum(res.data.total)}).</div>`;
+          setTimeout(() => { closeModal(); refresh(); }, 900);
+        } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+      });
     }
 
     document.querySelectorAll('.pr-subtab').forEach((b) => b.addEventListener('click', () => {
@@ -4220,6 +4516,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadUsersView() {
+    const myGen = activeViewGen;
     tabContent.innerHTML = `
       <div class="glass-card style-custom-264">
         <i class="fa-solid fa-spinner fa-spin style-custom-274"></i>
@@ -4228,6 +4525,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     try {
       const [usersRes, roles] = await Promise.all([apiCall('/api/v1/users'), getRolesList()]);
+      if (myGen !== activeViewGen) return;
       const users = usersRes.data;
 
       const rows = users.map(u => `
@@ -4293,6 +4591,7 @@ document.addEventListener('DOMContentLoaded', () => {
         openResetPasswordModal(b.getAttribute('data-id'), b.getAttribute('data-name'))));
 
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
     }
   }
@@ -4399,6 +4698,7 @@ document.addEventListener('DOMContentLoaded', () => {
      TAB VIEW: REPORT - AUDIT LOGS VIEWER
      ========================================== */
   async function loadAuditLogsView(searchQuery = '') {
+    const myGen = activeViewGen;
     tabContent.innerHTML = `
       <div class="glass-card style-custom-264">
         <i class="fa-solid fa-spinner fa-spin style-custom-263"></i>
@@ -4409,10 +4709,12 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       let url = `/api/v1/reports/audit-logs?page=${currentPage}&limit=${itemsPerPage}`;
       if (searchQuery) url += `&search=${encodeURIComponent(searchQuery)}`;
-      
+
       const result = await apiCall(url);
+      if (myGen !== activeViewGen) return;
       renderAuditLogsTable(result.data, searchQuery);
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `
         <div class="alert alert-danger">
           <strong>Lỗi tải dữ liệu:</strong> ${err.message}
@@ -4557,8 +4859,21 @@ document.addEventListener('DOMContentLoaded', () => {
       const results = document.getElementById('bp-results');
       results.innerHTML = '<div class="style-custom-22"><i class="fa-solid fa-spinner fa-spin"></i></div>';
       try {
-        const res = await apiCall(`/api/v1/vouchers/${t}?page=1&limit=200`);
-        const drafts = res.data.items.filter(v => v.status !== '2');
+        // Lọc "chưa ghi sổ" ở SERVER (excludeStatus=2) — trước đây tải 200 dòng mới nhất
+        // theo ngày rồi lọc ở client, khiến chứng từ nháp có ngay_ct cũ (bị "chôn" ngoài
+        // trang 1 khi bảng có hàng chục nghìn dòng) biến mất khỏi công cụ ghi sổ hàng loạt.
+        // AUDIT-LIMIT-T01: tải HẾT các trang nếu tổng số chứng từ chưa ghi sổ vượt quá 1
+        // trang (limit=200) — không giả định số dòng chưa ghi sổ luôn < 200 mãi mãi, dù
+        // hiện tại (2026-07-08) loại nhiều nhất (PK1) chỉ có 180.
+        const pageSize = 200;
+        let page = 1;
+        let drafts = [];
+        while (true) {
+          const res = await apiCall(`/api/v1/vouchers/${t}?page=${page}&limit=${pageSize}&excludeStatus=2`);
+          drafts = drafts.concat(res.data.items);
+          if (drafts.length >= res.data.total || res.data.items.length === 0) break;
+          page++;
+        }
         if (!drafts.length) {
           results.innerHTML = '<div class="style-custom-246">Không có chứng từ nháp nào.</div>';
           updateCount();
@@ -5834,10 +6149,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async function loadBankAccountsView() {
+    const myGen = activeViewGen;
     tabContent.innerHTML = '<div class="style-custom-154"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tải danh mục...</p></div>';
 
     try {
       const res = await apiCall('/api/v1/bank-accounts');
+      if (myGen !== activeViewGen) return;
       const items = res.data.items;
 
       const rows = items.length ? items.map(b => {
@@ -5909,6 +6226,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger"><strong>Lỗi tải dữ liệu:</strong> ${err.message}</div>`;
     }
   }
@@ -6056,15 +6374,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadBankStmtView() {
+    const myGen = activeViewGen;
     tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';
     let accounts = [];
     try {
       const baRes = await apiCall('/api/v1/bank-accounts');
       accounts = baRes.data.items;
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
       return;
     }
+    if (myGen !== activeViewGen) return;
     const acctLabel = (b) => `${b.bank_name} - ${b.account_no} (TK ${(b.tk || '').trim()})`;
     const acctOptions = accounts.map((b) => `<option value="${b.id}">${acctLabel(b)}</option>`).join('');
 
@@ -6226,15 +6547,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadBankReconView() {
+    const myGen = activeViewGen;
     tabContent.innerHTML = '<div style="text-align:center;padding:40px;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</div>';
     let stmts = [];
     try {
       const res = await apiCall('/api/v1/bank/statements?limit=100');
       stmts = res.data.items;
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
       return;
     }
+    if (myGen !== activeViewGen) return;
     if (!stmts.length) {
       tabContent.innerHTML = '<div class="alert alert-info">Chưa có sao kê nào để đối chiếu — vào "Nhập sao kê ngân hàng" trước.</div>';
       return;
@@ -6368,6 +6692,2277 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
+  //  Accounting Exception Center v1 (Automation Batch A/B) — tổng hợp ngoại lệ
+  //  thật từ 4 nguồn có sẵn, xem docs/decisions/2026-07-07_automation-strategy.md
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const EXC_SEVERITY = {
+    high:   { label: 'Cao',    cls: 'status-cancelled' },
+    medium: { label: 'Trung bình', cls: 'status-draft' },
+    low:    { label: 'Thấp',   cls: 'status-posted' },
+  };
+  const EXC_MODULE_LABEL = {
+    SALES_INVOICE: 'Hóa đơn bán hàng', BANK_UNC: 'Ủy nhiệm chi', BANK_RECON: 'Đối chiếu ngân hàng', VOUCHER: 'Chứng từ kế toán',
+    VOUCHER_DATE_NULL: 'Chứng từ thiếu ngày (DB-DATE-NULL-T01)',
+  };
+
+  async function loadExceptionCenterView() {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Phân hệ</label>
+            <select id="exc-module" style="${STMT_IS}min-width:180px;">
+              <option value="">Tất cả</option>
+              <option value="SALES_INVOICE">Hóa đơn bán hàng</option>
+              <option value="BANK_UNC">Ủy nhiệm chi</option>
+              <option value="BANK_RECON">Đối chiếu ngân hàng</option>
+              <option value="VOUCHER">Chứng từ kế toán</option>
+              <option value="VOUCHER_DATE_NULL">Chứng từ thiếu ngày</option>
+            </select></div>
+          <div class="form-group"><label>Mức độ</label>
+            <select id="exc-severity" style="${STMT_IS}min-width:140px;">
+              <option value="">Tất cả</option>
+              <option value="high">Cao</option>
+              <option value="medium">Trung bình</option>
+              <option value="low">Thấp</option>
+            </select></div>
+          <button class="btn btn-secondary" id="exc-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;" id="exc-summary"></div>
+      <div class="glass-card data-table-container">
+        <div id="exc-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderExceptions() {
+      const summaryEl = document.getElementById('exc-summary');
+      const wrap = document.getElementById('exc-table-wrap');
+      summaryEl.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      const mod = document.getElementById('exc-module').value;
+      const sev = document.getElementById('exc-severity').value;
+      const qs = new URLSearchParams();
+      if (mod) qs.set('module', mod);
+      if (sev) qs.set('severity', sev);
+      try {
+        const res = await apiCall(`/api/v1/exceptions?${qs.toString()}`);
+        const { items, total, summary } = res.data;
+        summaryEl.innerHTML = `
+          <div style="display:flex;gap:24px;flex-wrap:wrap;">
+            <div><div class="text-muted" style="font-size:12px;">Tổng ngoại lệ</div><div style="font-size:20px;font-weight:600;">${summary.total}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Mức cao</div><div style="font-size:20px;font-weight:600;color:var(--danger);">${summary.by_severity.high}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Mức trung bình</div><div style="font-size:20px;font-weight:600;color:var(--warning);">${summary.by_severity.medium}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Mức thấp</div><div style="font-size:20px;font-weight:600;">${summary.by_severity.low}</div></div>
+          </div>`;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-success"><i class="fa-solid fa-check"></i> Không có ngoại lệ nào — mọi nghiệp vụ hợp lệ đã được tự động xử lý.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Phân hệ</th><th>Mức độ</th><th>Mô tả</th><th>Hành động đề xuất</th><th>Phát sinh</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((e) => {
+            const sevMeta = EXC_SEVERITY[e.severity] || EXC_SEVERITY.low;
+            return `<tr>
+              <td>${EXC_MODULE_LABEL[e.module] || e.module}</td>
+              <td><span class="status-badge ${sevMeta.cls}">${sevMeta.label}</span></td>
+              <td>${e.description}</td>
+              <td class="text-muted" style="font-size:12px;">${e.suggested_action}</td>
+              <td>${e.occurred_at ? new Date(e.occurred_at).toLocaleString('vi-VN') : ''}</td>
+              <td>${e.source_link ? `<button class="btn-action exc-goto-btn" data-target="${e.source_link}"><i class="fa-solid fa-arrow-right"></i> Xử lý</button>` : ''}</td>
+            </tr>`;
+          }).join('')}
+          </tbody></table>
+          <p class="text-muted" style="font-size:12px;margin-top:8px;">Tổng ${total} ngoại lệ. Ngưỡng "tồn đọng" (UNC/chứng từ nháp) là giá trị mặc định minh họa, chưa có SLA chính thức — xem ghi chú trong tài liệu chiến lược tự động hóa.</p>
+        `;
+        wrap.querySelectorAll('.exc-goto-btn').forEach((b) => b.addEventListener('click', () => navigateTo(b.dataset.target)));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+        summaryEl.innerHTML = '';
+      }
+    }
+
+    document.getElementById('exc-refresh').addEventListener('click', renderExceptions);
+    document.getElementById('exc-module').addEventListener('change', renderExceptions);
+    document.getElementById('exc-severity').addEventListener('change', renderExceptions);
+    renderExceptions();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  PAY-REPORT-T01 — Báo cáo tổng hợp tiền lương / BHXH tháng
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const INS_CODE_LABEL = {
+    BHXH_HT: 'BHXH hưu trí - tử tuất', BHXH_ODTS: 'BHXH ốm đau - thai sản', TNLD: 'Bảo hiểm TNLĐ-BNN',
+    BHYT: 'Bảo hiểm y tế', BHTN: 'Bảo hiểm thất nghiệp', KPCD: 'Kinh phí công đoàn', DPCD: 'Đoàn phí công đoàn',
+  };
+
+  async function loadPayrollMonthlyReportView() {
+    const now = new Date();
+    const defaultPeriod = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Kỳ lương (YYYYMM)</label>
+            <input type="text" id="payrep-period" style="${STMT_IS}width:120px;" value="${defaultPeriod}" maxlength="6" placeholder="202607"></div>
+          <button class="btn btn-secondary" id="payrep-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+        </div>
+      </div>
+      <div id="payrep-content"><p>Đang tải...</p></div>
+    `;
+
+    async function render() {
+      const period = document.getElementById('payrep-period').value.trim();
+      const el = document.getElementById('payrep-content');
+      el.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      if (!/^\d{6}$/.test(period)) { el.innerHTML = '<div class="alert alert-danger">Kỳ phải có định dạng YYYYMM (VD: 202607).</div>'; return; }
+      try {
+        const res = await apiCall(`/api/v1/payroll/monthly-report?period=${period}`);
+        const d = res.data;
+        el.innerHTML = `
+          <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+            <div style="display:flex;gap:24px;flex-wrap:wrap;">
+              <div><div class="text-muted" style="font-size:12px;">Kỳ lương đã chạy</div><div style="font-weight:600;">${d.status.payroll_runs} (đã ghi sổ: ${d.status.payroll_runs_posted})</div></div>
+              <div><div class="text-muted" style="font-size:12px;">Kỳ BHXH đã chạy</div><div style="font-weight:600;">${d.status.insurance_runs} (đã ghi sổ: ${d.status.insurance_runs_posted})</div></div>
+              <div><div class="text-muted" style="font-size:12px;">Tổng thu nhập</div><div style="font-weight:600;">${fmtNum(d.totals.total_earning)}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">Tổng khấu trừ</div><div style="font-weight:600;">${fmtNum(d.totals.total_deduction)}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">Thực lĩnh</div><div style="font-weight:600;color:var(--success);">${fmtNum(d.totals.net_pay)}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">BHXH/BHYT/BHTN — phần NLĐ</div><div style="font-weight:600;">${fmtNum(d.totals.insurance_employee)}</div></div>
+              <div><div class="text-muted" style="font-size:12px;">BHXH/BHYT/BHTN — phần DN</div><div style="font-weight:600;">${fmtNum(d.totals.insurance_employer)}</div></div>
+            </div>
+          </div>
+          <div class="glass-card data-table-container" style="margin-bottom:16px;">
+            <div style="font-size:13px;font-weight:600;padding:12px 16px 0;">Lương theo bộ phận</div>
+            <table class="data-table"><thead><tr>
+              <th>Bộ phận</th><th class="style-custom-11">Số lao động</th><th class="style-custom-11">Tổng thu nhập</th><th class="style-custom-11">Tổng khấu trừ</th><th class="style-custom-11">Thực lĩnh</th>
+            </tr></thead><tbody>
+            ${d.payrollByDept.length ? d.payrollByDept.map((r) => `<tr>
+              <td>${r.dept_code}</td>
+              <td class="style-custom-11">${r.emp_count}</td>
+              <td class="style-custom-11">${fmtNum(r.total_earning)}</td>
+              <td class="style-custom-11">${fmtNum(r.total_deduction)}</td>
+              <td class="style-custom-11">${fmtNum(r.total_earning - r.total_deduction)}</td>
+            </tr>`).join('') : '<tr><td colspan="5" class="text-muted">Chưa có kỳ lương nào chạy trong kỳ này.</td></tr>'}
+            </tbody></table>
+          </div>
+          <div class="glass-card data-table-container" style="margin-bottom:16px;">
+            <div style="font-size:13px;font-weight:600;padding:12px 16px 0;">BHXH/BHYT/BHTN theo bộ phận</div>
+            <table class="data-table"><thead><tr>
+              <th>Bộ phận</th><th class="style-custom-11">Số lao động</th><th class="style-custom-11">Phần NLĐ</th><th class="style-custom-11">Phần DN</th>
+            </tr></thead><tbody>
+            ${d.insuranceByDept.length ? d.insuranceByDept.map((r) => `<tr>
+              <td>${r.dept_code}</td>
+              <td class="style-custom-11">${r.emp_count}</td>
+              <td class="style-custom-11">${fmtNum(r.total_employee)}</td>
+              <td class="style-custom-11">${fmtNum(r.total_employer)}</td>
+            </tr>`).join('') : '<tr><td colspan="4" class="text-muted">Chưa có kỳ BHXH nào chạy trong kỳ này.</td></tr>'}
+            </tbody></table>
+          </div>
+          <div class="glass-card data-table-container">
+            <div style="font-size:13px;font-weight:600;padding:12px 16px 0;">Chi tiết theo loại bảo hiểm</div>
+            <table class="data-table"><thead><tr>
+              <th>Loại</th><th class="style-custom-11">Phần NLĐ</th><th class="style-custom-11">Phần DN</th>
+            </tr></thead><tbody>
+            ${d.insuranceByType.length ? d.insuranceByType.map((r) => `<tr>
+              <td>${INS_CODE_LABEL[r.ins_code] || r.ins_code}</td>
+              <td class="style-custom-11">${fmtNum(r.total_employee)}</td>
+              <td class="style-custom-11">${fmtNum(r.total_employer)}</td>
+            </tr>`).join('') : '<tr><td colspan="3" class="text-muted">Không có dữ liệu.</td></tr>'}
+            </tbody></table>
+          </div>
+        `;
+      } catch (err) {
+        el.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('payrep-refresh').addEventListener('click', render);
+    render();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  RPT-B05-T01 — Thuyết minh BCTC (B09-DN, TT99/2025)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManageReports = () => (user?.permissions || []).includes('reports.manage');
+  let disclosureYear = new Date().getFullYear();
+
+  async function loadReportDisclosuresView() {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Năm báo cáo</label>
+            <input type="number" id="disc-year" style="${STMT_IS}width:120px;" value="${disclosureYear}" min="2020" max="2100"></div>
+          <button class="btn btn-secondary" id="disc-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+        </div>
+      </div>
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;" id="disc-fa-summary"></div>
+      <div class="glass-card data-table-container">
+        <div id="disc-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderFaSummary(year) {
+      const el = document.getElementById('disc-fa-summary');
+      try {
+        const res = await apiCall(`/api/v1/report-disclosures/fa-movement-summary?periodYear=${year}`);
+        const d = res.data;
+        el.innerHTML = `
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px;">Bảng phụ tự động: Tăng giảm TSCĐ hữu hình năm ${year} (mục V.9, tính từ dữ liệu TSCĐ — không cần nhập tay)</div>
+          <div style="display:flex;gap:24px;flex-wrap:wrap;">
+            <div><div class="text-muted" style="font-size:12px;">Nguyên giá đầu năm</div><div style="font-weight:600;">${fmtNum(d.opening_cost)}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Tăng trong năm</div><div style="font-weight:600;color:var(--success);">${fmtNum(d.additions)}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Giảm do thanh lý (nguyên giá)</div><div style="font-weight:600;color:var(--danger);">${fmtNum(d.disposals_cost)}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Giá bán thanh lý thu được</div><div style="font-weight:600;">${fmtNum(d.disposal_proceeds)}</div></div>
+            <div><div class="text-muted" style="font-size:12px;">Chi phí thanh lý</div><div style="font-weight:600;">${fmtNum(d.disposal_cost_total)}</div></div>
+          </div>`;
+      } catch (err) {
+        el.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    async function renderSections(year) {
+      const wrap = document.getElementById('disc-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      try {
+        const res = await apiCall(`/api/v1/report-disclosures?periodYear=${year}`);
+        const items = res.data;
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Phần</th><th>Tiêu đề</th><th>Trạng thái</th><th>Cập nhật lần cuối</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((s) => `<tr>
+            <td>${s.section_code}</td>
+            <td>${s.section_title}</td>
+            <td>${s.content ? '<span class="status-badge status-posted"><i class="fa-solid fa-check"></i> Đã có nội dung</span>' : '<span class="status-badge status-draft">Chưa nhập</span>'}</td>
+            <td>${s.updated_at ? new Date(s.updated_at).toLocaleString('vi-VN') + ' — ' + (s.updated_by || '') : ''}</td>
+            <td><button class="btn-action disc-open-btn" data-id="${s.section_id}"><i class="fa-solid fa-pen"></i> ${canManageReports() ? 'Xem / Sửa' : 'Xem'}</button></td>
+          </tr>`).join('')}
+          </tbody></table>
+        `;
+        wrap.querySelectorAll('.disc-open-btn').forEach((b) => b.addEventListener('click', () => openDisclosureModal(b.dataset.id, year, () => renderSections(year))));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('disc-refresh').addEventListener('click', () => {
+      disclosureYear = parseInt(document.getElementById('disc-year').value, 10) || disclosureYear;
+      renderFaSummary(disclosureYear);
+      renderSections(disclosureYear);
+    });
+    renderFaSummary(disclosureYear);
+    renderSections(disclosureYear);
+  }
+
+  async function openDisclosureModal(sectionId, year, refresh) {
+    openModal('Thuyết minh', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/report-disclosures/${sectionId}?periodYear=${year}`);
+      const s = res.data;
+      const canEdit = canManageReports();
+      const html = `
+        <p style="font-size:13px;color:var(--text-muted);">Năm báo cáo: <strong>${year}</strong></p>
+        <details style="margin-bottom:10px;" open>
+          <summary style="cursor:pointer;font-weight:600;">Hướng dẫn tham khảo (trích nguyên văn mẫu B09-DN, TT99/2025 — không phải nội dung chính thức)</summary>
+          <pre style="white-space:pre-wrap;font-family:inherit;font-size:12px;color:var(--text-muted);max-height:280px;overflow-y:auto;margin-top:8px;padding:10px;background:rgba(255,255,255,0.03);border-radius:6px;">${(s.guidance_text || '').replace(/</g, '&lt;')}</pre>
+        </details>
+        <div class="form-group">
+          <label>Nội dung thuyết minh (${year})</label>
+          <textarea id="disc-content" rows="14" style="${STMT_IS}font-family:inherit;" ${canEdit ? '' : 'readonly'}>${s.content ? s.content.replace(/</g, '&lt;') : ''}</textarea>
+        </div>
+        <div id="disc-save-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" onclick="closeModal()">Đóng</button>
+          ${canEdit ? '<button type="button" class="btn btn-primary" id="disc-save-btn"><i class="fa-solid fa-save"></i> Lưu</button>' : ''}
+        </div>
+      `;
+      openModal(`${s.section_code}. ${s.section_title}`, html);
+      const saveBtn = document.getElementById('disc-save-btn');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', async () => {
+          const resultEl = document.getElementById('disc-save-result');
+          resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+          try {
+            await apiCall(`/api/v1/report-disclosures/${sectionId}`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ periodYear: year, content: document.getElementById('disc-content').value }),
+            });
+            resultEl.innerHTML = '<div class="alert alert-success">Đã lưu.</div>';
+            setTimeout(() => { closeModal(); refresh(); }, 700);
+          } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+        });
+      }
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  SALES-INV-T01 — Hóa đơn bán hàng cần hạch toán (phạm vi tối thiểu đã duyệt,
+  //  xem docs/decisions/2026-07-07_sales-invoice-minimal-scope.md — header-only,
+  //  KHÔNG có SO/giao hàng/tồn kho/giá vốn, thuộc phạm vi vẫn BLOCKED chờ
+  //  Blueprint Bán hàng)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManageSalesInvoice = () => (user?.permissions || []).includes('sales_invoice.manage');
+
+  const SALES_INV_STATUS = {
+    draft:     { label: 'Nháp',          cls: 'status-draft' },
+    confirmed: { label: 'Đã xác nhận',   cls: 'status-draft' },
+    posted:    { label: 'Đã hạch toán',  cls: 'status-posted' },
+    cancelled: { label: 'Đã hủy',        cls: 'status-cancelled' },
+  };
+  function salesInvStatusBadge(s) {
+    const m = SALES_INV_STATUS[s] || { label: s, cls: 'status-draft' };
+    return `<span class="status-badge ${m.cls}">${m.label}</span>`;
+  }
+  function salesInvPostingBadge(inv) {
+    if (inv.status === 'posted') return '<span class="status-badge status-posted"><i class="fa-solid fa-check"></i> Đã hạch toán</span>';
+    if (inv.status === 'cancelled') return '<span class="status-badge status-cancelled">—</span>';
+    if (inv.last_post_error) return '<span class="status-badge status-cancelled"><i class="fa-solid fa-triangle-exclamation"></i> Lỗi hạch toán</span>';
+    if (inv.status === 'confirmed') return '<span class="status-badge status-draft"><i class="fa-solid fa-clock"></i> Chưa hạch toán</span>';
+    return '<span class="status-badge status-draft">Chưa xác nhận</span>';
+  }
+
+  let salesInvFilters = { needsPosting: true, status: '', fromDate: '', toDate: '', maKh: '', search: '' };
+
+  async function loadSalesInvoiceView(page = 1) {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Trạng thái</label>
+            <select id="svinv-status" style="${STMT_IS}min-width:160px;">
+              <option value="">Tất cả</option>
+              <option value="draft">Nháp</option>
+              <option value="confirmed">Đã xác nhận</option>
+              <option value="posted">Đã hạch toán</option>
+              <option value="cancelled">Đã hủy</option>
+            </select></div>
+          <div class="form-group"><label>Từ ngày</label><input type="date" id="svinv-from" style="${STMT_IS}"></div>
+          <div class="form-group"><label>Đến ngày</label><input type="date" id="svinv-to" style="${STMT_IS}"></div>
+          <div class="form-group"><label>Mã khách hàng</label><input type="text" id="svinv-kh" style="${STMT_IS}min-width:140px;" placeholder="VD: ASUP000"></div>
+          <div class="form-group" style="flex:1;min-width:180px;"><label>Tìm kiếm</label><input type="text" id="svinv-search" style="${STMT_IS}" placeholder="Số hóa đơn, diễn giải, tên KH..."></div>
+          <div class="form-group" style="display:flex;align-items:center;gap:6px;padding-bottom:8px;">
+            <input type="checkbox" id="svinv-needs-posting" ${salesInvFilters.needsPosting ? 'checked' : ''}>
+            <label for="svinv-needs-posting" style="margin:0;">Chỉ hiện ngoại lệ (hóa đơn hợp lệ đã tự động hạch toán, không cần xem ở đây)</label>
+          </div>
+          <button class="btn btn-secondary" id="svinv-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+          ${canManageSalesInvoice() ? `<button class="btn btn-primary" id="svinv-create-btn"><i class="fa-solid fa-plus"></i> Tạo hóa đơn</button>` : ''}
+        </div>
+      </div>
+      <div class="glass-card data-table-container">
+        <div id="svinv-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderTable(p = 1) {
+      const wrap = document.getElementById('svinv-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      salesInvFilters = {
+        status: document.getElementById('svinv-status').value,
+        fromDate: document.getElementById('svinv-from').value,
+        toDate: document.getElementById('svinv-to').value,
+        maKh: document.getElementById('svinv-kh').value.trim(),
+        search: document.getElementById('svinv-search').value.trim(),
+        needsPosting: document.getElementById('svinv-needs-posting').checked,
+      };
+      const qs = new URLSearchParams();
+      if (salesInvFilters.status) qs.set('status', salesInvFilters.status);
+      if (salesInvFilters.fromDate) qs.set('fromDate', salesInvFilters.fromDate);
+      if (salesInvFilters.toDate) qs.set('toDate', salesInvFilters.toDate);
+      if (salesInvFilters.maKh) qs.set('maKh', salesInvFilters.maKh);
+      if (salesInvFilters.search) qs.set('search', salesInvFilters.search);
+      if (salesInvFilters.needsPosting) qs.set('needsPosting', '1');
+      qs.set('page', p); qs.set('limit', 20);
+      try {
+        const res = await apiCall(`/api/v1/sales-invoices?${qs.toString()}`);
+        const { items, total, limit } = res.data;
+        const totalPages = Math.ceil(total / limit) || 1;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-info">Không có hóa đơn nào phù hợp bộ lọc.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Số HĐ</th><th>Ngày HĐ</th><th>Khách hàng</th>
+            <th class="style-custom-11">Tiền hàng</th><th class="style-custom-11">Thuế</th><th class="style-custom-11">Tổng tiền</th>
+            <th>Trạng thái HĐ</th><th>Hạch toán</th><th>Người tạo/xác nhận</th><th>Cập nhật</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((i) => `<tr>
+            <td><strong>${i.so_hd}</strong></td>
+            <td>${new Date(i.ngay_hd).toLocaleDateString('vi-VN')}</td>
+            <td>${i.ten_kh ? `${i.ten_kh} (${i.ma_kh.trim()})` : i.ma_kh.trim()}</td>
+            <td class="style-custom-11">${fmtNum(i.tien_hang)}</td>
+            <td class="style-custom-11">${fmtNum(i.tien_thue)}</td>
+            <td class="style-custom-11">${fmtNum(i.tong_tien)}</td>
+            <td>${salesInvStatusBadge(i.status)}</td>
+            <td>${salesInvPostingBadge(i)}${i.last_post_error ? `<div class="text-muted" style="font-size:11px;max-width:220px;" title="${i.last_post_error.replace(/"/g, '&quot;')}">${i.last_post_error.slice(0, 60)}${i.last_post_error.length > 60 ? '…' : ''}</div>` : ''}</td>
+            <td>${i.confirmed_by || i.created_by || ''}</td>
+            <td>${i.updated_at ? new Date(i.updated_at).toLocaleString('vi-VN') : new Date(i.created_at).toLocaleString('vi-VN')}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action svinv-detail-btn" data-id="${i.id}"><i class="fa-solid fa-eye"></i> Chi tiết</button>
+                ${i.status === 'draft' && canManageSalesInvoice() ? `<button class="btn-action svinv-confirm-btn" data-id="${i.id}"><i class="fa-solid fa-check"></i> Xác nhận</button>` : ''}
+                ${i.status === 'confirmed' && !i.acc_event_id && canManageSalesInvoice() ? `<button class="btn-action btn-post svinv-post-btn" data-id="${i.id}"><i class="fa-solid fa-arrows-rotate"></i> Thử lại hạch toán</button>` : ''}
+                ${i.status === 'posted' && canManageSalesInvoice() ? `<button class="btn-action svinv-unpost-btn" data-id="${i.id}"><i class="fa-solid fa-rotate-left"></i> Hủy ghi sổ</button>` : ''}
+                ${['draft', 'confirmed'].includes(i.status) && canManageSalesInvoice() ? `<button class="btn-action svinv-cancel-btn" data-id="${i.id}"><i class="fa-solid fa-ban"></i> Hủy</button>` : ''}
+              </div>
+            </td>
+          </tr>`).join('')}
+          </tbody></table>
+          <div class="pagination-footer">
+            <div>Hiển thị ${items.length}/${total} hóa đơn (Trang ${p}/${totalPages})</div>
+            <div class="pagination-controls">
+              <button id="svinv-prev" class="btn-action" ${p <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="svinv-next" class="btn-action" ${p >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        `;
+        const prevBtn = document.getElementById('svinv-prev');
+        const nextBtn = document.getElementById('svinv-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => renderTable(p - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => renderTable(p + 1));
+        wrap.querySelectorAll('.svinv-detail-btn').forEach((b) => b.addEventListener('click', () => openSalesInvoiceDetailModal(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.svinv-confirm-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Xác nhận hóa đơn này? Sau khi xác nhận sẽ không sửa được nữa — hệ thống sẽ tự động hạch toán ngay nếu dữ liệu hợp lệ.')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-invoices/${b.dataset.id}/confirm`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.svinv-post-btn').forEach((b) => b.addEventListener('click', () => confirmPostSalesInvoice(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.svinv-unpost-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy ghi sổ hóa đơn này? Bút toán sẽ bị đảo (xóa khỏi sổ cái, vẫn lưu lịch sử tại ct00history).')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-invoices/${b.dataset.id}/unpost`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.svinv-cancel-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy hóa đơn này?')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-invoices/${b.dataset.id}/cancel`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('svinv-refresh').addEventListener('click', () => renderTable(1));
+    if (canManageSalesInvoice()) {
+      document.getElementById('svinv-create-btn').addEventListener('click', () => openSalesInvoiceFormModal(null, () => renderTable(1)));
+    }
+    renderTable(page);
+  }
+
+  async function confirmPostSalesInvoice(id, refresh) {
+    try {
+      const chk = await apiCall(`/api/v1/sales-invoices/${id}/validate`);
+      if (!chk.data.valid) {
+        showToast(`❌ Không thể hạch toán: ${chk.data.errors.join(' ')}`, 'error');
+        return;
+      }
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); return; }
+    if (!confirm('Hạch toán hóa đơn này? Bút toán sẽ ghi qua Posting Engine (Nợ 131 / Có 511 + 3331), không thể hạch toán trùng.')) return;
+    try {
+      const r = await apiCall(`/api/v1/sales-invoices/${id}/post`, { method: 'POST' });
+      showToast(`✅ ${r.data.message}`, 'success');
+      refresh();
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+  }
+
+  function openSalesInvoiceFormModal(existing, refresh) {
+    const inv = existing || {};
+    openModal(existing ? `Sửa hóa đơn ${inv.so_hd}` : 'Tạo hóa đơn bán hàng', `
+      <form id="svinv-form">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:160px;"><label>Số hóa đơn *</label><input type="text" id="svinv-f-so" style="${STMT_IS}" value="${inv.so_hd || ''}" required></div>
+          <div class="form-group"><label>Ngày hóa đơn *</label><input type="date" id="svinv-f-ngayhd" style="${STMT_IS}" value="${(inv.ngay_hd || '').toString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Ngày hạch toán *</label><input type="date" id="svinv-f-ngayct" style="${STMT_IS}" value="${(inv.ngay_ct || '').toString().slice(0, 10)}" required></div>
+        </div>
+        <div class="form-group"><label>Khách hàng *</label>
+          <div id="svinv-f-kh-wrap"></div>
+          <input type="hidden" id="svinv-f-kh" value="${inv.ma_kh ? inv.ma_kh.trim() : ''}" required></div>
+        <div class="form-group"><label>Diễn giải</label><input type="text" id="svinv-f-dg" style="${STMT_IS}" value="${inv.dien_giai || ''}"></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;"><label>Tiền hàng *</label><input type="number" id="svinv-f-tienhang" style="${STMT_IS}" value="${inv.tien_hang || ''}" step="0.01" required></div>
+          <div class="form-group" style="flex:1;"><label>Tiền thuế GTGT</label><input type="number" id="svinv-f-tienthue" style="${STMT_IS}" value="${inv.tien_thue || 0}" step="0.01"></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;"><label>TK Nợ — phải thu KH (131x) *</label>
+            <div id="svinv-f-tkno-wrap"></div>
+            <input type="hidden" id="svinv-f-tkno" value="${inv.tk_no ? inv.tk_no.trim() : ''}" required></div>
+          <div class="form-group" style="flex:1;"><label>TK Có — doanh thu (511x) *</label>
+            <div id="svinv-f-tkcodt-wrap"></div>
+            <input type="hidden" id="svinv-f-tkcodt" value="${inv.tk_co_dt ? inv.tk_co_dt.trim() : ''}" required></div>
+          <div class="form-group" style="flex:1;"><label>TK Có — thuế GTGT (3331x)</label>
+            <div id="svinv-f-tkcothue-wrap"></div>
+            <input type="hidden" id="svinv-f-tkcothue" value="${inv.tk_co_thue ? inv.tk_co_thue.trim() : ''}"></div>
+        </div>
+        <div id="svinv-form-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="svinv-form-cancel">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="svinv-form-submit"><i class="fa-solid fa-save"></i> ${existing ? 'Lưu' : 'Tạo'}</button>
+        </div>
+      </form>
+    `);
+    createAsyncSearchSelect('svinv-f-kh-wrap', 'svinv-f-kh', {
+      fetchUrl: (q) => `/api/v1/partners?search=${encodeURIComponent(q)}&limit=20`,
+      extractItems: (d) => d.items,
+      getValue: (it) => it.ma_kh.trim(),
+      getLabel: (it) => `${it.ten_kh} (${it.ma_kh.trim()})`,
+      initialLabel: inv.ma_kh ? `${inv.ten_kh || ''} (${inv.ma_kh.trim()})`.trim() : '',
+      placeholder: 'Gõ tên hoặc mã khách hàng...',
+    });
+    createAsyncSearchSelect('svinv-f-tkno-wrap', 'svinv-f-tkno', {
+      fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+      extractItems: (d) => d,
+      getValue: (it) => it.tk.trim(),
+      getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      initialLabel: inv.tk_no ? inv.tk_no.trim() : '',
+      placeholder: 'Gõ số hiệu hoặc tên TK...',
+    });
+    createAsyncSearchSelect('svinv-f-tkcodt-wrap', 'svinv-f-tkcodt', {
+      fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+      extractItems: (d) => d,
+      getValue: (it) => it.tk.trim(),
+      getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      initialLabel: inv.tk_co_dt ? inv.tk_co_dt.trim() : '',
+      placeholder: 'Gõ số hiệu hoặc tên TK...',
+    });
+    createAsyncSearchSelect('svinv-f-tkcothue-wrap', 'svinv-f-tkcothue', {
+      fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+      extractItems: (d) => d,
+      getValue: (it) => it.tk.trim(),
+      getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      initialLabel: inv.tk_co_thue ? inv.tk_co_thue.trim() : '',
+      placeholder: 'Gõ số hiệu hoặc tên TK (bỏ trống nếu không thuế)...',
+    });
+    document.getElementById('svinv-form-cancel').addEventListener('click', closeModal);
+    document.getElementById('svinv-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('svinv-form-result');
+      const payload = {
+        so_hd: document.getElementById('svinv-f-so').value.trim(),
+        ngay_hd: document.getElementById('svinv-f-ngayhd').value,
+        ngay_ct: document.getElementById('svinv-f-ngayct').value,
+        ma_kh: document.getElementById('svinv-f-kh').value.trim(),
+        dien_giai: document.getElementById('svinv-f-dg').value.trim(),
+        tien_hang: document.getElementById('svinv-f-tienhang').value,
+        tien_thue: document.getElementById('svinv-f-tienthue').value || 0,
+        tk_no: document.getElementById('svinv-f-tkno').value.trim(),
+        tk_co_dt: document.getElementById('svinv-f-tkcodt').value.trim(),
+        tk_co_thue: document.getElementById('svinv-f-tkcothue').value.trim() || null,
+      };
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      try {
+        const url = existing ? `/api/v1/sales-invoices/${existing.id}` : '/api/v1/sales-invoices';
+        const res = await apiCall(url, {
+          method: existing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        resultEl.innerHTML = `<div class="alert alert-success">${res.data.message}</div>`;
+        setTimeout(() => { closeModal(); refresh(); }, 800);
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  async function openSalesInvoiceDetailModal(id, refresh) {
+    openModal('Chi tiết hóa đơn', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/sales-invoices/${id}`);
+      const i = res.data;
+      const html = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;">
+          <div><span class="text-muted">Số hóa đơn:</span> <strong>${i.so_hd}</strong></div>
+          <div><span class="text-muted">Trạng thái:</span> ${salesInvStatusBadge(i.status)}</div>
+          <div><span class="text-muted">Ngày hóa đơn:</span> ${new Date(i.ngay_hd).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">Ngày hạch toán:</span> ${new Date(i.ngay_ct).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">Khách hàng:</span> ${i.ten_kh || ''} (${i.ma_kh.trim()})</div>
+          <div><span class="text-muted">Đơn vị:</span> ${i.ma_dvcs.trim()}</div>
+          <div><span class="text-muted">Tiền hàng:</span> ${fmtNum(i.tien_hang)}</div>
+          <div><span class="text-muted">Tiền thuế:</span> ${fmtNum(i.tien_thue)}</div>
+          <div><span class="text-muted">Tổng tiền:</span> <strong>${fmtNum(i.tong_tien)}</strong></div>
+          <div><span class="text-muted">Hạch toán:</span> ${salesInvPostingBadge(i)}</div>
+          <div><span class="text-muted">TK Nợ:</span> ${i.tk_no.trim()}</div>
+          <div><span class="text-muted">TK Có doanh thu:</span> ${i.tk_co_dt.trim()}</div>
+          <div><span class="text-muted">TK Có thuế:</span> ${i.tk_co_thue ? i.tk_co_thue.trim() : '—'}</div>
+          <div><span class="text-muted">Mã bút toán:</span> ${i.acc_event_id ? `event #${i.acc_event_id}` : '—'}</div>
+        </div>
+        ${i.dien_giai ? `<p style="margin-top:10px;"><span class="text-muted">Diễn giải:</span> ${i.dien_giai}</p>` : ''}
+        ${i.last_post_error ? `<div class="alert alert-danger" style="margin-top:10px;">Lỗi hạch toán lần cuối: ${i.last_post_error}</div>` : ''}
+        <p style="margin-top:10px;font-size:12px;" class="text-muted">
+          Người tạo: ${i.created_by || '—'} · Xác nhận: ${i.confirmed_by || '—'} ${i.confirmed_at ? '(' + new Date(i.confirmed_at).toLocaleString('vi-VN') + ')' : ''}
+          ${i.cancelled_by ? ' · Hủy: ' + i.cancelled_by + ' (' + new Date(i.cancelled_at).toLocaleString('vi-VN') + ')' : ''}
+        </p>
+        ${i.status === 'posted' ? '<p style="font-size:12px;" class="text-muted">Tra cứu bút toán đầy đủ tại Sổ Nhật ký chung / Sổ chi tiết tài khoản theo TK Nợ/Có và ngày hạch toán ở trên.</p>' : ''}
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          ${i.status === 'draft' && canManageSalesInvoice() ? `<button class="btn btn-secondary" id="svinv-detail-edit"><i class="fa-solid fa-pen"></i> Sửa</button>` : ''}
+          <button type="button" class="btn btn-action" onclick="closeModal()">Đóng</button>
+        </div>
+      `;
+      openModal(`Hóa đơn ${i.so_hd}`, html);
+      const editBtn = document.getElementById('svinv-detail-edit');
+      if (editBtn) editBtn.addEventListener('click', () => openSalesInvoiceFormModal(i, refresh));
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  PUR-INV-MIN-T01 — Hóa đơn mua hàng (phạm vi tối thiểu)
+  //  docs/decisions/2026-07-08_sales-purchase-scope-decision.md mục 2
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManagePurchaseInvoice = () => (user?.permissions || []).includes('purchase_invoice.manage');
+
+  const PURCHASE_INV_STATUS = {
+    draft:     { label: 'Nháp',            cls: 'status-draft' },
+    confirmed: { label: 'Đã xác nhận',     cls: 'status-draft' },
+    posted:    { label: 'Đã hạch toán',    cls: 'status-posted' },
+    cancelled: { label: 'Đã hủy',          cls: 'status-cancelled' },
+    reversed:  { label: 'Đã hủy ghi sổ',   cls: 'status-cancelled' },
+  };
+  function purchInvStatusBadge(s) {
+    const m = PURCHASE_INV_STATUS[s] || { label: s, cls: 'status-draft' };
+    return `<span class="status-badge ${m.cls}">${m.label}</span>`;
+  }
+  function purchInvPostingBadge(inv) {
+    if (inv.status === 'posted') return '<span class="status-badge status-posted"><i class="fa-solid fa-check"></i> Đã hạch toán</span>';
+    if (inv.status === 'reversed') return '<span class="status-badge status-cancelled"><i class="fa-solid fa-rotate-left"></i> Đã hủy ghi sổ</span>';
+    if (inv.status === 'cancelled') return '<span class="status-badge status-cancelled">—</span>';
+    if (inv.last_post_error) return '<span class="status-badge status-cancelled"><i class="fa-solid fa-triangle-exclamation"></i> Lỗi hạch toán</span>';
+    if (inv.status === 'confirmed') return '<span class="status-badge status-draft"><i class="fa-solid fa-clock"></i> Chưa hạch toán</span>';
+    return '<span class="status-badge status-draft">Chưa xác nhận</span>';
+  }
+  const PURCHASE_LINE_TYPE_LABEL = { STOCK: 'Nhập kho', EXPENSE_SERVICE: 'Chi phí/dịch vụ' };
+
+  let purchInvFilters = { needsPosting: true, status: '', fromDate: '', toDate: '', maKh: '', search: '' };
+
+  async function loadPurchaseInvoiceView(page = 1) {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Trạng thái</label>
+            <select id="pinv-status" style="${STMT_IS}min-width:160px;">
+              <option value="">Tất cả</option>
+              <option value="draft">Nháp</option>
+              <option value="confirmed">Đã xác nhận</option>
+              <option value="posted">Đã hạch toán</option>
+              <option value="cancelled">Đã hủy</option>
+              <option value="reversed">Đã hủy ghi sổ</option>
+            </select></div>
+          <div class="form-group"><label>Từ ngày</label><input type="date" id="pinv-from" style="${STMT_IS}"></div>
+          <div class="form-group"><label>Đến ngày</label><input type="date" id="pinv-to" style="${STMT_IS}"></div>
+          <div class="form-group"><label>Mã nhà cung cấp</label><input type="text" id="pinv-kh" style="${STMT_IS}min-width:140px;" placeholder="VD: ANCC000"></div>
+          <div class="form-group" style="flex:1;min-width:180px;"><label>Tìm kiếm</label><input type="text" id="pinv-search" style="${STMT_IS}" placeholder="Số hóa đơn, diễn giải, tên NCC..."></div>
+          <div class="form-group" style="display:flex;align-items:center;gap:6px;padding-bottom:8px;">
+            <input type="checkbox" id="pinv-needs-posting" ${purchInvFilters.needsPosting ? 'checked' : ''}>
+            <label for="pinv-needs-posting" style="margin:0;">Chỉ hiện ngoại lệ (hóa đơn hợp lệ đã tự động hạch toán, không cần xem ở đây)</label>
+          </div>
+          <button class="btn btn-secondary" id="pinv-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+          ${canManagePurchaseInvoice() ? `<button class="btn btn-primary" id="pinv-create-btn"><i class="fa-solid fa-plus"></i> Tạo hóa đơn</button>` : ''}
+        </div>
+      </div>
+      <div class="glass-card data-table-container">
+        <div id="pinv-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderTable(p = 1) {
+      const wrap = document.getElementById('pinv-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      purchInvFilters = {
+        status: document.getElementById('pinv-status').value,
+        fromDate: document.getElementById('pinv-from').value,
+        toDate: document.getElementById('pinv-to').value,
+        maKh: document.getElementById('pinv-kh').value.trim(),
+        search: document.getElementById('pinv-search').value.trim(),
+        needsPosting: document.getElementById('pinv-needs-posting').checked,
+      };
+      const qs = new URLSearchParams();
+      if (purchInvFilters.status) qs.set('status', purchInvFilters.status);
+      if (purchInvFilters.fromDate) qs.set('fromDate', purchInvFilters.fromDate);
+      if (purchInvFilters.toDate) qs.set('toDate', purchInvFilters.toDate);
+      if (purchInvFilters.maKh) qs.set('maKh', purchInvFilters.maKh);
+      if (purchInvFilters.search) qs.set('search', purchInvFilters.search);
+      if (purchInvFilters.needsPosting) qs.set('needsPosting', '1');
+      qs.set('page', p); qs.set('limit', 20);
+      try {
+        const res = await apiCall(`/api/v1/purchase-invoices?${qs.toString()}`);
+        const { items, total, limit } = res.data;
+        const totalPages = Math.ceil(total / limit) || 1;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-info">Không có hóa đơn nào phù hợp bộ lọc.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Số HĐ NCC</th><th>Ngày HĐ</th><th>Nhà cung cấp</th>
+            <th class="style-custom-11">Tiền hàng</th><th class="style-custom-11">Thuế</th><th class="style-custom-11">Tổng tiền</th>
+            <th>Trạng thái HĐ</th><th>Hạch toán</th><th>Người tạo/xác nhận</th><th>Cập nhật</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((i) => `<tr>
+            <td><strong>${i.so_hd_ncc}</strong></td>
+            <td>${new Date(i.ngay_hd).toLocaleDateString('vi-VN')}</td>
+            <td>${i.ten_kh ? `${i.ten_kh} (${i.ma_kh.trim()})` : i.ma_kh.trim()}</td>
+            <td class="style-custom-11">${fmtNum(i.tien_hang)}</td>
+            <td class="style-custom-11">${fmtNum(i.tien_thue)}</td>
+            <td class="style-custom-11">${fmtNum(i.tong_tien)}</td>
+            <td>${purchInvStatusBadge(i.status)}</td>
+            <td>${purchInvPostingBadge(i)}${i.last_post_error ? `<div class="text-muted" style="font-size:11px;max-width:220px;" title="${i.last_post_error.replace(/"/g, '&quot;')}">${i.last_post_error.slice(0, 60)}${i.last_post_error.length > 60 ? '…' : ''}</div>` : ''}</td>
+            <td>${i.confirmed_by || i.created_by || ''}</td>
+            <td>${i.updated_at ? new Date(i.updated_at).toLocaleString('vi-VN') : new Date(i.created_at).toLocaleString('vi-VN')}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action pinv-detail-btn" data-id="${i.id}"><i class="fa-solid fa-eye"></i> Chi tiết</button>
+                ${i.status === 'draft' && canManagePurchaseInvoice() ? `<button class="btn-action pinv-confirm-btn" data-id="${i.id}"><i class="fa-solid fa-check"></i> Xác nhận</button>` : ''}
+                ${i.status === 'confirmed' && !i.acc_event_id && canManagePurchaseInvoice() ? `<button class="btn-action btn-post pinv-post-btn" data-id="${i.id}"><i class="fa-solid fa-arrows-rotate"></i> Thử lại hạch toán</button>` : ''}
+                ${i.status === 'posted' && canManagePurchaseInvoice() ? `<button class="btn-action pinv-unpost-btn" data-id="${i.id}"><i class="fa-solid fa-rotate-left"></i> Hủy ghi sổ</button>` : ''}
+                ${['draft', 'confirmed'].includes(i.status) && canManagePurchaseInvoice() ? `<button class="btn-action pinv-cancel-btn" data-id="${i.id}"><i class="fa-solid fa-ban"></i> Hủy</button>` : ''}
+              </div>
+            </td>
+          </tr>`).join('')}
+          </tbody></table>
+          <div class="pagination-footer">
+            <div>Hiển thị ${items.length}/${total} hóa đơn (Trang ${p}/${totalPages})</div>
+            <div class="pagination-controls">
+              <button id="pinv-prev" class="btn-action" ${p <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="pinv-next" class="btn-action" ${p >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        `;
+        const prevBtn = document.getElementById('pinv-prev');
+        const nextBtn = document.getElementById('pinv-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => renderTable(p - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => renderTable(p + 1));
+        wrap.querySelectorAll('.pinv-detail-btn').forEach((b) => b.addEventListener('click', () => openPurchaseInvoiceDetailModal(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.pinv-confirm-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Xác nhận hóa đơn này? Sau khi xác nhận sẽ không sửa được nữa — hệ thống sẽ tự động hạch toán ngay nếu dữ liệu hợp lệ.')) return;
+          try {
+            const r = await apiCall(`/api/v1/purchase-invoices/${b.dataset.id}/confirm`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.pinv-post-btn').forEach((b) => b.addEventListener('click', () => confirmPostPurchaseInvoice(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.pinv-unpost-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy ghi sổ hóa đơn này? Bút toán sẽ bị đảo và tồn kho đã cộng (nếu có) sẽ bị trừ lại. Sau khi hủy ghi sổ, hóa đơn KHÔNG thể ghi sổ lại — phải lập chứng từ mới nếu cần sửa.')) return;
+          try {
+            const r = await apiCall(`/api/v1/purchase-invoices/${b.dataset.id}/unpost`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.pinv-cancel-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy hóa đơn này?')) return;
+          try {
+            const r = await apiCall(`/api/v1/purchase-invoices/${b.dataset.id}/cancel`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('pinv-refresh').addEventListener('click', () => renderTable(1));
+    if (canManagePurchaseInvoice()) {
+      document.getElementById('pinv-create-btn').addEventListener('click', () => openPurchaseInvoiceFormModal(null, () => renderTable(1)));
+    }
+    renderTable(page);
+  }
+
+  async function confirmPostPurchaseInvoice(id, refresh) {
+    try {
+      const chk = await apiCall(`/api/v1/purchase-invoices/${id}/validate`);
+      if (!chk.data.valid) {
+        showToast(`❌ Không thể hạch toán: ${chk.data.errors.join(' ')}`, 'error');
+        return;
+      }
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); return; }
+    if (!confirm('Hạch toán hóa đơn này? Bút toán sẽ ghi qua Posting Engine, không thể hạch toán trùng.')) return;
+    try {
+      const r = await apiCall(`/api/v1/purchase-invoices/${id}/post`, { method: 'POST' });
+      showToast(`✅ ${r.data.message}`, 'success');
+      refresh();
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+  }
+
+  function openPurchaseInvoiceFormModal(existing, refresh) {
+    const inv = existing || {};
+    const existingLines = (existing && existing.lines) || [];
+    openModal(existing ? `Sửa hóa đơn mua ${inv.so_hd_ncc}` : 'Tạo hóa đơn mua hàng', `
+      <form id="pinv-form">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:160px;"><label>Số hóa đơn NCC *</label><input type="text" id="pinv-f-so" style="${STMT_IS}" value="${inv.so_hd_ncc || ''}" required></div>
+          <div class="form-group"><label>Ngày hóa đơn *</label><input type="date" id="pinv-f-ngayhd" style="${STMT_IS}" value="${(inv.ngay_hd || '').toString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Ngày hạch toán *</label><input type="date" id="pinv-f-ngayct" style="${STMT_IS}" value="${(inv.ngay_ct || '').toString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Hạn thanh toán</label><input type="date" id="pinv-f-hantt" style="${STMT_IS}" value="${(inv.han_tt || '').toString().slice(0, 10)}"></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:220px;"><label>Nhà cung cấp *</label>
+            <div id="pinv-f-kh-wrap"></div>
+            <input type="hidden" id="pinv-f-kh" value="${inv.ma_kh ? inv.ma_kh.trim() : ''}" required></div>
+          <div class="form-group" style="flex:1;min-width:200px;"><label>Kho nhận hàng <span class="text-muted">(bắt buộc nếu có dòng nhập kho)</span></label>
+            <div id="pinv-f-kho-wrap"></div>
+            <input type="hidden" id="pinv-f-kho" value="${inv.ma_kho ? inv.ma_kho.trim() : ''}"></div>
+        </div>
+        <div class="form-group"><label>Diễn giải</label><input type="text" id="pinv-f-dg" style="${STMT_IS}" value="${inv.dien_giai || ''}"></div>
+
+        <div class="detail-rows-container">
+          <div class="style-custom-339">
+            <h4 class="style-custom-167">Dòng hàng hóa/chi phí</h4>
+            <button type="button" id="pinv-add-line-btn" class="btn btn-action style-custom-338"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
+          </div>
+          <table class="detail-table-edit">
+            <thead><tr>
+              <th>Loại</th><th>Mã hàng</th><th>Tên hàng/dịch vụ</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th>
+              <th>Thành tiền</th><th>Thuế suất %</th><th>Tiền thuế</th><th>TK Nợ</th><th>TK Thuế</th><th>TK Có</th><th></th>
+            </tr></thead>
+            <tbody id="pinv-line-tbody"></tbody>
+          </table>
+          <div class="style-custom-337">
+            <span id="pinv-totals" class="style-custom-336">Tổng tiền hàng: 0 ₫ · Thuế: 0 ₫ · Tổng cộng: 0 ₫</span>
+          </div>
+        </div>
+
+        <div id="pinv-form-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="pinv-form-cancel">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="pinv-form-submit"><i class="fa-solid fa-save"></i> ${existing ? 'Lưu' : 'Tạo'}</button>
+        </div>
+      </form>
+    `);
+
+    createAsyncSearchSelect('pinv-f-kh-wrap', 'pinv-f-kh', {
+      fetchUrl: (q) => `/api/v1/partners?search=${encodeURIComponent(q)}&limit=20`,
+      extractItems: (d) => d.items,
+      getValue: (it) => it.ma_kh.trim(),
+      getLabel: (it) => `${it.ten_kh} (${it.ma_kh.trim()})`,
+      initialLabel: inv.ma_kh ? `${inv.ten_kh || ''} (${inv.ma_kh.trim()})`.trim() : '',
+      placeholder: 'Gõ tên hoặc mã nhà cung cấp...',
+    });
+    createAsyncSearchSelect('pinv-f-kho-wrap', 'pinv-f-kho', {
+      fetchUrl: (q) => `/api/v1/warehouses?search=${encodeURIComponent(q)}`,
+      extractItems: (d) => d,
+      getValue: (it) => it.ma_kho.trim(),
+      getLabel: (it) => `${it.ma_kho.trim()} — ${it.ten_kho}`,
+      initialLabel: inv.ma_kho ? inv.ma_kho.trim() : '',
+      placeholder: 'Gõ mã hoặc tên kho (bỏ trống nếu không có dòng nhập kho)...',
+    });
+
+    const lineTbody = document.getElementById('pinv-line-tbody');
+    let lineSeq = 0;
+    const totalsEl = document.getElementById('pinv-totals');
+
+    function recalcLineTotals() {
+      let tienHang = 0, tienThue = 0;
+      lineTbody.querySelectorAll('.pinv-line-row').forEach((tr) => {
+        const sl = parseFloat(tr.querySelector('.pl-sl').value || 0);
+        const dg = parseFloat(tr.querySelector('.pl-dg').value || 0);
+        const thanhTien = sl * dg;
+        tr.querySelector('.pl-thanhtien').textContent = fmtNum(Math.round(thanhTien * 100) / 100);
+        tienHang += thanhTien;
+        tienThue += parseFloat(tr.querySelector('.pl-tienthue').value || 0);
+      });
+      const tongTien = tienHang + tienThue;
+      totalsEl.textContent = `Tổng tiền hàng: ${fmtNum(Math.round(tienHang * 100) / 100)} · Thuế: ${fmtNum(Math.round(tienThue * 100) / 100)} · Tổng cộng: ${fmtNum(Math.round(tongTien * 100) / 100)}`;
+    }
+
+    function addLineRow(data = null) {
+      const seq = ++lineSeq;
+      const tr = document.createElement('tr');
+      tr.className = 'pinv-line-row';
+      const tkNoWrap = `pl-tkno-wrap-${seq}`, tkNoHidden = `pl-tkno-${seq}`;
+      const tkThueWrap = `pl-tkthue-wrap-${seq}`, tkThueHidden = `pl-tkthue-${seq}`;
+      const tkCoWrap = `pl-tkco-wrap-${seq}`, tkCoHidden = `pl-tkco-${seq}`;
+      tr.innerHTML = `
+        <td><select class="pl-type">
+          <option value="EXPENSE_SERVICE" ${data && data.line_type === 'EXPENSE_SERVICE' ? 'selected' : ''}>${PURCHASE_LINE_TYPE_LABEL.EXPENSE_SERVICE}</option>
+          <option value="STOCK" ${data && data.line_type === 'STOCK' ? 'selected' : ''}>${PURCHASE_LINE_TYPE_LABEL.STOCK}</option>
+        </select></td>
+        <td><input type="text" class="pl-mahang" value="${data && data.ma_hang ? data.ma_hang.trim() : ''}" style="width:90px;"></td>
+        <td><input type="text" class="pl-tenhang" value="${data ? (data.ten_hang || '') : ''}" required style="width:150px;"></td>
+        <td><input type="text" class="pl-dvt" value="${data && data.dvt ? data.dvt : ''}" style="width:60px;"></td>
+        <td><input type="number" class="pl-sl" value="${data ? parseFloat(data.so_luong || 1) : 1}" min="0.0001" step="0.0001" style="width:80px;" required></td>
+        <td><input type="number" class="pl-dg" value="${data ? parseFloat(data.don_gia || 0) : 0}" min="0" step="0.01" style="width:100px;" required></td>
+        <td class="pl-thanhtien" style="text-align:right;white-space:nowrap;">0</td>
+        <td><input type="number" class="pl-thuesuat" value="${data ? parseFloat(data.thue_suat || 0) : 0}" min="0" step="0.01" style="width:70px;"></td>
+        <td><input type="number" class="pl-tienthue" value="${data ? parseFloat(data.tien_thue || 0) : 0}" min="0" step="0.01" style="width:90px;"></td>
+        <td><div id="${tkNoWrap}" style="min-width:110px;"></div><input type="hidden" class="pl-tkno" id="${tkNoHidden}" value="${data && data.tk_no ? data.tk_no.trim() : ''}"></td>
+        <td><div id="${tkThueWrap}" style="min-width:110px;"></div><input type="hidden" class="pl-tkthue" id="${tkThueHidden}" value="${data && data.tk_thue ? data.tk_thue.trim() : ''}"></td>
+        <td><div id="${tkCoWrap}" style="min-width:110px;"></div><input type="hidden" class="pl-tkco" id="${tkCoHidden}" value="${data && data.tk_co ? data.tk_co.trim() : ''}"></td>
+        <td><button type="button" class="btn-remove-row"><i class="fa-solid fa-trash"></i></button></td>
+      `;
+      lineTbody.appendChild(tr);
+
+      createAsyncSearchSelect(tkNoWrap, tkNoHidden, {
+        fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+        extractItems: (d) => d,
+        getValue: (it) => it.tk.trim(),
+        getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+        initialLabel: data && data.tk_no ? data.tk_no.trim() : '',
+        placeholder: 'TK hàng/chi phí...',
+      });
+      createAsyncSearchSelect(tkThueWrap, tkThueHidden, {
+        fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+        extractItems: (d) => d,
+        getValue: (it) => it.tk.trim(),
+        getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+        initialLabel: data && data.tk_thue ? data.tk_thue.trim() : '',
+        placeholder: 'TK thuế GTGT (nếu có)...',
+      });
+      createAsyncSearchSelect(tkCoWrap, tkCoHidden, {
+        fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+        extractItems: (d) => d,
+        getValue: (it) => it.tk.trim(),
+        getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+        initialLabel: data && data.tk_co ? data.tk_co.trim() : '',
+        placeholder: 'TK công nợ phải trả...',
+      });
+
+      tr.querySelector('.btn-remove-row').addEventListener('click', () => {
+        if (lineTbody.querySelectorAll('.pinv-line-row').length > 1) {
+          tr.remove();
+          recalcLineTotals();
+        } else {
+          alert('Hóa đơn bắt buộc phải có ít nhất 1 dòng!');
+        }
+      });
+      tr.querySelectorAll('.pl-sl, .pl-dg, .pl-tienthue').forEach((el) => {
+        el.addEventListener('input', recalcLineTotals);
+      });
+    }
+
+    if (existingLines.length) {
+      existingLines.forEach((l) => addLineRow(l));
+    } else {
+      addLineRow();
+    }
+    recalcLineTotals();
+
+    document.getElementById('pinv-add-line-btn').addEventListener('click', () => { addLineRow(); recalcLineTotals(); });
+    document.getElementById('pinv-form-cancel').addEventListener('click', closeModal);
+    document.getElementById('pinv-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('pinv-form-result');
+      const lines = [];
+      lineTbody.querySelectorAll('.pinv-line-row').forEach((tr) => {
+        lines.push({
+          line_type: tr.querySelector('.pl-type').value,
+          ma_hang: tr.querySelector('.pl-mahang').value.trim() || null,
+          ten_hang: tr.querySelector('.pl-tenhang').value.trim(),
+          dvt: tr.querySelector('.pl-dvt').value.trim() || null,
+          so_luong: tr.querySelector('.pl-sl').value,
+          don_gia: tr.querySelector('.pl-dg').value,
+          thue_suat: tr.querySelector('.pl-thuesuat').value || 0,
+          tien_thue: tr.querySelector('.pl-tienthue').value || 0,
+          tk_no: tr.querySelector('.pl-tkno').value.trim(),
+          tk_thue: tr.querySelector('.pl-tkthue').value.trim() || null,
+          tk_co: tr.querySelector('.pl-tkco').value.trim(),
+        });
+      });
+      const payload = {
+        so_hd_ncc: document.getElementById('pinv-f-so').value.trim(),
+        ngay_hd: document.getElementById('pinv-f-ngayhd').value,
+        ngay_ct: document.getElementById('pinv-f-ngayct').value,
+        han_tt: document.getElementById('pinv-f-hantt').value || null,
+        ma_kh: document.getElementById('pinv-f-kh').value.trim(),
+        ma_kho: document.getElementById('pinv-f-kho').value.trim() || null,
+        dien_giai: document.getElementById('pinv-f-dg').value.trim(),
+        lines,
+      };
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      try {
+        const url = existing ? `/api/v1/purchase-invoices/${existing.id}` : '/api/v1/purchase-invoices';
+        const res = await apiCall(url, {
+          method: existing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        resultEl.innerHTML = `<div class="alert alert-success">${res.data.message}</div>`;
+        setTimeout(() => { closeModal(); refresh(); }, 800);
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  async function openPurchaseInvoiceDetailModal(id, refresh) {
+    openModal('Chi tiết hóa đơn mua hàng', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/purchase-invoices/${id}`);
+      const i = res.data;
+      const linesHtml = (i.lines || []).map((l) => `
+        <tr>
+          <td>${PURCHASE_LINE_TYPE_LABEL[l.line_type] || l.line_type}</td>
+          <td>${l.ma_hang ? l.ma_hang.trim() : ''}</td>
+          <td>${l.ten_hang}</td>
+          <td>${l.dvt || ''}</td>
+          <td style="text-align:right;">${fmtNum(l.so_luong)}</td>
+          <td style="text-align:right;">${fmtNum(l.don_gia)}</td>
+          <td style="text-align:right;">${fmtNum(l.thanh_tien)}</td>
+          <td style="text-align:right;">${fmtNum(l.thue_suat)}%</td>
+          <td style="text-align:right;">${fmtNum(l.tien_thue)}</td>
+          <td>${l.tk_no.trim()}</td>
+          <td>${l.tk_thue ? l.tk_thue.trim() : '—'}</td>
+          <td>${l.tk_co.trim()}</td>
+        </tr>`).join('');
+      const html = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;">
+          <div><span class="text-muted">Số hóa đơn NCC:</span> <strong>${i.so_hd_ncc}</strong></div>
+          <div><span class="text-muted">Trạng thái:</span> ${purchInvStatusBadge(i.status)}</div>
+          <div><span class="text-muted">Ngày hóa đơn:</span> ${new Date(i.ngay_hd).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">Ngày hạch toán:</span> ${new Date(i.ngay_ct).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">Nhà cung cấp:</span> ${i.ten_kh || ''} (${i.ma_kh.trim()})</div>
+          <div><span class="text-muted">Kho nhận hàng:</span> ${i.ma_kho ? i.ma_kho.trim() : '—'}</div>
+          <div><span class="text-muted">Tiền hàng:</span> ${fmtNum(i.tien_hang)}</div>
+          <div><span class="text-muted">Tiền thuế:</span> ${fmtNum(i.tien_thue)}</div>
+          <div><span class="text-muted">Tổng tiền:</span> <strong>${fmtNum(i.tong_tien)}</strong></div>
+          <div><span class="text-muted">Hạch toán:</span> ${purchInvPostingBadge(i)}</div>
+          <div><span class="text-muted">Mã bút toán:</span> ${i.acc_event_id ? `event #${i.acc_event_id}` : '—'}</div>
+        </div>
+        <div style="margin-top:12px;overflow-x:auto;">
+          <table class="data-table"><thead><tr>
+            <th>Loại</th><th>Mã hàng</th><th>Tên hàng/dịch vụ</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th>
+            <th>Thành tiền</th><th>Thuế suất</th><th>Tiền thuế</th><th>TK Nợ</th><th>TK Thuế</th><th>TK Có</th>
+          </tr></thead><tbody>${linesHtml}</tbody></table>
+        </div>
+        ${i.dien_giai ? `<p style="margin-top:10px;"><span class="text-muted">Diễn giải:</span> ${i.dien_giai}</p>` : ''}
+        ${i.last_post_error ? `<div class="alert alert-danger" style="margin-top:10px;">Lỗi hạch toán lần cuối: ${i.last_post_error}</div>` : ''}
+        <p style="margin-top:10px;font-size:12px;" class="text-muted">
+          Người tạo: ${i.created_by || '—'} · Xác nhận: ${i.confirmed_by || '—'} ${i.confirmed_at ? '(' + new Date(i.confirmed_at).toLocaleString('vi-VN') + ')' : ''}
+          ${i.cancelled_by ? ' · Hủy: ' + i.cancelled_by + ' (' + new Date(i.cancelled_at).toLocaleString('vi-VN') + ')' : ''}
+          ${i.reversed_by ? ' · Hủy ghi sổ: ' + i.reversed_by + ' (' + new Date(i.reversed_at).toLocaleString('vi-VN') + ')' : ''}
+        </p>
+        ${i.status === 'posted' ? '<p style="font-size:12px;" class="text-muted">Tra cứu bút toán đầy đủ tại Sổ Nhật ký chung / Sổ chi tiết tài khoản theo TK Nợ/Có và ngày hạch toán ở trên. Dòng nhập kho (nếu có) đã cộng vào tồn kho cơ bản.</p>' : ''}
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          ${i.status === 'draft' && canManagePurchaseInvoice() ? `<button class="btn btn-secondary" id="pinv-detail-edit"><i class="fa-solid fa-pen"></i> Sửa</button>` : ''}
+          <button type="button" class="btn btn-action" onclick="closeModal()">Đóng</button>
+        </div>
+      `;
+      openModal(`Hóa đơn mua ${i.so_hd_ncc}`, html);
+      const editBtn = document.getElementById('pinv-detail-edit');
+      if (editBtn) editBtn.addEventListener('click', () => openPurchaseInvoiceFormModal(i, refresh));
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  PUR-ALLOC-T01 — Phân bổ chi phí mua hàng
+  //  docs/decisions/2026-07-08_pur-alloc-scope-confirmation.md
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManagePurchaseAllocation = () => (user?.permissions || []).includes('purchase_allocation.manage');
+
+  const ALLOC_STATUS = {
+    draft:      { label: 'Nháp',            cls: 'status-draft' },
+    calculated: { label: 'Đã tính toán',    cls: 'status-draft' },
+    posted:     { label: 'Đã hạch toán',    cls: 'status-posted' },
+    cancelled:  { label: 'Đã hủy',          cls: 'status-cancelled' },
+    reversed:   { label: 'Đã hủy ghi sổ',   cls: 'status-cancelled' },
+  };
+  function allocStatusBadge(s) {
+    const m = ALLOC_STATUS[s] || { label: s, cls: 'status-draft' };
+    return `<span class="status-badge ${m.cls}">${m.label}</span>`;
+  }
+  const PHUONG_PHAP_LABEL = {
+    GIA_TRI: 'Giá trị hàng nhập', SO_LUONG: 'Số lượng', KHOI_LUONG: 'Khối lượng (nhập tay)',
+    THE_TICH: 'Thể tích (nhập tay)', THU_CONG: 'Thủ công (nhập tay)',
+  };
+
+  let allocFilters = { status: '', search: '' };
+
+  async function loadPurchaseAllocationView(page = 1) {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Trạng thái</label>
+            <select id="alloc-status" style="${STMT_IS}min-width:160px;">
+              <option value="">Tất cả</option>
+              <option value="draft">Nháp</option>
+              <option value="calculated">Đã tính toán</option>
+              <option value="posted">Đã hạch toán</option>
+              <option value="cancelled">Đã hủy</option>
+              <option value="reversed">Đã hủy ghi sổ</option>
+            </select></div>
+          <div class="form-group" style="flex:1;min-width:180px;"><label>Tìm kiếm</label><input type="text" id="alloc-search" style="${STMT_IS}" placeholder="Số chứng từ, diễn giải..."></div>
+          <button class="btn btn-secondary" id="alloc-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+          ${canManagePurchaseAllocation() ? `<button class="btn btn-primary" id="alloc-create-btn"><i class="fa-solid fa-plus"></i> Tạo chứng từ phân bổ</button>` : ''}
+        </div>
+      </div>
+      <div class="glass-card data-table-container">
+        <div id="alloc-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderTable(p = 1) {
+      const wrap = document.getElementById('alloc-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      allocFilters = {
+        status: document.getElementById('alloc-status').value,
+        search: document.getElementById('alloc-search').value.trim(),
+      };
+      const qs = new URLSearchParams();
+      if (allocFilters.status) qs.set('status', allocFilters.status);
+      if (allocFilters.search) qs.set('search', allocFilters.search);
+      qs.set('page', p); qs.set('limit', 20);
+      try {
+        const res = await apiCall(`/api/v1/purchase-allocations?${qs.toString()}`);
+        const { items, total, limit } = res.data;
+        const totalPages = Math.ceil(total / limit) || 1;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-info">Không có chứng từ phân bổ nào phù hợp bộ lọc.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Số CT</th><th>Ngày CT</th><th>Diễn giải</th><th>Tiêu thức</th>
+            <th class="style-custom-11">Tổng chi phí</th><th>TK Có</th><th>Trạng thái</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((a) => `<tr>
+            <td><strong>${a.so_ct || `#${a.id}`}</strong></td>
+            <td>${new Date(a.ngay_ct).toLocaleDateString('vi-VN')}</td>
+            <td>${a.dien_giai || ''}</td>
+            <td>${PHUONG_PHAP_LABEL[a.phuong_phap] || a.phuong_phap}</td>
+            <td class="style-custom-11">${fmtNum(a.tong_chi_phi)}</td>
+            <td>${a.tk_co.trim()}</td>
+            <td>${allocStatusBadge(a.status)}${a.last_post_error ? `<div class="text-muted" style="font-size:11px;max-width:220px;" title="${a.last_post_error.replace(/"/g, '&quot;')}">${a.last_post_error.slice(0, 60)}${a.last_post_error.length > 60 ? '…' : ''}</div>` : ''}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action alloc-detail-btn" data-id="${a.id}"><i class="fa-solid fa-eye"></i> Chi tiết</button>
+                ${['draft', 'calculated'].includes(a.status) && canManagePurchaseAllocation() ? `<button class="btn-action alloc-edit-btn" data-id="${a.id}"><i class="fa-solid fa-pen"></i> Sửa/Tính lại</button>` : ''}
+                ${a.status === 'calculated' && !a.acc_event_id && canManagePurchaseAllocation() ? `<button class="btn-action btn-post alloc-post-btn" data-id="${a.id}"><i class="fa-solid fa-book"></i> Ghi sổ</button>` : ''}
+                ${a.status === 'posted' && canManagePurchaseAllocation() ? `<button class="btn-action alloc-unpost-btn" data-id="${a.id}"><i class="fa-solid fa-rotate-left"></i> Hủy ghi sổ</button>` : ''}
+                ${['draft', 'calculated'].includes(a.status) && canManagePurchaseAllocation() ? `<button class="btn-action alloc-cancel-btn" data-id="${a.id}"><i class="fa-solid fa-ban"></i> Hủy</button>` : ''}
+              </div>
+            </td>
+          </tr>`).join('')}
+          </tbody></table>
+          <div class="pagination-footer">
+            <div>Hiển thị ${items.length}/${total} chứng từ (Trang ${p}/${totalPages})</div>
+            <div class="pagination-controls">
+              <button id="alloc-prev" class="btn-action" ${p <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="alloc-next" class="btn-action" ${p >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        `;
+        const prevBtn = document.getElementById('alloc-prev');
+        const nextBtn = document.getElementById('alloc-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => renderTable(p - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => renderTable(p + 1));
+        wrap.querySelectorAll('.alloc-detail-btn').forEach((b) => b.addEventListener('click', () => openAllocationDetailModal(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.alloc-edit-btn').forEach((b) => b.addEventListener('click', async () => {
+          const detail = await apiCall(`/api/v1/purchase-allocations/${b.dataset.id}`);
+          openAllocationFormModal(detail.data, () => renderTable(p));
+        }));
+        wrap.querySelectorAll('.alloc-post-btn').forEach((b) => b.addEventListener('click', () => confirmPostAllocation(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.alloc-unpost-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy ghi sổ chứng từ phân bổ này? Bút toán sẽ bị đảo. Sau khi hủy ghi sổ, chứng từ KHÔNG thể ghi sổ lại — phải lập chứng từ mới nếu cần sửa.')) return;
+          try {
+            const r = await apiCall(`/api/v1/purchase-allocations/${b.dataset.id}/unpost`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.alloc-cancel-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy chứng từ phân bổ này?')) return;
+          try {
+            const r = await apiCall(`/api/v1/purchase-allocations/${b.dataset.id}/cancel`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('alloc-refresh').addEventListener('click', () => renderTable(1));
+    if (canManagePurchaseAllocation()) {
+      document.getElementById('alloc-create-btn').addEventListener('click', () => openAllocationFormModal(null, () => renderTable(1)));
+    }
+    renderTable(page);
+  }
+
+  async function confirmPostAllocation(id, refresh) {
+    try {
+      const chk = await apiCall(`/api/v1/purchase-allocations/${id}/validate`);
+      if (!chk.data.valid) {
+        showToast(`❌ Không thể hạch toán: ${chk.data.errors.join(' ')}`, 'error');
+        return;
+      }
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); return; }
+    if (!confirm('Hạch toán chứng từ phân bổ này? Bút toán sẽ ghi qua Posting Engine, không thể hạch toán trùng.')) return;
+    try {
+      const r = await apiCall(`/api/v1/purchase-allocations/${id}/post`, { method: 'POST' });
+      showToast(`✅ ${r.data.message}`, 'success');
+      refresh();
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+  }
+
+  function openAllocationFormModal(existing, refresh) {
+    const a = existing || {};
+    // selectedLines: Map<goods_receipt_line_id, { ...thông tin hiển thị..., co_so_phan_bo_input, tk_gia_von }>
+    const selectedLines = new Map();
+    if (existing && existing.lines) {
+      existing.lines.forEach((l) => selectedLines.set(l.goods_receipt_line_id, {
+        ma_hang: l.ma_hang, ten_hang: l.ten_hang, ma_kho: l.ma_kho, q: l.so_luong_q, r: l.so_luong_r,
+        co_so_phan_bo_input: l.co_so_phan_bo, tk_gia_von: l.tk_no_gia_von || '',
+      }));
+    }
+
+    openModal(existing ? `Sửa chứng từ phân bổ #${existing.id}` : 'Tạo chứng từ phân bổ chi phí mua hàng', `
+      <form id="alloc-form">
+        <div class="alert alert-info" style="font-size:12px;">Bản đầu chỉ hỗ trợ chế độ <strong>DIRECT</strong> — chi phí CHƯA được ghi sổ ở bất kỳ chứng từ nào khác. Nếu chi phí đã ghi ở TK chờ phân bổ/trung gian (242, 154...), tính năng phân bổ lại (REALLOCATION) sẽ có ở ticket sau.</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group"><label>Số chứng từ chi phí gốc</label><input type="text" id="alloc-f-soct" style="${STMT_IS}" value="${a.so_ct || ''}"></div>
+          <div class="form-group"><label>Ngày hạch toán *</label><input type="date" id="alloc-f-ngayct" style="${STMT_IS}" value="${(a.ngay_ct || '').toString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Tiêu thức phân bổ *</label>
+            <select id="alloc-f-phuongphap" style="${STMT_IS}">
+              ${Object.entries(PHUONG_PHAP_LABEL).map(([k, v]) => `<option value="${k}" ${a.phuong_phap === k ? 'selected' : ''}>${v}</option>`).join('')}
+            </select></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;"><label>Tổng chi phí *</label><input type="number" id="alloc-f-tongcp" style="${STMT_IS}" value="${a.tong_chi_phi || ''}" step="0.01" required></div>
+          <div class="form-group" style="flex:1;min-width:200px;"><label>TK Có (đối ứng — 331/111/112) *</label>
+            <div id="alloc-f-tkco-wrap"></div>
+            <input type="hidden" id="alloc-f-tkco" value="${a.tk_co ? a.tk_co.trim() : ''}" required></div>
+          <div class="form-group" style="flex:1;min-width:200px;"><label>Đối tác (nếu Có 331)</label>
+            <div id="alloc-f-kh-wrap"></div>
+            <input type="hidden" id="alloc-f-kh" value="${a.ma_kh ? a.ma_kh.trim() : ''}"></div>
+        </div>
+        <div class="form-group"><label>Diễn giải</label><input type="text" id="alloc-f-dg" style="${STMT_IS}" value="${a.dien_giai || ''}"></div>
+
+        <h4 class="style-custom-167">Chọn dòng nhập để phân bổ</h4>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="text" id="alloc-line-search" style="${STMT_IS}" placeholder="Tìm theo mã hàng, tên hàng, số HĐ NCC...">
+          <button type="button" class="btn btn-secondary" id="alloc-line-search-btn"><i class="fa-solid fa-magnifying-glass"></i> Tìm</button>
+        </div>
+        <div id="alloc-line-search-results" style="max-height:160px;overflow-y:auto;margin-bottom:10px;"></div>
+
+        <table class="detail-table-edit">
+          <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>Kho</th><th>Q</th><th>R hiện tại</th><th>Cơ sở phân bổ (thủ công)</th><th>TK giá vốn (632, nếu đã bán)</th><th></th></tr></thead>
+          <tbody id="alloc-line-tbody"></tbody>
+        </table>
+
+        <div id="alloc-form-result" style="margin-top:8px;"></div>
+        <div id="alloc-calc-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="alloc-form-cancel">Đóng</button>
+          <button type="submit" class="btn btn-primary" id="alloc-form-submit"><i class="fa-solid fa-calculator"></i> Lưu & Tính toán</button>
+        </div>
+      </form>
+    `);
+
+    createAsyncSearchSelect('alloc-f-tkco-wrap', 'alloc-f-tkco', {
+      fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+      extractItems: (d) => d,
+      getValue: (it) => it.tk.trim(),
+      getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      initialLabel: a.tk_co ? a.tk_co.trim() : '',
+      placeholder: 'TK 331/111/112...',
+    });
+    createAsyncSearchSelect('alloc-f-kh-wrap', 'alloc-f-kh', {
+      fetchUrl: (q) => `/api/v1/partners?search=${encodeURIComponent(q)}&limit=20`,
+      extractItems: (d) => d.items,
+      getValue: (it) => it.ma_kh.trim(),
+      getLabel: (it) => `${it.ten_kh} (${it.ma_kh.trim()})`,
+      initialLabel: a.ma_kh ? `${a.ten_kh || ''} (${a.ma_kh.trim()})`.trim() : '',
+      placeholder: 'Gõ tên hoặc mã đối tác (nếu có)...',
+    });
+
+    const lineTbody = document.getElementById('alloc-line-tbody');
+    let tkGiaVonSeq = 0;
+
+    function renderSelectedLines() {
+      lineTbody.innerHTML = '';
+      selectedLines.forEach((line, grlId) => {
+        const tr = document.createElement('tr');
+        const seq = ++tkGiaVonSeq;
+        const needsGiaVon = line.r === undefined || line.r === null ? true : parseFloat(line.r) < parseFloat(line.q || 0) || parseFloat(line.r) === 0;
+        const tkWrapId = `alloc-tkgv-wrap-${seq}`, tkHiddenId = `alloc-tkgv-${seq}`;
+        tr.innerHTML = `
+          <td>${line.ma_hang || ''}</td>
+          <td>${line.ten_hang || ''}</td>
+          <td>${line.ma_kho || ''}</td>
+          <td style="text-align:right;">${fmtNum(line.q)}</td>
+          <td style="text-align:right;">${line.r !== undefined ? fmtNum(line.r) : '—'}</td>
+          <td><input type="number" class="alloc-line-coso" value="${line.co_so_phan_bo_input || ''}" step="0.01" style="width:100px;" placeholder="chỉ cần nếu thủ công"></td>
+          <td><div id="${tkWrapId}" style="min-width:110px;"></div><input type="hidden" class="alloc-line-tkgv" id="${tkHiddenId}" value="${line.tk_gia_von || ''}"></td>
+          <td><button type="button" class="btn-remove-row"><i class="fa-solid fa-trash"></i></button></td>
+        `;
+        lineTbody.appendChild(tr);
+        createAsyncSearchSelect(tkWrapId, tkHiddenId, {
+          fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+          extractItems: (d) => d,
+          getValue: (it) => it.tk.trim(),
+          getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+          initialLabel: line.tk_gia_von || '',
+          placeholder: needsGiaVon ? 'Bắt buộc — đã bán một phần/hết' : 'Chỉ cần nếu đã bán',
+        });
+        tr.querySelector('.btn-remove-row').addEventListener('click', () => { selectedLines.delete(grlId); renderSelectedLines(); });
+      });
+    }
+    renderSelectedLines();
+
+    document.getElementById('alloc-line-search-btn').addEventListener('click', async () => {
+      const q = document.getElementById('alloc-line-search').value.trim();
+      const resultsEl = document.getElementById('alloc-line-search-results');
+      resultsEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tìm...';
+      try {
+        const res = await apiCall(`/api/v1/purchase-allocations/allocatable-lines?search=${encodeURIComponent(q)}&limit=20`);
+        if (!res.data.items.length) { resultsEl.innerHTML = '<div class="text-muted" style="font-size:12px;">Không tìm thấy dòng nhập phù hợp.</div>'; return; }
+        resultsEl.innerHTML = res.data.items.map((it) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-bottom:1px solid var(--border-color);font-size:12px;">
+            <span>${it.ma_hang.trim()} — ${it.ten_hang} (Kho ${it.ma_kho.trim()}, HĐ ${it.so_hd_ncc}, Q=${fmtNum(it.q)}, R=${fmtNum(it.r)})</span>
+            <button type="button" class="btn-action alloc-add-line-btn" data-id="${it.id}">Thêm</button>
+          </div>`).join('');
+        resultsEl.querySelectorAll('.alloc-add-line-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            const it = res.data.items.find((x) => String(x.id) === b.dataset.id);
+            if (!it || selectedLines.has(it.id)) return;
+            selectedLines.set(it.id, { ma_hang: it.ma_hang.trim(), ten_hang: it.ten_hang, ma_kho: it.ma_kho.trim(), q: it.q, r: it.r, co_so_phan_bo_input: '', tk_gia_von: '' });
+            renderSelectedLines();
+          });
+        });
+      } catch (err) { resultsEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+
+    document.getElementById('alloc-form-cancel').addEventListener('click', closeModal);
+    document.getElementById('alloc-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('alloc-form-result');
+      const calcResultEl = document.getElementById('alloc-calc-result');
+      calcResultEl.innerHTML = '';
+      if (selectedLines.size === 0) { resultEl.innerHTML = '<div class="alert alert-danger">Phải chọn ít nhất 1 dòng nhập.</div>'; return; }
+      const headerPayload = {
+        so_ct: document.getElementById('alloc-f-soct').value.trim() || null,
+        ngay_ct: document.getElementById('alloc-f-ngayct').value,
+        phuong_phap: document.getElementById('alloc-f-phuongphap').value,
+        tong_chi_phi: document.getElementById('alloc-f-tongcp').value,
+        tk_co: document.getElementById('alloc-f-tkco').value.trim(),
+        ma_kh: document.getElementById('alloc-f-kh').value.trim() || null,
+        dien_giai: document.getElementById('alloc-f-dg').value.trim(),
+      };
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      try {
+        let allocId = existing ? existing.id : null;
+        if (existing) {
+          await apiCall(`/api/v1/purchase-allocations/${allocId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(headerPayload) });
+        } else {
+          const created = await apiCall('/api/v1/purchase-allocations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(headerPayload) });
+          allocId = created.data.id;
+        }
+        const linesPayload = [];
+        lineTbody.querySelectorAll('tr').forEach((tr, idx) => {
+          const grlId = [...selectedLines.keys()][idx];
+          const coSo = tr.querySelector('.alloc-line-coso').value;
+          const tkGv = tr.querySelector('.alloc-line-tkgv').value.trim();
+          linesPayload.push({ goods_receipt_line_id: grlId, co_so_phan_bo: coSo || undefined, tk_gia_von: tkGv || undefined });
+        });
+        const calcRes = await apiCall(`/api/v1/purchase-allocations/${allocId}/calculate`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines: linesPayload }),
+        });
+        resultEl.innerHTML = `<div class="alert alert-success">${calcRes.data.message}</div>`;
+        const calcLines = calcRes.data.lines || [];
+        calcResultEl.innerHTML = `
+          <h4 class="style-custom-167">Kết quả tính toán</h4>
+          <table class="data-table"><thead><tr><th>Mã hàng</th><th>Q</th><th>R</th><th>S</th><th>Tỷ lệ</th><th>Số tiền phân bổ</th><th>Vào tồn kho (156)</th><th>Vào giá vốn (632)</th></tr></thead><tbody>
+          ${calcLines.map((l) => `<tr>
+            <td>${l.ma_hang.trim()}</td><td style="text-align:right;">${fmtNum(l.so_luong_q)}</td><td style="text-align:right;">${fmtNum(l.so_luong_r)}</td><td style="text-align:right;">${fmtNum(l.so_luong_s)}</td>
+            <td style="text-align:right;">${(parseFloat(l.ty_le) * 100).toFixed(2)}%</td><td style="text-align:right;">${fmtNum(l.so_tien_phan_bo)}</td>
+            <td style="text-align:right;">${fmtNum(l.tien_ton_kho)}</td><td style="text-align:right;">${fmtNum(l.tien_gia_von)}</td>
+          </tr>`).join('')}
+          </tbody></table>
+          ${canManagePurchaseAllocation() ? `<div style="display:flex;justify-content:flex-end;margin-top:8px;"><button type="button" class="btn btn-primary" id="alloc-post-now-btn"><i class="fa-solid fa-book"></i> Ghi sổ ngay</button></div>` : ''}
+        `;
+        const postNowBtn = document.getElementById('alloc-post-now-btn');
+        if (postNowBtn) postNowBtn.addEventListener('click', async () => {
+          await confirmPostAllocation(allocId, () => { closeModal(); refresh(); });
+        });
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  async function openAllocationDetailModal(id, refresh) {
+    openModal('Chi tiết chứng từ phân bổ', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/purchase-allocations/${id}`);
+      const a = res.data;
+      const linesHtml = (a.lines || []).map((l) => `
+        <tr>
+          <td>${l.ma_hang.trim()}</td><td>${l.ten_hang}</td><td>${l.ma_kho.trim()}</td>
+          <td style="text-align:right;">${fmtNum(l.so_luong_q)}</td><td style="text-align:right;">${fmtNum(l.so_luong_r)}</td><td style="text-align:right;">${fmtNum(l.so_luong_s)}</td>
+          <td style="text-align:right;">${(parseFloat(l.ty_le) * 100).toFixed(2)}%</td><td style="text-align:right;">${fmtNum(l.so_tien_phan_bo)}</td>
+          <td style="text-align:right;">${fmtNum(l.tien_ton_kho)}</td><td>${l.tk_no_ton_kho ? l.tk_no_ton_kho.trim() : '—'}</td>
+          <td style="text-align:right;">${fmtNum(l.tien_gia_von)}</td><td>${l.tk_no_gia_von ? l.tk_no_gia_von.trim() : '—'}</td>
+        </tr>`).join('');
+      const html = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;">
+          <div><span class="text-muted">Số chứng từ:</span> <strong>${a.so_ct || `#${a.id}`}</strong></div>
+          <div><span class="text-muted">Trạng thái:</span> ${allocStatusBadge(a.status)}</div>
+          <div><span class="text-muted">Ngày hạch toán:</span> ${new Date(a.ngay_ct).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">Tiêu thức phân bổ:</span> ${PHUONG_PHAP_LABEL[a.phuong_phap] || a.phuong_phap}</div>
+          <div><span class="text-muted">Tổng chi phí:</span> <strong>${fmtNum(a.tong_chi_phi)}</strong></div>
+          <div><span class="text-muted">TK Có:</span> ${a.tk_co.trim()} ${a.ten_kh ? `(${a.ten_kh})` : ''}</div>
+          <div><span class="text-muted">Chế độ nguồn:</span> ${a.source_mode}</div>
+          <div><span class="text-muted">Mã bút toán:</span> ${a.acc_event_id ? `event #${a.acc_event_id}` : '—'}</div>
+        </div>
+        ${a.dien_giai ? `<p style="margin-top:10px;"><span class="text-muted">Diễn giải:</span> ${a.dien_giai}</p>` : ''}
+        ${a.last_post_error ? `<div class="alert alert-danger" style="margin-top:10px;">Lỗi hạch toán lần cuối: ${a.last_post_error}</div>` : ''}
+        <div style="margin-top:12px;overflow-x:auto;">
+          <table class="data-table"><thead><tr>
+            <th>Mã hàng</th><th>Tên hàng</th><th>Kho</th><th>Q</th><th>R</th><th>S</th><th>Tỷ lệ</th><th>Số tiền PB</th>
+            <th>Vào 156</th><th>TK 156</th><th>Vào 632</th><th>TK 632</th>
+          </tr></thead><tbody>${linesHtml || '<tr><td colspan="12" class="text-muted">Chưa tính toán.</td></tr>'}</tbody></table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          ${['draft', 'calculated'].includes(a.status) && canManagePurchaseAllocation() ? `<button class="btn btn-secondary" id="alloc-detail-edit"><i class="fa-solid fa-pen"></i> Sửa/Tính lại</button>` : ''}
+          <button type="button" class="btn btn-action" onclick="closeModal()">Đóng</button>
+        </div>
+      `;
+      openModal(`Phân bổ ${a.so_ct || `#${a.id}`}`, html);
+      const editBtn = document.getElementById('alloc-detail-edit');
+      if (editBtn) editBtn.addEventListener('click', () => openAllocationFormModal(a, refresh));
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  SALE-DISC-T01 — Giảm giá hàng bán sau ghi sổ
+  //  docs/decisions/2026-07-08_sales-purchase-scope-decision.md mục 4
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManageSalesDiscount = () => (user?.permissions || []).includes('sales_discount.manage');
+
+  const DISCOUNT_STATUS = {
+    draft:     { label: 'Nháp',           cls: 'status-draft' },
+    confirmed: { label: 'Đã xác nhận',    cls: 'status-draft' },
+    posted:    { label: 'Đã hạch toán',   cls: 'status-posted' },
+    cancelled: { label: 'Đã hủy',         cls: 'status-cancelled' },
+    reversed:  { label: 'Đã hủy ghi sổ',  cls: 'status-cancelled' },
+  };
+  function discountStatusBadge(s) {
+    const m = DISCOUNT_STATUS[s] || { label: s, cls: 'status-draft' };
+    return `<span class="status-badge ${m.cls}">${m.label}</span>`;
+  }
+  function discountPostingBadge(d) {
+    if (d.status === 'posted') return '<span class="status-badge status-posted"><i class="fa-solid fa-check"></i> Đã hạch toán</span>';
+    if (d.status === 'reversed') return '<span class="status-badge status-cancelled"><i class="fa-solid fa-rotate-left"></i> Đã hủy ghi sổ</span>';
+    if (d.status === 'cancelled') return '<span class="status-badge status-cancelled">—</span>';
+    if (d.last_post_error) return '<span class="status-badge status-cancelled"><i class="fa-solid fa-triangle-exclamation"></i> Lỗi hạch toán</span>';
+    if (d.status === 'confirmed') return '<span class="status-badge status-draft"><i class="fa-solid fa-clock"></i> Chưa hạch toán</span>';
+    return '<span class="status-badge status-draft">Chưa xác nhận</span>';
+  }
+
+  let discFilters = { needsPosting: true, status: '', search: '' };
+
+  async function loadSalesDiscountView(page = 1) {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Trạng thái</label>
+            <select id="disc-status" style="${STMT_IS}min-width:160px;">
+              <option value="">Tất cả</option>
+              <option value="draft">Nháp</option>
+              <option value="confirmed">Đã xác nhận</option>
+              <option value="posted">Đã hạch toán</option>
+              <option value="cancelled">Đã hủy</option>
+              <option value="reversed">Đã hủy ghi sổ</option>
+            </select></div>
+          <div class="form-group" style="flex:1;min-width:180px;"><label>Tìm kiếm</label><input type="text" id="disc-search" style="${STMT_IS}" placeholder="Số chứng từ, lý do..."></div>
+          <div class="form-group" style="display:flex;align-items:center;gap:6px;padding-bottom:8px;">
+            <input type="checkbox" id="disc-needs-posting" ${discFilters.needsPosting ? 'checked' : ''}>
+            <label for="disc-needs-posting" style="margin:0;">Chỉ hiện ngoại lệ (chứng từ hợp lệ đã tự động hạch toán, không cần xem ở đây)</label>
+          </div>
+          <button class="btn btn-secondary" id="disc-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+          ${canManageSalesDiscount() ? `<button class="btn btn-primary" id="disc-create-btn"><i class="fa-solid fa-plus"></i> Tạo chứng từ giảm giá</button>` : ''}
+        </div>
+      </div>
+      <div class="glass-card data-table-container">
+        <div id="disc-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderTable(p = 1) {
+      const wrap = document.getElementById('disc-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      discFilters = {
+        status: document.getElementById('disc-status').value,
+        search: document.getElementById('disc-search').value.trim(),
+        needsPosting: document.getElementById('disc-needs-posting').checked,
+      };
+      const qs = new URLSearchParams();
+      if (discFilters.status) qs.set('status', discFilters.status);
+      if (discFilters.search) qs.set('search', discFilters.search);
+      if (discFilters.needsPosting) qs.set('needsPosting', '1');
+      qs.set('page', p); qs.set('limit', 20);
+      try {
+        const res = await apiCall(`/api/v1/sales-discounts?${qs.toString()}`);
+        const { items, total, limit } = res.data;
+        const totalPages = Math.ceil(total / limit) || 1;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-info">Không có chứng từ giảm giá nào phù hợp bộ lọc.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Số CT</th><th>Ngày CT</th><th>Lý do</th>
+            <th class="style-custom-11">Tổng giảm</th><th>TK Có</th><th>Trạng thái</th><th>Hạch toán</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((d) => `<tr>
+            <td><strong>${d.so_ct || `#${d.id}`}</strong></td>
+            <td>${new Date(d.ngay_ct).toLocaleDateString('vi-VN')}</td>
+            <td>${d.ly_do}</td>
+            <td class="style-custom-11">${fmtNum(d.tong_giam)}</td>
+            <td>${d.tk_co.trim()}</td>
+            <td>${discountStatusBadge(d.status)}</td>
+            <td>${discountPostingBadge(d)}${d.last_post_error ? `<div class="text-muted" style="font-size:11px;max-width:220px;" title="${d.last_post_error.replace(/"/g, '&quot;')}">${d.last_post_error.slice(0, 60)}${d.last_post_error.length > 60 ? '…' : ''}</div>` : ''}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action disc-detail-btn" data-id="${d.id}"><i class="fa-solid fa-eye"></i> Chi tiết</button>
+                ${d.status === 'draft' && canManageSalesDiscount() ? `<button class="btn-action disc-confirm-btn" data-id="${d.id}"><i class="fa-solid fa-check"></i> Xác nhận</button>` : ''}
+                ${d.status === 'confirmed' && !d.acc_event_id && canManageSalesDiscount() ? `<button class="btn-action btn-post disc-post-btn" data-id="${d.id}"><i class="fa-solid fa-arrows-rotate"></i> Thử lại hạch toán</button>` : ''}
+                ${d.status === 'posted' && canManageSalesDiscount() ? `<button class="btn-action disc-unpost-btn" data-id="${d.id}"><i class="fa-solid fa-rotate-left"></i> Hủy ghi sổ</button>` : ''}
+                ${['draft', 'confirmed'].includes(d.status) && canManageSalesDiscount() ? `<button class="btn-action disc-cancel-btn" data-id="${d.id}"><i class="fa-solid fa-ban"></i> Hủy</button>` : ''}
+              </div>
+            </td>
+          </tr>`).join('')}
+          </tbody></table>
+          <div class="pagination-footer">
+            <div>Hiển thị ${items.length}/${total} chứng từ (Trang ${p}/${totalPages})</div>
+            <div class="pagination-controls">
+              <button id="disc-prev" class="btn-action" ${p <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="disc-next" class="btn-action" ${p >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        `;
+        const prevBtn = document.getElementById('disc-prev');
+        const nextBtn = document.getElementById('disc-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => renderTable(p - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => renderTable(p + 1));
+        wrap.querySelectorAll('.disc-detail-btn').forEach((b) => b.addEventListener('click', () => openSalesDiscountDetailModal(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.disc-confirm-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Xác nhận chứng từ giảm giá này? Hệ thống sẽ tự động hạch toán ngay nếu dữ liệu hợp lệ.')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-discounts/${b.dataset.id}/confirm`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.disc-post-btn').forEach((b) => b.addEventListener('click', () => confirmPostSalesDiscount(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.disc-unpost-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy ghi sổ chứng từ giảm giá này? Bút toán sẽ bị đảo. Sau khi hủy ghi sổ, chứng từ KHÔNG thể ghi sổ lại — phải lập chứng từ mới nếu cần sửa.')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-discounts/${b.dataset.id}/unpost`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.disc-cancel-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Hủy chứng từ giảm giá này?')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-discounts/${b.dataset.id}/cancel`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('disc-refresh').addEventListener('click', () => renderTable(1));
+    if (canManageSalesDiscount()) {
+      document.getElementById('disc-create-btn').addEventListener('click', () => openSalesDiscountFormModal(null, () => renderTable(1)));
+    }
+    renderTable(page);
+  }
+
+  async function confirmPostSalesDiscount(id, refresh) {
+    try {
+      const chk = await apiCall(`/api/v1/sales-discounts/${id}/validate`);
+      if (!chk.data.valid) {
+        showToast(`❌ Không thể hạch toán: ${chk.data.errors.join(' ')}`, 'error');
+        return;
+      }
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); return; }
+    if (!confirm('Hạch toán chứng từ giảm giá này? Bút toán sẽ ghi qua Posting Engine (Nợ 511+3331 / Có 131,111,112), không thể hạch toán trùng.')) return;
+    try {
+      const r = await apiCall(`/api/v1/sales-discounts/${id}/post`, { method: 'POST' });
+      showToast(`✅ ${r.data.message}`, 'success');
+      refresh();
+    } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+  }
+
+  function openSalesDiscountFormModal(existing, refresh) {
+    const d = existing || {};
+    const selectedLines = [];
+    if (existing && existing.lines) {
+      existing.lines.forEach((l) => selectedLines.push({
+        sales_invoice_id: l.sales_invoice_id, so_hd: l.so_hd, ten_kh: l.ten_kh,
+        dien_giai: l.dien_giai || '', thue_suat: l.thue_suat, tien_giam_chua_thue: l.tien_giam_chua_thue,
+        tien_giam_thue: l.tien_giam_thue, tk_no_dt: l.tk_no_dt ? l.tk_no_dt.trim() : '',
+        tk_no_thue: l.tk_no_thue ? l.tk_no_thue.trim() : '',
+      }));
+    }
+
+    openModal(existing ? `Sửa chứng từ giảm giá #${existing.id}` : 'Tạo chứng từ giảm giá hàng bán', `
+      <form id="disc-form">
+        <div class="alert alert-info" style="font-size:12px;">Chỉ áp dụng cho hóa đơn ĐÃ hạch toán. Hóa đơn còn Nháp sửa trực tiếp tại màn hình "Hóa đơn bán hàng cần hạch toán" — không cần chứng từ giảm giá riêng.</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group"><label>Số chứng từ</label><input type="text" id="disc-f-soct" style="${STMT_IS}" value="${d.so_ct || ''}"></div>
+          <div class="form-group"><label>Ngày hạch toán *</label><input type="date" id="disc-f-ngayct" style="${STMT_IS}" value="${(d.ngay_ct || '').toString().slice(0, 10)}" required></div>
+          <div class="form-group" style="flex:1;min-width:200px;"><label>TK Có (131/111/112) *</label>
+            <div id="disc-f-tkco-wrap"></div>
+            <input type="hidden" id="disc-f-tkco" value="${d.tk_co ? d.tk_co.trim() : ''}" required></div>
+        </div>
+        <div class="form-group"><label>Lý do giảm giá *</label><input type="text" id="disc-f-lydo" style="${STMT_IS}" value="${d.ly_do || ''}" required></div>
+
+        <h4 class="style-custom-167">Chọn hóa đơn gốc (đã hạch toán) để lập dòng giảm giá</h4>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="text" id="disc-inv-search" style="${STMT_IS}" placeholder="Gõ số hóa đơn đã hạch toán...">
+          <button type="button" class="btn btn-secondary" id="disc-inv-search-btn"><i class="fa-solid fa-magnifying-glass"></i> Tìm</button>
+        </div>
+        <div id="disc-inv-search-results" style="max-height:160px;overflow-y:auto;margin-bottom:10px;"></div>
+
+        <table class="detail-table-edit">
+          <thead><tr><th>Số HĐ</th><th>Khách hàng</th><th>Còn có thể giảm</th><th>Diễn giải</th><th>Thuế suất %</th><th>Giảm DT</th><th>Giảm thuế</th><th>TK Nợ DT</th><th>TK Nợ thuế</th><th></th></tr></thead>
+          <tbody id="disc-line-tbody"></tbody>
+        </table>
+
+        <div id="disc-form-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="disc-form-cancel">Đóng</button>
+          <button type="submit" class="btn btn-primary" id="disc-form-submit"><i class="fa-solid fa-save"></i> ${existing ? 'Lưu' : 'Tạo'}</button>
+        </div>
+      </form>
+    `);
+
+    createAsyncSearchSelect('disc-f-tkco-wrap', 'disc-f-tkco', {
+      fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+      extractItems: (d2) => d2,
+      getValue: (it) => it.tk.trim(),
+      getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      initialLabel: d.tk_co ? d.tk_co.trim() : '',
+      placeholder: 'TK 131/111/112...',
+    });
+
+    const lineTbody = document.getElementById('disc-line-tbody');
+    let tkSeq = 0;
+
+    function renderSelectedLines() {
+      lineTbody.innerHTML = '';
+      selectedLines.forEach((line, idx) => {
+        const tr = document.createElement('tr');
+        const seq = ++tkSeq;
+        const tkDtWrap = `disc-tkdt-wrap-${seq}`, tkDtHidden = `disc-tkdt-${seq}`;
+        const tkThueWrap = `disc-tkthue-wrap-${seq}`, tkThueHidden = `disc-tkthue-${seq}`;
+        tr.innerHTML = `
+          <td>${line.so_hd}</td>
+          <td>${line.ten_kh || ''}</td>
+          <td class="disc-line-remaining" style="font-size:11px;">${line.remainingText || ''}</td>
+          <td><input type="text" class="disc-line-dg" value="${line.dien_giai || ''}" style="width:110px;"></td>
+          <td><input type="number" class="disc-line-thuesuat" value="${line.thue_suat ?? 0}" step="0.01" style="width:70px;"></td>
+          <td><input type="number" class="disc-line-giamdt" value="${line.tien_giam_chua_thue ?? ''}" step="0.01" style="width:100px;" required></td>
+          <td><input type="number" class="disc-line-giamthue" value="${line.tien_giam_thue ?? 0}" step="0.01" style="width:90px;"></td>
+          <td><div id="${tkDtWrap}" style="min-width:100px;"></div><input type="hidden" class="disc-line-tkdt" id="${tkDtHidden}" value="${line.tk_no_dt || ''}"></td>
+          <td><div id="${tkThueWrap}" style="min-width:100px;"></div><input type="hidden" class="disc-line-tkthue" id="${tkThueHidden}" value="${line.tk_no_thue || ''}"></td>
+          <td><button type="button" class="btn-remove-row"><i class="fa-solid fa-trash"></i></button></td>
+        `;
+        lineTbody.appendChild(tr);
+        createAsyncSearchSelect(tkDtWrap, tkDtHidden, {
+          fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+          extractItems: (d2) => d2, getValue: (it) => it.tk.trim(), getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+          initialLabel: line.tk_no_dt || '', placeholder: 'TK 511x...',
+        });
+        createAsyncSearchSelect(tkThueWrap, tkThueHidden, {
+          fetchUrl: (q) => `/api/v1/accounts?search=${encodeURIComponent(q)}`,
+          extractItems: (d2) => d2, getValue: (it) => it.tk.trim(), getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+          initialLabel: line.tk_no_thue || '', placeholder: 'TK 3331x (nếu có)...',
+        });
+        tr.querySelector('.btn-remove-row').addEventListener('click', () => { selectedLines.splice(idx, 1); renderSelectedLines(); });
+      });
+    }
+    renderSelectedLines();
+
+    document.getElementById('disc-inv-search-btn').addEventListener('click', async () => {
+      const q = document.getElementById('disc-inv-search').value.trim();
+      const resultsEl = document.getElementById('disc-inv-search-results');
+      resultsEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tìm...';
+      try {
+        const res = await apiCall(`/api/v1/sales-invoices?search=${encodeURIComponent(q)}&status=posted&limit=20`);
+        if (!res.data.items.length) { resultsEl.innerHTML = '<div class="text-muted" style="font-size:12px;">Không tìm thấy hóa đơn đã hạch toán phù hợp.</div>'; return; }
+        resultsEl.innerHTML = res.data.items.map((it) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-bottom:1px solid var(--border-color);font-size:12px;">
+            <span>${it.so_hd} — ${it.ten_kh || it.ma_kh.trim()} (Tổng tiền hàng ${fmtNum(it.tien_hang)})</span>
+            <button type="button" class="btn-action disc-add-line-btn" data-id="${it.id}">Thêm</button>
+          </div>`).join('');
+        resultsEl.querySelectorAll('.disc-add-line-btn').forEach((b) => {
+          b.addEventListener('click', async () => {
+            const it = res.data.items.find((x) => String(x.id) === b.dataset.id);
+            if (!it) return;
+            try {
+              const rem = await apiCall(`/api/v1/sales-discounts/invoice-remaining/${it.id}`);
+              selectedLines.push({
+                sales_invoice_id: it.id, so_hd: it.so_hd, ten_kh: it.ten_kh,
+                remainingText: `DT còn: ${fmtNum(rem.data.remain_chua_thue)} · Thuế còn: ${fmtNum(rem.data.remain_thue)}`,
+                dien_giai: '', thue_suat: 0, tien_giam_chua_thue: '', tien_giam_thue: 0, tk_no_dt: '', tk_no_thue: '',
+              });
+              renderSelectedLines();
+            } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+          });
+        });
+      } catch (err) { resultsEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+
+    document.getElementById('disc-form-cancel').addEventListener('click', closeModal);
+    document.getElementById('disc-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('disc-form-result');
+      if (lineTbody.querySelectorAll('tr').length === 0) { resultEl.innerHTML = '<div class="alert alert-danger">Phải chọn ít nhất 1 hóa đơn để lập dòng giảm giá.</div>'; return; }
+      const lines = [];
+      lineTbody.querySelectorAll('tr').forEach((tr, idx) => {
+        lines.push({
+          sales_invoice_id: selectedLines[idx].sales_invoice_id,
+          dien_giai: tr.querySelector('.disc-line-dg').value.trim(),
+          thue_suat: tr.querySelector('.disc-line-thuesuat').value || 0,
+          tien_giam_chua_thue: tr.querySelector('.disc-line-giamdt').value,
+          tien_giam_thue: tr.querySelector('.disc-line-giamthue').value || 0,
+          tk_no_dt: tr.querySelector('.disc-line-tkdt').value.trim(),
+          tk_no_thue: tr.querySelector('.disc-line-tkthue').value.trim() || null,
+        });
+      });
+      const payload = {
+        so_ct: document.getElementById('disc-f-soct').value.trim() || null,
+        ngay_ct: document.getElementById('disc-f-ngayct').value,
+        ly_do: document.getElementById('disc-f-lydo').value.trim(),
+        tk_co: document.getElementById('disc-f-tkco').value.trim(),
+        lines,
+      };
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      try {
+        const url = existing ? `/api/v1/sales-discounts/${existing.id}` : '/api/v1/sales-discounts';
+        const res = await apiCall(url, {
+          method: existing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        resultEl.innerHTML = `<div class="alert alert-success">${res.data.message}</div>`;
+        setTimeout(() => { closeModal(); refresh(); }, 800);
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  async function openSalesDiscountDetailModal(id, refresh) {
+    openModal('Chi tiết chứng từ giảm giá', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/sales-discounts/${id}`);
+      const d = res.data;
+      const linesHtml = (d.lines || []).map((l) => `
+        <tr>
+          <td>${l.so_hd}</td><td>${l.ten_kh || ''}</td><td>${l.dien_giai || ''}</td>
+          <td style="text-align:right;">${fmtNum(l.thue_suat)}%</td>
+          <td style="text-align:right;">${fmtNum(l.tien_giam_chua_thue)}</td><td>${l.tk_no_dt.trim()}</td>
+          <td style="text-align:right;">${fmtNum(l.tien_giam_thue)}</td><td>${l.tk_no_thue ? l.tk_no_thue.trim() : '—'}</td>
+        </tr>`).join('');
+      const html = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;">
+          <div><span class="text-muted">Số chứng từ:</span> <strong>${d.so_ct || `#${d.id}`}</strong></div>
+          <div><span class="text-muted">Trạng thái:</span> ${discountStatusBadge(d.status)}</div>
+          <div><span class="text-muted">Ngày hạch toán:</span> ${new Date(d.ngay_ct).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">TK Có:</span> ${d.tk_co.trim()}</div>
+          <div><span class="text-muted">Tổng giảm:</span> <strong>${fmtNum(d.tong_giam)}</strong></div>
+          <div><span class="text-muted">Hạch toán:</span> ${discountPostingBadge(d)}</div>
+          <div><span class="text-muted">Mã bút toán:</span> ${d.acc_event_id ? `event #${d.acc_event_id}` : '—'}</div>
+        </div>
+        <p style="margin-top:10px;"><span class="text-muted">Lý do:</span> ${d.ly_do}</p>
+        ${d.last_post_error ? `<div class="alert alert-danger" style="margin-top:10px;">Lỗi hạch toán lần cuối: ${d.last_post_error}</div>` : ''}
+        <div style="margin-top:12px;overflow-x:auto;">
+          <table class="data-table"><thead><tr>
+            <th>Số HĐ gốc</th><th>Khách hàng</th><th>Diễn giải</th><th>Thuế suất</th>
+            <th>Giảm DT</th><th>TK Nợ DT</th><th>Giảm thuế</th><th>TK Nợ thuế</th>
+          </tr></thead><tbody>${linesHtml}</tbody></table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          ${d.status === 'draft' && canManageSalesDiscount() ? `<button class="btn btn-secondary" id="disc-detail-edit"><i class="fa-solid fa-pen"></i> Sửa</button>` : ''}
+          <button type="button" class="btn btn-action" onclick="closeModal()">Đóng</button>
+        </div>
+      `;
+      openModal(`Giảm giá ${d.so_ct || `#${d.id}`}`, html);
+      const editBtn = document.getElementById('disc-detail-edit');
+      if (editBtn) editBtn.addEventListener('click', () => openSalesDiscountFormModal(d, refresh));
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  Báo giá bán hàng (SALE-QUOTE-T01) — KHÔNG hạch toán
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const canManageSalesQuote = () => (user?.permissions || []).includes('sales_quote.manage');
+
+  const QUOTE_STATUS = {
+    draft:     { label: 'Nháp',            cls: 'status-draft' },
+    sent:      { label: 'Đã gửi',          cls: 'status-draft' },
+    accepted:  { label: 'Đã chấp nhận',    cls: 'status-posted' },
+    rejected:  { label: 'Đã từ chối',      cls: 'status-cancelled' },
+    expired:   { label: 'Hết hạn',         cls: 'status-cancelled' },
+    converted: { label: 'Đã chuyển đổi',   cls: 'status-posted' },
+  };
+  function quoteStatusBadge(s) {
+    const m = QUOTE_STATUS[s] || { label: s, cls: 'status-draft' };
+    return `<span class="status-badge ${m.cls}">${m.label}</span>`;
+  }
+
+  let quoteFilters = { status: '', onlyOverdue: false, search: '' };
+
+  async function loadSalesQuoteView(page = 1) {
+    tabContent.innerHTML = `
+      <div class="glass-card" style="padding:16px;margin-bottom:16px;">
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+          <div class="form-group"><label>Trạng thái</label>
+            <select id="quote-status" style="${STMT_IS}min-width:160px;">
+              <option value="">Tất cả</option>
+              <option value="draft">Nháp</option>
+              <option value="sent">Đã gửi</option>
+              <option value="accepted">Đã chấp nhận</option>
+              <option value="rejected">Đã từ chối</option>
+              <option value="expired">Hết hạn</option>
+              <option value="converted">Đã chuyển đổi</option>
+            </select></div>
+          <div class="form-group" style="flex:1;min-width:180px;"><label>Tìm kiếm</label><input type="text" id="quote-search" style="${STMT_IS}" placeholder="Số báo giá, khách hàng, diễn giải..."></div>
+          <div class="form-group" style="display:flex;align-items:center;gap:6px;padding-bottom:8px;">
+            <input type="checkbox" id="quote-only-overdue" ${quoteFilters.onlyOverdue ? 'checked' : ''}>
+            <label for="quote-only-overdue" style="margin:0;">Chỉ hiện quá hạn (đã gửi, quá ngày hết hạn, chưa xử lý)</label>
+          </div>
+          <button class="btn btn-secondary" id="quote-refresh"><i class="fa-solid fa-rotate"></i> Xem</button>
+          ${canManageSalesQuote() ? `<button class="btn btn-primary" id="quote-create-btn"><i class="fa-solid fa-plus"></i> Tạo báo giá</button>` : ''}
+        </div>
+      </div>
+      <div class="glass-card data-table-container">
+        <div id="quote-table-wrap"><p>Đang tải...</p></div>
+      </div>
+    `;
+
+    async function renderTable(p = 1) {
+      const wrap = document.getElementById('quote-table-wrap');
+      wrap.innerHTML = '<p><i class="fa-solid fa-spinner fa-spin"></i> Đang tải...</p>';
+      quoteFilters = {
+        status: document.getElementById('quote-status').value,
+        search: document.getElementById('quote-search').value.trim(),
+        onlyOverdue: document.getElementById('quote-only-overdue').checked,
+      };
+      const qs = new URLSearchParams();
+      if (quoteFilters.status) qs.set('status', quoteFilters.status);
+      if (quoteFilters.search) qs.set('search', quoteFilters.search);
+      if (quoteFilters.onlyOverdue) qs.set('onlyOverdue', '1');
+      qs.set('page', p); qs.set('limit', 20);
+      try {
+        const res = await apiCall(`/api/v1/sales-quotes?${qs.toString()}`);
+        const { items, total, limit } = res.data;
+        const totalPages = Math.ceil(total / limit) || 1;
+        if (!items.length) {
+          wrap.innerHTML = '<div class="alert alert-info">Không có báo giá nào phù hợp bộ lọc.</div>';
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="data-table"><thead><tr>
+            <th>Số BG</th><th>Ngày BG</th><th>Hết hạn</th><th>Khách hàng</th>
+            <th class="style-custom-11">Tổng tiền</th><th>Trạng thái</th><th>Thao tác</th>
+          </tr></thead><tbody>
+          ${items.map((q) => `<tr>
+            <td><strong>${q.so_bg || `#${q.id}`}</strong></td>
+            <td>${new Date(q.ngay_bg).toLocaleDateString('vi-VN')}</td>
+            <td>${q.ngay_het_han ? new Date(q.ngay_het_han).toLocaleDateString('vi-VN') : '—'}${q.is_overdue ? ' <span class="status-badge status-cancelled">Quá hạn</span>' : ''}</td>
+            <td>${q.ten_kh || q.ma_kh.trim()}</td>
+            <td class="style-custom-11">${fmtNum(q.tong_tien)}</td>
+            <td>${quoteStatusBadge(q.status)}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-action quote-detail-btn" data-id="${q.id}"><i class="fa-solid fa-eye"></i> Chi tiết</button>
+                ${q.status === 'draft' && canManageSalesQuote() ? `<button class="btn-action quote-send-btn" data-id="${q.id}"><i class="fa-solid fa-paper-plane"></i> Gửi</button>` : ''}
+                ${q.status === 'draft' && canManageSalesQuote() ? `<button class="btn-action quote-delete-btn" data-id="${q.id}"><i class="fa-solid fa-trash"></i> Xóa</button>` : ''}
+                ${q.status === 'accepted' && canManageSalesQuote() ? `<button class="btn-action btn-post quote-convert-btn" data-id="${q.id}"><i class="fa-solid fa-file-invoice-dollar"></i> Chuyển đổi</button>` : ''}
+              </div>
+            </td>
+          </tr>`).join('')}
+          </tbody></table>
+          <div class="pagination-footer">
+            <div>Hiển thị ${items.length}/${total} báo giá (Trang ${p}/${totalPages})</div>
+            <div class="pagination-controls">
+              <button id="quote-prev" class="btn-action" ${p <= 1 ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-left"></i></button>
+              <button id="quote-next" class="btn-action" ${p >= totalPages ? 'disabled style="opacity:0.5;"' : ''}><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        `;
+        const prevBtn = document.getElementById('quote-prev');
+        const nextBtn = document.getElementById('quote-next');
+        if (prevBtn) prevBtn.addEventListener('click', () => renderTable(p - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => renderTable(p + 1));
+        wrap.querySelectorAll('.quote-detail-btn').forEach((b) => b.addEventListener('click', () => openSalesQuoteDetailModal(b.dataset.id, () => renderTable(p))));
+        wrap.querySelectorAll('.quote-send-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Đánh dấu báo giá này là Đã gửi? Sau khi gửi sẽ KHÔNG sửa được nội dung nữa.')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-quotes/${b.dataset.id}/send`, { method: 'POST' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.quote-delete-btn').forEach((b) => b.addEventListener('click', async () => {
+          if (!confirm('Xóa báo giá này?')) return;
+          try {
+            const r = await apiCall(`/api/v1/sales-quotes/${b.dataset.id}`, { method: 'DELETE' });
+            showToast(`✅ ${r.data.message}`, 'success');
+            renderTable(p);
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+        wrap.querySelectorAll('.quote-convert-btn').forEach((b) => b.addEventListener('click', async () => {
+          try {
+            const q = await apiCall(`/api/v1/sales-quotes/${b.dataset.id}`);
+            openConvertQuoteModal(q.data, () => renderTable(p));
+          } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+        }));
+      } catch (err) {
+        wrap.innerHTML = `<div class="alert alert-danger">${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('quote-refresh').addEventListener('click', () => renderTable(1));
+    if (canManageSalesQuote()) {
+      document.getElementById('quote-create-btn').addEventListener('click', () => openSalesQuoteFormModal(null, () => renderTable(1)));
+    }
+    renderTable(page);
+  }
+
+  function openSalesQuoteFormModal(existing, refresh) {
+    const q = existing || {};
+    const selectedLines = (existing && existing.lines && existing.lines.length)
+      ? existing.lines.map((l) => ({ ...l }))
+      : [{ ma_hang: '', ten_hang: '', dvt: '', so_luong: 1, don_gia: 0, chiet_khau: 0, thue_suat_tk: '', ghi_chu: '' }];
+
+    openModal(existing ? `Sửa báo giá #${existing.id}` : 'Tạo báo giá bán hàng', `
+      <form id="quote-form">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group"><label>Số báo giá</label><input type="text" id="quote-f-sobg" style="${STMT_IS}" value="${q.so_bg || ''}"></div>
+          <div class="form-group"><label>Ngày báo giá *</label><input type="date" id="quote-f-ngaybg" style="${STMT_IS}" value="${(q.ngay_bg || new Date().toISOString()).toString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Ngày hết hạn</label><input type="date" id="quote-f-hethan" style="${STMT_IS}" value="${(q.ngay_het_han || '').toString().slice(0, 10)}"></div>
+        </div>
+        <div class="form-group"><label>Khách hàng *</label>
+          <div id="quote-f-kh-wrap"></div>
+          <input type="hidden" id="quote-f-kh" value="${q.ma_kh ? q.ma_kh.trim() : ''}" required></div>
+        <div class="form-group"><label>Diễn giải</label><input type="text" id="quote-f-dg" style="${STMT_IS}" value="${q.dien_giai || ''}"></div>
+
+        <h4 class="style-custom-167">Dòng hàng hóa / dịch vụ</h4>
+        <table class="detail-table-edit">
+          <thead><tr><th>Mã hàng</th><th>Tên hàng / nội dung *</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Chiết khấu</th><th>Thuế suất TK %</th><th>Thành tiền</th><th>Ghi chú</th><th></th></tr></thead>
+          <tbody id="quote-line-tbody"></tbody>
+        </table>
+        <button type="button" class="btn btn-secondary" id="quote-add-line" style="margin-top:6px;"><i class="fa-solid fa-plus"></i> Thêm dòng</button>
+        <div style="text-align:right;margin-top:8px;font-weight:600;">Tổng tiền: <span id="quote-total-display">0</span></div>
+
+        <div id="quote-form-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="quote-form-cancel">Đóng</button>
+          <button type="submit" class="btn btn-primary" id="quote-form-submit"><i class="fa-solid fa-save"></i> ${existing ? 'Lưu' : 'Tạo'}</button>
+        </div>
+      </form>
+    `);
+
+    createAsyncSearchSelect('quote-f-kh-wrap', 'quote-f-kh', {
+      fetchUrl: (query) => `/api/v1/partners?search=${encodeURIComponent(query)}&limit=20`,
+      extractItems: (d) => d.items,
+      getValue: (it) => it.ma_kh.trim(),
+      getLabel: (it) => `${it.ten_kh} (${it.ma_kh.trim()})`,
+      initialLabel: q.ma_kh ? `${q.ten_kh || ''} (${q.ma_kh.trim()})`.trim() : '',
+      placeholder: 'Gõ tên hoặc mã khách hàng...',
+    });
+
+    const lineTbody = document.getElementById('quote-line-tbody');
+    const totalDisplay = document.getElementById('quote-total-display');
+
+    function recomputeTotal() {
+      let total = 0;
+      lineTbody.querySelectorAll('tr').forEach((tr) => {
+        const sl = parseFloat(tr.querySelector('.ql-soluong').value) || 0;
+        const dg = parseFloat(tr.querySelector('.ql-dongia').value) || 0;
+        const ck = parseFloat(tr.querySelector('.ql-chietkhau').value) || 0;
+        const thanhTien = Math.max(0, sl * dg - ck);
+        tr.querySelector('.ql-thanhtien').textContent = fmtNum(thanhTien);
+        total += thanhTien;
+      });
+      totalDisplay.textContent = fmtNum(total);
+    }
+
+    // renderLines() rebuild toàn bộ <tr> từ mảng selectedLines — PHẢI đồng bộ giá trị đang gõ
+    // dở trên DOM vào mảng TRƯỚC khi thêm/xóa dòng, nếu không dữ liệu đã nhập ở các dòng khác
+    // sẽ bị mất trắng (phát hiện qua Playwright verify SALE-QUOTE-T01).
+    function syncSelectedLinesFromDom() {
+      lineTbody.querySelectorAll('tr').forEach((tr, idx) => {
+        if (!selectedLines[idx]) return;
+        selectedLines[idx] = {
+          ma_hang: tr.querySelector('.ql-mahang').value,
+          ten_hang: tr.querySelector('.ql-tenhang').value,
+          dvt: tr.querySelector('.ql-dvt').value,
+          so_luong: tr.querySelector('.ql-soluong').value,
+          don_gia: tr.querySelector('.ql-dongia').value,
+          chiet_khau: tr.querySelector('.ql-chietkhau').value,
+          thue_suat_tk: tr.querySelector('.ql-thuesuat').value,
+          ghi_chu: tr.querySelector('.ql-ghichu').value,
+        };
+      });
+    }
+
+    function renderLines() {
+      lineTbody.innerHTML = '';
+      selectedLines.forEach((line, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" class="ql-mahang" value="${line.ma_hang || ''}" style="width:80px;"></td>
+          <td><input type="text" class="ql-tenhang" value="${line.ten_hang || ''}" style="width:160px;" required></td>
+          <td><input type="text" class="ql-dvt" value="${line.dvt || ''}" style="width:60px;"></td>
+          <td><input type="number" class="ql-soluong" value="${line.so_luong ?? 1}" step="0.01" style="width:70px;"></td>
+          <td><input type="number" class="ql-dongia" value="${line.don_gia ?? 0}" step="0.01" style="width:100px;"></td>
+          <td><input type="number" class="ql-chietkhau" value="${line.chiet_khau ?? 0}" step="0.01" style="width:90px;"></td>
+          <td><input type="number" class="ql-thuesuat" value="${line.thue_suat_tk ?? ''}" step="0.01" style="width:80px;"></td>
+          <td class="ql-thanhtien" style="white-space:nowrap;">0</td>
+          <td><input type="text" class="ql-ghichu" value="${line.ghi_chu || ''}" style="width:100px;"></td>
+          <td><button type="button" class="btn-remove-row"><i class="fa-solid fa-trash"></i></button></td>
+        `;
+        lineTbody.appendChild(tr);
+        tr.querySelectorAll('.ql-soluong, .ql-dongia, .ql-chietkhau').forEach((inp) => inp.addEventListener('input', recomputeTotal));
+        tr.querySelector('.btn-remove-row').addEventListener('click', () => {
+          if (lineTbody.querySelectorAll('tr').length <= 1) { showToast('❌ Báo giá phải có ít nhất 1 dòng.', 'error'); return; }
+          syncSelectedLinesFromDom();
+          selectedLines.splice(idx, 1);
+          renderLines();
+        });
+      });
+      recomputeTotal();
+    }
+    renderLines();
+
+    document.getElementById('quote-add-line').addEventListener('click', () => {
+      syncSelectedLinesFromDom();
+      selectedLines.push({ ma_hang: '', ten_hang: '', dvt: '', so_luong: 1, don_gia: 0, chiet_khau: 0, thue_suat_tk: '', ghi_chu: '' });
+      renderLines();
+    });
+
+    document.getElementById('quote-form-cancel').addEventListener('click', closeModal);
+    document.getElementById('quote-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('quote-form-result');
+      const lines = [];
+      lineTbody.querySelectorAll('tr').forEach((tr) => {
+        lines.push({
+          ma_hang: tr.querySelector('.ql-mahang').value.trim() || null,
+          ten_hang: tr.querySelector('.ql-tenhang').value.trim(),
+          dvt: tr.querySelector('.ql-dvt').value.trim() || null,
+          so_luong: tr.querySelector('.ql-soluong').value || 1,
+          don_gia: tr.querySelector('.ql-dongia').value || 0,
+          chiet_khau: tr.querySelector('.ql-chietkhau').value || 0,
+          thue_suat_tk: tr.querySelector('.ql-thuesuat').value || null,
+          ghi_chu: tr.querySelector('.ql-ghichu').value.trim() || null,
+        });
+      });
+      const payload = {
+        so_bg: document.getElementById('quote-f-sobg').value.trim() || null,
+        ngay_bg: document.getElementById('quote-f-ngaybg').value,
+        ngay_het_han: document.getElementById('quote-f-hethan').value || null,
+        ma_kh: document.getElementById('quote-f-kh').value.trim(),
+        dien_giai: document.getElementById('quote-f-dg').value.trim(),
+        lines,
+      };
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+      try {
+        const url = existing ? `/api/v1/sales-quotes/${existing.id}` : '/api/v1/sales-quotes';
+        const res = await apiCall(url, {
+          method: existing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        resultEl.innerHTML = `<div class="alert alert-success">${res.data.message}</div>`;
+        setTimeout(() => { closeModal(); refresh(); }, 800);
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  async function openSalesQuoteDetailModal(id, refresh) {
+    openModal('Chi tiết báo giá', '<div style="text-align:center;padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i></div>');
+    try {
+      const res = await apiCall(`/api/v1/sales-quotes/${id}`);
+      const q = res.data;
+      const linesHtml = (q.lines || []).map((l) => `
+        <tr>
+          <td>${l.ma_hang || '—'}</td><td>${l.ten_hang}</td><td>${l.dvt || ''}</td>
+          <td style="text-align:right;">${fmtNum(l.so_luong)}</td>
+          <td style="text-align:right;">${fmtNum(l.don_gia)}</td>
+          <td style="text-align:right;">${fmtNum(l.chiet_khau)}</td>
+          <td style="text-align:right;">${l.thue_suat_tk !== null && l.thue_suat_tk !== undefined ? fmtNum(l.thue_suat_tk) + '%' : '—'}</td>
+          <td style="text-align:right;">${fmtNum(l.thanh_tien)}</td>
+          <td>${l.ghi_chu || ''}</td>
+        </tr>`).join('');
+      const html = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:13px;">
+          <div><span class="text-muted">Số báo giá:</span> <strong>${q.so_bg || `#${q.id}`}</strong></div>
+          <div><span class="text-muted">Trạng thái:</span> ${quoteStatusBadge(q.status)}${q.is_overdue ? ' <span class="status-badge status-cancelled">Quá hạn</span>' : ''}</div>
+          <div><span class="text-muted">Ngày báo giá:</span> ${new Date(q.ngay_bg).toLocaleDateString('vi-VN')}</div>
+          <div><span class="text-muted">Ngày hết hạn:</span> ${q.ngay_het_han ? new Date(q.ngay_het_han).toLocaleDateString('vi-VN') : '—'}</div>
+          <div><span class="text-muted">Khách hàng:</span> ${q.ten_kh || q.ma_kh.trim()}</div>
+          <div><span class="text-muted">Tổng tiền:</span> <strong>${fmtNum(q.tong_tien)}</strong></div>
+          ${q.converted_invoice_id ? `<div style="grid-column:1/-1;"><span class="text-muted">Đã chuyển đổi thành hóa đơn:</span> <strong>${q.converted_invoice_so_hd || `#${q.converted_invoice_id}`}</strong></div>` : ''}
+        </div>
+        ${q.dien_giai ? `<p style="margin-top:10px;"><span class="text-muted">Diễn giải:</span> ${q.dien_giai}</p>` : ''}
+        <div style="margin-top:12px;overflow-x:auto;">
+          <table class="data-table"><thead><tr>
+            <th>Mã hàng</th><th>Tên hàng/dịch vụ</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Chiết khấu</th><th>Thuế suất TK</th><th>Thành tiền</th><th>Ghi chú</th>
+          </tr></thead><tbody>${linesHtml}</tbody></table>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          ${q.status === 'draft' && canManageSalesQuote() ? `<button class="btn btn-secondary" id="quote-detail-edit"><i class="fa-solid fa-pen"></i> Sửa</button>` : ''}
+          ${q.status === 'draft' && canManageSalesQuote() ? `<button class="btn btn-secondary" id="quote-detail-send"><i class="fa-solid fa-paper-plane"></i> Gửi</button>` : ''}
+          ${q.status === 'sent' && canManageSalesQuote() ? `<button class="btn btn-secondary" id="quote-detail-accept"><i class="fa-solid fa-check"></i> Chấp nhận</button>` : ''}
+          ${q.status === 'sent' && canManageSalesQuote() ? `<button class="btn btn-secondary" id="quote-detail-reject"><i class="fa-solid fa-xmark"></i> Từ chối</button>` : ''}
+          ${q.status === 'sent' && canManageSalesQuote() ? `<button class="btn btn-secondary" id="quote-detail-expire"><i class="fa-solid fa-hourglass-end"></i> Hết hạn</button>` : ''}
+          ${q.status === 'accepted' && canManageSalesQuote() ? `<button class="btn btn-primary" id="quote-detail-convert"><i class="fa-solid fa-file-invoice-dollar"></i> Chuyển đổi thành hóa đơn</button>` : ''}
+          <button type="button" class="btn btn-action" onclick="closeModal()">Đóng</button>
+        </div>
+      `;
+      openModal(`Báo giá ${q.so_bg || `#${q.id}`}`, html);
+      const editBtn = document.getElementById('quote-detail-edit');
+      if (editBtn) editBtn.addEventListener('click', () => openSalesQuoteFormModal(q, refresh));
+      const sendBtn = document.getElementById('quote-detail-send');
+      if (sendBtn) sendBtn.addEventListener('click', async () => {
+        if (!confirm('Đánh dấu báo giá này là Đã gửi? Sau khi gửi sẽ KHÔNG sửa được nội dung nữa.')) return;
+        try {
+          const r = await apiCall(`/api/v1/sales-quotes/${id}/send`, { method: 'POST' });
+          showToast(`✅ ${r.data.message}`, 'success');
+          closeModal(); refresh();
+        } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      });
+      const acceptBtn = document.getElementById('quote-detail-accept');
+      if (acceptBtn) acceptBtn.addEventListener('click', async () => {
+        try {
+          const r = await apiCall(`/api/v1/sales-quotes/${id}/accept`, { method: 'POST' });
+          showToast(`✅ ${r.data.message}`, 'success');
+          closeModal(); refresh();
+        } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      });
+      const rejectBtn = document.getElementById('quote-detail-reject');
+      if (rejectBtn) rejectBtn.addEventListener('click', async () => {
+        if (!confirm('Đánh dấu báo giá này là Đã từ chối? Không thể quay lại — cần lập báo giá mới nếu khách đổi ý.')) return;
+        try {
+          const r = await apiCall(`/api/v1/sales-quotes/${id}/reject`, { method: 'POST' });
+          showToast(`✅ ${r.data.message}`, 'success');
+          closeModal(); refresh();
+        } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      });
+      const expireBtn = document.getElementById('quote-detail-expire');
+      if (expireBtn) expireBtn.addEventListener('click', async () => {
+        if (!confirm('Đánh dấu báo giá này là Hết hạn? Không thể quay lại — cần lập báo giá mới nếu khách vẫn quan tâm.')) return;
+        try {
+          const r = await apiCall(`/api/v1/sales-quotes/${id}/expire`, { method: 'POST' });
+          showToast(`✅ ${r.data.message}`, 'success');
+          closeModal(); refresh();
+        } catch (err) { showToast(`❌ ${err.message}`, 'error'); }
+      });
+      const convertBtn = document.getElementById('quote-detail-convert');
+      if (convertBtn) convertBtn.addEventListener('click', () => openConvertQuoteModal(q, refresh));
+    } catch (err) {
+      openModal('Lỗi', `<div class="alert alert-danger">${err.message}</div>`);
+    }
+  }
+
+  function openConvertQuoteModal(q, refresh) {
+    openModal(`Chuyển đổi báo giá ${q.so_bg || `#${q.id}`} thành hóa đơn`, `
+      <form id="quote-conv-form">
+        <div class="alert alert-info" style="font-size:12px;">Hệ thống tạo hóa đơn bán hàng MỚI ở trạng thái Nháp (snapshot — không liên kết động với báo giá). Vào "Hóa đơn bán hàng cần hạch toán" để xác nhận/ghi sổ sau khi tạo.</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;min-width:140px;"><label>Số hóa đơn *</label><input type="text" id="qc-sohd" style="${STMT_IS}" required></div>
+          <div class="form-group"><label>Ngày hóa đơn *</label><input type="date" id="qc-ngayhd" style="${STMT_IS}" value="${new Date().toISOString().slice(0, 10)}" required></div>
+          <div class="form-group"><label>Ngày hạch toán *</label><input type="date" id="qc-ngayct" style="${STMT_IS}" value="${new Date().toISOString().slice(0, 10)}" required></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;"><label>Tiền hàng (mặc định = tổng báo giá)</label><input type="number" id="qc-tienhang" style="${STMT_IS}" value="${q.tong_tien}" step="0.01"></div>
+          <div class="form-group" style="flex:1;"><label>Tiền thuế GTGT</label><input type="number" id="qc-tienthue" style="${STMT_IS}" value="0" step="0.01"></div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div class="form-group" style="flex:1;"><label>TK Nợ — phải thu KH (131x) *</label>
+            <div id="qc-tkno-wrap"></div>
+            <input type="hidden" id="qc-tkno" required></div>
+          <div class="form-group" style="flex:1;"><label>TK Có — doanh thu (511x) *</label>
+            <div id="qc-tkcodt-wrap"></div>
+            <input type="hidden" id="qc-tkcodt" required></div>
+          <div class="form-group" style="flex:1;"><label>TK Có — thuế GTGT (3331x)</label>
+            <div id="qc-tkcothue-wrap"></div>
+            <input type="hidden" id="qc-tkcothue"></div>
+        </div>
+        <div class="form-group"><label>Diễn giải</label><input type="text" id="qc-dg" style="${STMT_IS}" value="Chuyển đổi từ báo giá ${q.so_bg || `#${q.id}`}"></div>
+        <div id="quote-conv-result" style="margin-top:8px;"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-action" id="quote-conv-cancel">Đóng</button>
+          <button type="submit" class="btn btn-primary" id="quote-conv-submit"><i class="fa-solid fa-save"></i> Chuyển đổi</button>
+        </div>
+      </form>
+    `);
+    createAsyncSearchSelect('qc-tkno-wrap', 'qc-tkno', {
+      fetchUrl: (query) => `/api/v1/accounts?search=${encodeURIComponent(query)}`,
+      extractItems: (d) => d, getValue: (it) => it.tk.trim(), getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      placeholder: 'Gõ số hiệu hoặc tên TK...',
+    });
+    createAsyncSearchSelect('qc-tkcodt-wrap', 'qc-tkcodt', {
+      fetchUrl: (query) => `/api/v1/accounts?search=${encodeURIComponent(query)}`,
+      extractItems: (d) => d, getValue: (it) => it.tk.trim(), getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      placeholder: 'Gõ số hiệu hoặc tên TK...',
+    });
+    createAsyncSearchSelect('qc-tkcothue-wrap', 'qc-tkcothue', {
+      fetchUrl: (query) => `/api/v1/accounts?search=${encodeURIComponent(query)}`,
+      extractItems: (d) => d, getValue: (it) => it.tk.trim(), getLabel: (it) => `${it.tk.trim()} — ${it.ten_tk}`,
+      placeholder: 'Gõ số hiệu hoặc tên TK (nếu có thuế)...',
+    });
+    document.getElementById('quote-conv-cancel').addEventListener('click', closeModal);
+    document.getElementById('quote-conv-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const resultEl = document.getElementById('quote-conv-result');
+      const payload = {
+        so_hd: document.getElementById('qc-sohd').value.trim(),
+        ngay_hd: document.getElementById('qc-ngayhd').value,
+        ngay_ct: document.getElementById('qc-ngayct').value,
+        tien_hang: document.getElementById('qc-tienhang').value,
+        tien_thue: document.getElementById('qc-tienthue').value,
+        tk_no: document.getElementById('qc-tkno').value.trim(),
+        tk_co_dt: document.getElementById('qc-tkcodt').value.trim(),
+        tk_co_thue: document.getElementById('qc-tkcothue').value.trim() || null,
+        dien_giai: document.getElementById('qc-dg').value.trim(),
+      };
+      if (!confirm('Chuyển đổi báo giá này thành hóa đơn? Thao tác chỉ thực hiện được 1 lần cho mỗi báo giá.')) return;
+      resultEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang chuyển đổi...';
+      try {
+        const res = await apiCall(`/api/v1/sales-quotes/${q.id}/convert`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        resultEl.innerHTML = `<div class="alert alert-success">${res.data.message}</div>`;
+        setTimeout(() => { closeModal(); refresh(); }, 1000);
+      } catch (err) { resultEl.innerHTML = `<div class="alert alert-danger">${err.message}</div>`; }
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
   //  UNC — Ủy nhiệm chi (BANK-UNC)
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -6383,10 +8978,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let uncFilterStatus = '';
 
   async function loadUncView(page = 1) {
+    const myGen = activeViewGen;
     tabContent.innerHTML = '<div class="style-custom-154"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tải danh sách UNC...</p></div>';
     try {
       const q = uncFilterStatus ? `&status=${uncFilterStatus}` : '';
       const res = await apiCall(`/api/v1/unc?page=${page}&limit=15${q}`);
+      if (myGen !== activeViewGen) return;
       const { items, total, limit } = res.data;
       const totalPages = Math.ceil(total / limit) || 1;
 
@@ -6478,6 +9075,7 @@ document.addEventListener('DOMContentLoaded', () => {
         catch (err) { showToast(`❌ ${err.message}`, 'error'); }
       }));
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger"><strong>Lỗi tải dữ liệu:</strong> ${err.message}</div>`;
     }
   }
@@ -6491,10 +9089,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const isEdit = id !== null;
     openModal('Đang khởi tạo...', '<div class="style-custom-170"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i></div>');
     try {
-      const [baRes, acctsRes, partnersRes, branchRes] = await Promise.all([
+      const [baRes, acctsRes, branchRes] = await Promise.all([
         apiCall('/api/v1/bank-accounts?status=1'),
         apiCall('/api/v1/accounts'),
-        apiCall('/api/v1/partners?limit=500'),
         apiCall('/api/v1/branches'),
       ]);
       const bankAccounts = baRes.data.items;
@@ -6504,7 +9101,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const allAccts = acctsRes.data;
       const detailAccts = allAccts.filter(a => !allAccts.some(o => o.tk.trim() !== a.tk.trim() && o.tk.trim().startsWith(a.tk.trim())));
-      const partners = partnersRes.data.items;
 
       let h = null, refs = [];
       if (isEdit) {
@@ -6540,10 +9136,8 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="form-row">
             <div class="form-group"><label>Đối tác (danh mục)</label>
-              <select id="unc-makh" style="${inputStyle}">
-                <option value="">-- Không chọn --</option>
-                ${partners.map(p => `<option value="${p.ma_kh}" ${isEdit && (val('beneficiary_ma_kh') || '').trim() === p.ma_kh.trim() ? 'selected' : ''}>${p.ma_kh} — ${p.ten_kh}</option>`).join('')}
-              </select></div>
+              <div id="unc-makh-wrap"></div>
+              <input type="hidden" id="unc-makh" value="${isEdit ? (val('beneficiary_ma_kh') || '').trim() : ''}"></div>
             <div class="form-group style-custom-169"><label>Người thụ hưởng *</label>
               <input type="text" id="unc-bname" style="${inputStyle}" value="${val('beneficiary_name')}" required></div>
           </div>
@@ -6586,7 +9180,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
       openModal(isEdit ? `Sửa ${h.so_unc}` : 'Lập Ủy nhiệm chi mới', html);
       enhanceSelectSearch(document.getElementById('unc-tkno'), 'Gõ số hiệu hoặc tên TK Nợ...');
-      enhanceSelectSearch(document.getElementById('unc-makh'), 'Gõ mã hoặc tên đối tác...');
+      // G1-06-T01 (2026-07-07): trước đây preload /api/v1/partners?limit=500 rồi lọc
+      // client-side (enhanceSelectSearch) — dmkh có 1869 dòng nên ÂM THẦM BỎ SÓT 73%
+      // đối tác (chỉ 500 dòng đầu). Đổi sang tìm kiếm phía server, không giới hạn.
+      createAsyncSearchSelect('unc-makh-wrap', 'unc-makh', {
+        fetchUrl: (q) => `/api/v1/partners?search=${encodeURIComponent(q)}&limit=20`,
+        extractItems: (d) => d.items,
+        getValue: (it) => it.ma_kh.trim(),
+        getLabel: (it) => `${it.ma_kh.trim()} — ${it.ten_kh}`,
+        initialLabel: isEdit && (val('beneficiary_ma_kh') || '').trim()
+          ? `${(val('beneficiary_ma_kh') || '').trim()} — ${val('beneficiary_name') || ''}` : '',
+        placeholder: 'Gõ mã hoặc tên đối tác...',
+        onSelect: (p) => {
+          const nameEl = document.getElementById('unc-bname');
+          if (!nameEl.value.trim()) nameEl.value = p.ten_kh;
+        },
+      });
 
       // Quy đổi tự động
       const recalcQd = () => {
@@ -6598,13 +9207,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById(i).addEventListener('input', recalcQd);
       });
       recalcQd();
-
-      // Đối tác chọn từ danh mục → tự điền tên thụ hưởng nếu trống
-      document.getElementById('unc-makh').addEventListener('change', (e) => {
-        const p = partners.find(x => x.ma_kh === e.target.value);
-        const nameEl = document.getElementById('unc-bname');
-        if (p && !nameEl.value.trim()) nameEl.value = p.ten_kh;
-      });
 
       const refsTbody = document.getElementById('unc-refs-tbody');
       function addRefRow(data = null) {
@@ -6717,10 +9319,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async function loadCompanySettingsView() {
+    const myGen = activeViewGen;
     tabContent.innerHTML = '<div class="style-custom-154"><i class="fa-solid fa-spinner fa-spin style-custom-135"></i><p class="style-custom-134">Đang tải thiết lập...</p></div>';
 
     try {
       const res = await apiCall('/api/v1/company/settings');
+      if (myGen !== activeViewGen) return;
       const { groups } = res.data;
 
       const groupLabels = {
@@ -6835,6 +9439,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
     } catch (err) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> ${err.message}</div>`;
     }
   }
@@ -6844,15 +9449,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async function loadClosingEntriesView() {
+    const myGen = activeViewGen;
     // 1. Load periods first
     let periods = [];
     try {
       const pRes = await apiCall('/api/v1/periods');
       periods = pRes.data || [];
     } catch (e) {
+      if (myGen !== activeViewGen) return;
       tabContent.innerHTML = `<div class="alert alert-danger">Lỗi tải kỳ kế toán: ${e.message}</div>`;
       return;
     }
+    if (myGen !== activeViewGen) return;
 
     // Sort newest first
     periods.sort((a, b) => {
@@ -7663,7 +10271,9 @@ async function loadPayAdjView() {
     const html = `<form id="adj-form" autocomplete="off">
       <div class="style-custom-40">
         <div><label class="style-custom-37">Mã nhân viên *</label>
-          <input id="adj-f-emp" type="text" style="${IS2}" value="${data.emp_code||''}" ${isEdit?'readonly':''} required></div>
+          ${isEdit
+            ? `<input id="adj-f-emp" type="text" style="${IS2}" value="${data.emp_code||''}" readonly required>`
+            : `<div id="adj-f-emp-wrap"></div><input type="hidden" id="adj-f-emp" required>`}</div>
         <div><label class="style-custom-37">Kỳ *</label>
           <input id="adj-f-period" type="month" style="${IS2}" value="${periodVal}" ${isEdit?'readonly':''} required></div>
       </div>
@@ -7684,6 +10294,18 @@ async function loadPayAdjView() {
       </div>
     </form>`;
     openModal(isEdit ? 'Sửa điều chỉnh công' : 'Thêm điều chỉnh công', html);
+    if (!isEdit) {
+      // G1-06-T01: chỉ hiện nhân viên đang làm việc (status=1) — đúng nghiệp vụ
+      // createAdjustment() đã enforce ở backend (xem PAY-ADJ-T01), tránh lặp lại
+      // đúng loại nhầm lẫn mà PAY-ADJ-T01 từng điều tra (gõ mã NV đã nghỉ).
+      createAsyncSearchSelect('adj-f-emp-wrap', 'adj-f-emp', {
+        fetchUrl: (q) => `/api/v1/hr/employees?search=${encodeURIComponent(q)}&status=1`,
+        extractItems: (d) => d,
+        getValue: (it) => it.emp_code.trim(),
+        getLabel: (it) => `${it.full_name} (${it.emp_code.trim()})`,
+        placeholder: 'Gõ tên hoặc mã nhân viên...',
+      });
+    }
     document.getElementById('adj-cancel-btn').addEventListener('click', closeModal);
     document.getElementById('adj-form').addEventListener('submit', async e => {
       e.preventDefault();

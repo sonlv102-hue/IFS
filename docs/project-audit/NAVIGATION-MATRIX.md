@@ -15,8 +15,13 @@ Phạm vi: rà soát kiến trúc menu/route/view/tab toàn bộ MiniERP (247 me
 > **Cập nhật API lịch sử TSCĐ/CCDC (2026-07-06):** đã triển khai
 > `docs/decisions/2026-07-06_fa-ccdc-movement-history-api.md` (4 API đọc mới, không migration). Nâng
 > `fa-opening`/`fa-transfer`/`tool-opening`/`tool-transfer`/`tool-broken` từ `partial` → `done` (bảng
-> đã cập nhật). `fa-disposal`/`tool-disposal` **vẫn `partial`** — phát hiện phụ: modal Thanh lý thiếu
-> ô nhập giá bán/chi phí thanh lý dù schema đã hỗ trợ — xem ticket `NAV-T06` trong `ACTIVE-BACKLOG.md`.
+> đã cập nhật).
+>
+> **Cập nhật NAV-T06 (2026-07-07):** đã thêm ô nhập giá bán/chi phí thanh lý vào modal Thanh lý TSCĐ —
+> `fa-disposal` nâng `partial` → `done` (test `testNavT06FaDisposal.js`, 5/5 PASS). `tool-disposal`
+> **vẫn `partial`** nhưng vì lý do khác: xác minh lại schema xác nhận `tool_movements` KHÔNG có cột
+> `disposal_proceeds`/`disposal_cost` (khác `fa_movements`) — thiếu ở tầng dữ liệu, không phải chỉ
+> thiếu UI như ghi chú cũ. Cần đề xuất migration riêng nếu muốn bổ sung cho CCDC.
 
 > **Cập nhật NAV-T03 (2026-07-06):** `cash-receipt`/`cash-payment`/`bank-credit`/`bank-debit` được
 > phân loại lại từ `SHARED_VIEW_DEFERRED` → `VALID`. Khảo sát cho thấy đây **không cùng loại lỗi** với
@@ -145,7 +150,7 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Tài sản cố định | fa-depreciation | Tính & ghi sổ khấu hao | | /fixed-assets/depreciation-posting | fa | depreciation-posting | Có | done | VALID |
 | Tài sản cố định | fa-schedule | Bảng tính khấu hao | | /fixed-assets/depreciation-schedule | fa | depreciation-schedule | Có | done | VALID |
 | Tài sản cố định | fa-transfer | Điều chuyển / Tạm dừng | | /fixed-assets/transfer-suspension | fa | transfer-suspension | Có | done | VALID |
-| Tài sản cố định | fa-disposal | Thanh lý, nhượng bán | | /fixed-assets/disposal | fa | disposal | Có | partial | VALID |
+| Tài sản cố định | fa-disposal | Thanh lý, nhượng bán | | /fixed-assets/disposal | fa | disposal | Có | done | VALID |
 | Tài sản cố định | fa-reconcile | Đối chiếu tài sản với sổ cái | | /fixed-assets/reconciliation | fa | reconciliation | Có | done | VALID |
 | Tài sản cố định | fa-increase..fa-report | *(8 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Công cụ dụng cụ | tool-list | Danh mục & hồ sơ CCDC | | /tools/master | ccdc | master | Có | done | VALID |

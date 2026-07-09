@@ -41,7 +41,11 @@ const EXPECTED_STATUS = {
   // testPayrollAdjustment.js. Không vi phạm rule "không đánh DONE chỉ vì mở
   // được" của NAV-T04 vì đây là xác nhận MỚI, độc lập, bằng dữ liệu thật.
   'payroll-adjustment': 'done',
-  'payroll-slip': 'partial',
+  // payroll-slip nâng lên 'done' sau PAY-SLIP-T01 (2026-07-09) — cùng lý do:
+  // xác nhận danh sách/chi tiết/in với dữ liệu THẬT (nhân viên + bảng công +
+  // kỳ lương tính qua computeRun()), không chỉ "màn hình mở được rỗng" như
+  // trước. Xem testPayrollSlip.js + docs/project-audit/acceptance/PAY-SLIP-T01.md.
+  'payroll-slip': 'done',
 };
 
 // 1. Mỗi menu id đích có entry hợp lệ trong NAVIGATION_REGISTRY (loader registered)
@@ -71,18 +75,22 @@ for (const id of TARGET_IDS) {
   assert(`${id}: isMenuVisible() = true khi SHOW_DEVELOPMENT_FEATURES=true`, isMenuVisible(id) === true);
 }
 
-// 6. payroll-slip vẫn KHÔNG phải 'done' (rule bắt buộc của NAV-T04: không đánh
-//    DONE chỉ vì mở được — payroll-adjustment nay 'done' là do PAY-ADJ-T01 xác
-//    nhận MỚI bằng dữ liệu thật, không phải vì NAV-T04 tự động nâng lên)
-assert("payroll-slip KHÔNG phải 'done'", getFeatureStatus('payroll-slip') !== 'done');
+// 6. payroll-slip/ar-invoice nay 'done' là do PAY-SLIP-T01/SALES-INV-T01 xác nhận
+//    MỚI bằng dữ liệu thật + Playwright (2026-07-09), không phải vì NAV-T04 tự
+//    động nâng lên — rule "không đánh DONE chỉ vì mở được" của NAV-T04 vẫn giữ
+//    nguyên, chỉ không còn áp dụng cho 2 mục này nữa (đã có xác nhận riêng).
+//    Dùng exception-center (Automation Batch A/B — chưa kiểm chứng Playwright)
+//    làm ví dụ còn giữ 'partial' hợp lệ để đối chứng rule này vẫn hoạt động.
+assert("exception-center KHÔNG phải 'done' (chưa kiểm chứng Playwright)", getFeatureStatus('exception-center') !== 'done');
 
 // 7. Menu PARTIAL/TODO bị ẩn khi SHOW_DEVELOPMENT_FEATURES=false (tham số override thứ 2)
-assert("payroll-slip (partial) ẩn khi flag=false", isMenuVisible('payroll-slip', false) === false);
+assert("exception-center (partial) ẩn khi flag=false", isMenuVisible('exception-center', false) === false);
 assert("1 menu todo bất kỳ ('opening-balance') ẩn khi flag=false", isMenuVisible('opening-balance', false) === false);
-// 'done' (pending-vouchers/unposted-vouchers/payroll-adjustment) KHÔNG bao giờ bị ẩn bởi cờ này
+// 'done' (pending-vouchers/unposted-vouchers/payroll-adjustment/payroll-slip) KHÔNG bao giờ bị ẩn bởi cờ này
 assert("pending-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('pending-vouchers', false) === true);
 assert("unposted-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('unposted-vouchers', false) === true);
 assert("payroll-adjustment (done, PAY-ADJ-T01) vẫn hiện khi flag=false", isMenuVisible('payroll-adjustment', false) === true);
+assert("payroll-slip (done, PAY-SLIP-T01) vẫn hiện khi flag=false", isMenuVisible('payroll-slip', false) === true);
 
 // 8. Menu được phép xuất hiện trong DEV khi flag=true (đối chứng với mục 7)
 assert("payroll-adjustment hiện khi flag=true", isMenuVisible('payroll-adjustment', true) === true);

@@ -41,9 +41,9 @@ import {
 import {
   listEmployees, importEmployees, setEmployeeStatus,
   importAttendance, getAttendance,
-  computeRun, listRuns, getRunDetail, approveRun, postRun, unpostRun, getPayslip,
+  computeRun, listRuns, getRunDetail, approveRun, postRun, unpostRun, payRun, unpayRun, getPayslip,
   listAdjustments, createAdjustment, updateAdjustment, deleteAdjustment,
-  listSlips, getSlipDetail
+  listSlips, getSlipDetail, getMonthlyReportHandler
 } from './src/controllers/payrollController.js';
 import {
   getInsRules, computeInsRun, listInsRuns, getInsRunDetail,
@@ -101,6 +101,37 @@ import {
   suggestMatches, createReconLink,
   deleteReconLink, getReconReport
 } from './src/controllers/bankReconController.js';
+import {
+  getInvoiceList, getInvoiceDetail, postCreateInvoice, putUpdateInvoice, deleteInvoiceHandler,
+  confirmInvoiceHandler, cancelInvoiceHandler, validateInvoiceHandler, postInvoiceHandler, unpostInvoiceHandler
+} from './src/controllers/salesInvoiceController.js';
+import {
+  getInvoiceList as getPurchaseInvoiceList, getInvoiceDetail as getPurchaseInvoiceDetail,
+  postCreateInvoice as postCreatePurchaseInvoice, putUpdateInvoice as putUpdatePurchaseInvoice,
+  deleteInvoiceHandler as deletePurchaseInvoiceHandler, confirmInvoiceHandler as confirmPurchaseInvoiceHandler,
+  cancelInvoiceHandler as cancelPurchaseInvoiceHandler, validateInvoiceHandler as validatePurchaseInvoiceHandler,
+  postInvoiceHandler as postPurchaseInvoiceHandler, unpostInvoiceHandler as unpostPurchaseInvoiceHandler,
+  getWarehouseList
+} from './src/controllers/purchaseInvoiceController.js';
+import {
+  getAllocationList, getAllocatableLinesHandler, getAllocationDetail, postCreateAllocation,
+  putUpdateAllocation, deleteAllocationHandler, calculateAllocationHandler, cancelAllocationHandler,
+  validateAllocationHandler, postAllocationHandler, unpostAllocationHandler,
+  getLedgerHandler, postLedgerHandler
+} from './src/controllers/purchaseAllocationController.js';
+import {
+  getDiscountList, getDiscountDetail, getInvoiceRemainingHandler, postCreateDiscount, putUpdateDiscount,
+  deleteDiscountHandler, confirmDiscountHandler, cancelDiscountHandler, validateDiscountHandler,
+  postDiscountHandler, unpostDiscountHandler
+} from './src/controllers/salesDiscountController.js';
+import {
+  getQuoteList, getQuoteDetail, postCreateQuote, putUpdateQuote, deleteQuoteHandler,
+  sendQuoteHandler, acceptQuoteHandler, rejectQuoteHandler, expireQuoteHandler, convertQuoteHandler
+} from './src/controllers/salesQuoteController.js';
+import { getExceptionList } from './src/controllers/exceptionCenterController.js';
+import {
+  getDisclosureList, getDisclosureDetail, putDisclosureEntry, getFaMovementSummaryHandler
+} from './src/controllers/reportDisclosureController.js';
 
 dotenv.config();
 
@@ -216,6 +247,8 @@ app.get('/api/v1/payroll/runs/:id', authenticateToken, requirePermission('payrol
 app.post('/api/v1/payroll/runs/:id/approve', authenticateToken, requirePermission('payroll.manage'), approveRun);
 app.post('/api/v1/payroll/runs/:id/post', authenticateToken, requirePermission('payroll.manage'), postRun);
 app.post('/api/v1/payroll/runs/:id/unpost', authenticateToken, requirePermission('payroll.manage'), unpostRun);
+app.post('/api/v1/payroll/runs/:id/pay',    authenticateToken, requirePermission('payroll.manage'), payRun);
+app.post('/api/v1/payroll/runs/:id/unpay',  authenticateToken, requirePermission('payroll.manage'), unpayRun);
 app.get('/api/v1/payroll/runs/:id/payslip/:empId', authenticateToken, requirePermission('payroll.view'), getPayslip);
 
 // Điều chỉnh công — PAY-ADJ-T01
@@ -227,6 +260,7 @@ app.delete('/api/v1/payroll/adjustments/:id', authenticateToken, requirePermissi
 // Phiếu lương — PAY-SLIP-T01
 app.get('/api/v1/payroll/slips',                authenticateToken, requirePermission('payroll.view'), listSlips);
 app.get('/api/v1/payroll/slips/:runId/:empId',  authenticateToken, requirePermission('payroll.view'), getSlipDetail);
+app.get('/api/v1/payroll/monthly-report',       authenticateToken, requirePermission('payroll.view'), getMonthlyReportHandler);
 
 // Insurance - BHXH & Công đoàn (Protected)
 app.get('/api/v1/insurance/rules', authenticateToken, requirePermission('insurance.view'), getInsRules);
@@ -326,6 +360,73 @@ app.get('/api/v1/bank/recon/suggest',          authenticateToken, requirePermiss
 app.post('/api/v1/bank/recon/link',            authenticateToken, requirePermission('bank.edit'),   createReconLink);
 app.delete('/api/v1/bank/recon/link/:id',      authenticateToken, requirePermission('bank.edit'),   deleteReconLink);
 app.get('/api/v1/bank/recon/report',           authenticateToken, requirePermission('bank.view'),   getReconReport);
+
+app.get('/api/v1/sales-invoices',                authenticateToken, requirePermission('sales_invoice.view'),   getInvoiceList);
+app.get('/api/v1/sales-invoices/:id',            authenticateToken, requirePermission('sales_invoice.view'),   getInvoiceDetail);
+app.get('/api/v1/sales-invoices/:id/validate',   authenticateToken, requirePermission('sales_invoice.view'),   validateInvoiceHandler);
+app.post('/api/v1/sales-invoices',               authenticateToken, requirePermission('sales_invoice.manage'), postCreateInvoice);
+app.put('/api/v1/sales-invoices/:id',            authenticateToken, requirePermission('sales_invoice.manage'), putUpdateInvoice);
+app.delete('/api/v1/sales-invoices/:id',         authenticateToken, requirePermission('sales_invoice.manage'), deleteInvoiceHandler);
+app.post('/api/v1/sales-invoices/:id/confirm',   authenticateToken, requirePermission('sales_invoice.manage'), confirmInvoiceHandler);
+app.post('/api/v1/sales-invoices/:id/cancel',    authenticateToken, requirePermission('sales_invoice.manage'), cancelInvoiceHandler);
+app.post('/api/v1/sales-invoices/:id/post',      authenticateToken, requirePermission('sales_invoice.manage'), postInvoiceHandler);
+app.post('/api/v1/sales-invoices/:id/unpost',    authenticateToken, requirePermission('sales_invoice.manage'), unpostInvoiceHandler);
+
+app.get('/api/v1/purchase-invoices',                authenticateToken, requirePermission('purchase_invoice.view'),   getPurchaseInvoiceList);
+app.get('/api/v1/purchase-invoices/:id',            authenticateToken, requirePermission('purchase_invoice.view'),   getPurchaseInvoiceDetail);
+app.get('/api/v1/purchase-invoices/:id/validate',   authenticateToken, requirePermission('purchase_invoice.view'),   validatePurchaseInvoiceHandler);
+app.post('/api/v1/purchase-invoices',               authenticateToken, requirePermission('purchase_invoice.manage'), postCreatePurchaseInvoice);
+app.put('/api/v1/purchase-invoices/:id',            authenticateToken, requirePermission('purchase_invoice.manage'), putUpdatePurchaseInvoice);
+app.delete('/api/v1/purchase-invoices/:id',         authenticateToken, requirePermission('purchase_invoice.manage'), deletePurchaseInvoiceHandler);
+app.post('/api/v1/purchase-invoices/:id/confirm',   authenticateToken, requirePermission('purchase_invoice.manage'), confirmPurchaseInvoiceHandler);
+app.post('/api/v1/purchase-invoices/:id/cancel',    authenticateToken, requirePermission('purchase_invoice.manage'), cancelPurchaseInvoiceHandler);
+app.post('/api/v1/purchase-invoices/:id/post',      authenticateToken, requirePermission('purchase_invoice.manage'), postPurchaseInvoiceHandler);
+app.post('/api/v1/purchase-invoices/:id/unpost',    authenticateToken, requirePermission('purchase_invoice.manage'), unpostPurchaseInvoiceHandler);
+app.get('/api/v1/warehouses',                       authenticateToken, requirePermission('purchase_invoice.view'),   getWarehouseList);
+
+app.get('/api/v1/purchase-allocations/allocatable-lines', authenticateToken, requirePermission('purchase_allocation.view'),   getAllocatableLinesHandler);
+app.get('/api/v1/purchase-allocations/ledger/:goodsReceiptLineId', authenticateToken, requirePermission('purchase_allocation.view'),   getLedgerHandler);
+app.post('/api/v1/purchase-allocations/ledger',        authenticateToken, requirePermission('purchase_allocation.manage'), postLedgerHandler);
+app.get('/api/v1/purchase-allocations',                authenticateToken, requirePermission('purchase_allocation.view'),   getAllocationList);
+app.get('/api/v1/purchase-allocations/:id',            authenticateToken, requirePermission('purchase_allocation.view'),   getAllocationDetail);
+app.get('/api/v1/purchase-allocations/:id/validate',   authenticateToken, requirePermission('purchase_allocation.view'),   validateAllocationHandler);
+app.post('/api/v1/purchase-allocations',               authenticateToken, requirePermission('purchase_allocation.manage'), postCreateAllocation);
+app.put('/api/v1/purchase-allocations/:id',            authenticateToken, requirePermission('purchase_allocation.manage'), putUpdateAllocation);
+app.delete('/api/v1/purchase-allocations/:id',         authenticateToken, requirePermission('purchase_allocation.manage'), deleteAllocationHandler);
+app.post('/api/v1/purchase-allocations/:id/calculate', authenticateToken, requirePermission('purchase_allocation.manage'), calculateAllocationHandler);
+app.post('/api/v1/purchase-allocations/:id/cancel',    authenticateToken, requirePermission('purchase_allocation.manage'), cancelAllocationHandler);
+app.post('/api/v1/purchase-allocations/:id/post',      authenticateToken, requirePermission('purchase_allocation.manage'), postAllocationHandler);
+app.post('/api/v1/purchase-allocations/:id/unpost',    authenticateToken, requirePermission('purchase_allocation.manage'), unpostAllocationHandler);
+
+app.get('/api/v1/sales-discounts/invoice-remaining/:invoiceId', authenticateToken, requirePermission('sales_discount.view'),   getInvoiceRemainingHandler);
+app.get('/api/v1/sales-discounts',                authenticateToken, requirePermission('sales_discount.view'),   getDiscountList);
+app.get('/api/v1/sales-discounts/:id',            authenticateToken, requirePermission('sales_discount.view'),   getDiscountDetail);
+app.get('/api/v1/sales-discounts/:id/validate',   authenticateToken, requirePermission('sales_discount.view'),   validateDiscountHandler);
+app.post('/api/v1/sales-discounts',               authenticateToken, requirePermission('sales_discount.manage'), postCreateDiscount);
+app.put('/api/v1/sales-discounts/:id',            authenticateToken, requirePermission('sales_discount.manage'), putUpdateDiscount);
+app.delete('/api/v1/sales-discounts/:id',         authenticateToken, requirePermission('sales_discount.manage'), deleteDiscountHandler);
+app.post('/api/v1/sales-discounts/:id/confirm',   authenticateToken, requirePermission('sales_discount.manage'), confirmDiscountHandler);
+app.post('/api/v1/sales-discounts/:id/cancel',    authenticateToken, requirePermission('sales_discount.manage'), cancelDiscountHandler);
+app.post('/api/v1/sales-discounts/:id/post',      authenticateToken, requirePermission('sales_discount.manage'), postDiscountHandler);
+app.post('/api/v1/sales-discounts/:id/unpost',    authenticateToken, requirePermission('sales_discount.manage'), unpostDiscountHandler);
+
+app.get('/api/v1/sales-quotes',                authenticateToken, requirePermission('sales_quote.view'),   getQuoteList);
+app.get('/api/v1/sales-quotes/:id',            authenticateToken, requirePermission('sales_quote.view'),   getQuoteDetail);
+app.post('/api/v1/sales-quotes',               authenticateToken, requirePermission('sales_quote.manage'), postCreateQuote);
+app.put('/api/v1/sales-quotes/:id',            authenticateToken, requirePermission('sales_quote.manage'), putUpdateQuote);
+app.delete('/api/v1/sales-quotes/:id',         authenticateToken, requirePermission('sales_quote.manage'), deleteQuoteHandler);
+app.post('/api/v1/sales-quotes/:id/send',      authenticateToken, requirePermission('sales_quote.manage'), sendQuoteHandler);
+app.post('/api/v1/sales-quotes/:id/accept',    authenticateToken, requirePermission('sales_quote.manage'), acceptQuoteHandler);
+app.post('/api/v1/sales-quotes/:id/reject',    authenticateToken, requirePermission('sales_quote.manage'), rejectQuoteHandler);
+app.post('/api/v1/sales-quotes/:id/expire',    authenticateToken, requirePermission('sales_quote.manage'), expireQuoteHandler);
+app.post('/api/v1/sales-quotes/:id/convert',   authenticateToken, requirePermission('sales_quote.manage'), convertQuoteHandler);
+
+app.get('/api/v1/exceptions',                    authenticateToken, requirePermission('reports.view'),         getExceptionList);
+
+app.get('/api/v1/report-disclosures',                     authenticateToken, requirePermission('reports.view'),   getDisclosureList);
+app.get('/api/v1/report-disclosures/fa-movement-summary', authenticateToken, requirePermission('reports.view'),   getFaMovementSummaryHandler);
+app.get('/api/v1/report-disclosures/:id',                 authenticateToken, requirePermission('reports.view'),   getDisclosureDetail);
+app.put('/api/v1/report-disclosures/:id',                 authenticateToken, requirePermission('reports.manage'), putDisclosureEntry);
 
 // Health Check API
 app.get('/api/v1/health', (req, res) => {

@@ -21,7 +21,8 @@ const KNOWN_VIEWS = new Set([
   'setup-company', 'bank-accounts', 'bank-unc', 'reversal-history',
   'batch-post', 'pending-vouchers', 'unposted-vouchers', 'bctc-b02',
   'bctc-b03', 'ar-ledger', 'ap-ledger',
-  'bank-statement-import', 'bank-reconcile',
+  'bank-statement-import', 'bank-reconcile', 'ar-invoice', 'ap-invoice', 'inv-cost-alloc', 'ar-discount', 'ar-quote', 'exception-center', 'rpt-notes',
+  'payroll-report',
 ]);
 
 let passed = 0;
