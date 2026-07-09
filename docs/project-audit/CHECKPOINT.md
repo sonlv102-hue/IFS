@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-09 (Checkpoint 46 — IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE; migration 030 thêm is_posting_account/normal_balance/tt99_source vào dmtk, seed 16 TK TT99 thiếu, dedupe 5 service dùng chung checkPostingAccount())
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 4/4 ticket DONE (P0-lock, voucher-lifecycle, action-permission, audit-log); nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright), ACC-PAGINATION-TIEBREAK-T01 (P2, phát hiện phụ chưa sửa) · Migration cao nhất: 030**
+Ngày cập nhật: 2026-07-10 (Checkpoint 47 — IFS-G1-EXPORT-PRINT-FOUNDATION-T01 DONE; sendExcelWorkbook()/renderPrintShell() dùng chung, printUnc() bỏ code trùng lặp, phiếu lương có route in backend mới)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2/P3: quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE (P0-lock, voucher-lifecycle, action-permission, audit-log, export-print-foundation); nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright), ACC-PAGINATION-TIEBREAK-T01 (P2, phát hiện phụ chưa sửa) · Migration cao nhất: 030 (không đổi — ticket này không đụng schema)**
 
 **Tài liệu chính:**
 
@@ -1969,3 +1969,45 @@ sạch sau test. Biên bản:
 **Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-EXPORT-PRINT-FOUNDATION-T01` (hạ tầng export/in
 dùng chung) — trừ khi người phụ trách muốn tiếp tục các bước khác của `ifs-tt99-rebuild-plan.md`
 (Phase 1: Công nợ AR/AP mở rộng tuổi nợ/dự phòng) trước.
+
+## 47. IFS-G1-EXPORT-PRINT-FOUNDATION-T01 — ✅ DONE
+
+Khảo sát trước khi code (Explore agent, bằng chứng file:dòng) xác nhận đúng mô tả ban đầu: chỉ 2
+API Excel export (`/export/fs`, `/export/tb`, cả 2 trong `reportExportService.js`), không có
+helper "gửi workbook" dùng chung — `exportController.js` lặp lại y hệt logic set header ở cả 2
+route. Print có 3 cơ chế độc lập: `printVoucher()` (PT1/BC1/PC1/BN1/PK1, có `PRINT_CSS` chung
+nhưng tự dựng khung HTML), `uncController.js:printUnc()` (copy nguyên khung HTML từ
+`printVoucher()`, không gọi lại), và phiếu lương (không có route backend, HTML in dựng hoàn toàn
+ở frontend với CSS riêng khác hẳn `PRINT_CSS`).
+
+**Không phải "72 mục thiếu export" là do thiếu hạ tầng** — chỉ 1 service Excel chưa có helper
+chuẩn hóa để module khác tái dùng sau này, và đúng 1 lỗi trùng lặp thật (`printUnc` copy code từ
+`printVoucher`, cùng dạng lỗi đã sửa ở `IFS-TT99-ACCOUNT-FOUNDATION-T01`).
+
+**Đã sửa (đúng phương án đã duyệt, cả 3 mục):**
+
+1. `sendExcelWorkbook(res, workbook, fileName)` (`reportExportService.js`) — cả 2 route export
+   (`exportFinancialStatement`, `exportTrialBalance`) gọi lại thay vì tự lặp set header.
+2. `renderPrintShell({title, bodyContent, extraCss, toolbarLabel, hint, autoPrint})`
+   (`printController.js`) — `printVoucher()` và `uncController.js:printUnc()` đều gọi lại, bỏ
+   toàn bộ khung HTML copy ở `printUnc()`.
+3. Phiếu lương: `printPayslip()` (`printController.js`, dùng `PayrollService.getSlipDetail()` có
+   sẵn, không đổi service), route mới `GET /api/v1/print/payslip/:runId/:empId`
+   (`payroll.view`, đúng quyền JSON endpoint hiện có); frontend (`app.js`) đổi nút "In phiếu"
+   sang `window.MiniERPPrint('payslip', \`${runId}/${empId}\`)` giống các chứng từ khác, bỏ code
+   `window.open`/`document.write` tự viết riêng (~15 dòng).
+
+Không có migration/thay đổi schema.
+
+**Test `testExportPrintFoundation.js`** (mới) — 18/18 PASS: export B01/TB vẫn đúng content-type/
+filename sau refactor; in PK1/UNC vẫn đúng nội dung sau khi dùng khung dùng chung; route mới in
+phiếu lương đúng nội dung, 404 khi không tồn tại, 403 khi thiếu `payroll.view`, 401 khi không
+token. `npm test` 44 bộ — chỉ 1 FAIL đã biết trước không liên quan
+(`testLimitTruncationAudit.js`, xem `ACC-PAGINATION-TIEBREAK-T01`). Biên bản:
+[acceptance/IFS-G1-EXPORT-PRINT-FOUNDATION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-EXPORT-PRINT-FOUNDATION-T01.md).
+
+**Tiếp theo:** không còn ticket nào trong Giai đoạn 1 lõi kế toán (5/5 DONE) — chờ người phụ
+trách chọn hướng tiếp theo giữa: (a) Phase 1 `ifs-tt99-rebuild-plan.md` (Công nợ AR/AP mở rộng),
+(b) các ticket P1/P2 đang chờ quyết định (AUTH-T02/T03, DB-DATE-NULL-T01,
+ACC-PAGINATION-TIEBREAK-T01), hoặc (c) khảo sát nghiệp vụ dệt-may thật để mở khóa Blueprint
+Mua/Bán/Kho/Sản xuất.

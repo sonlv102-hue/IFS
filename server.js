@@ -78,7 +78,7 @@ import {
   listPeriods, lockPeriod, unlockPeriod, checkPeriodDate
 } from './src/controllers/periodController.js';
 import { getFxRevaluePreview, postFxRevalueHandler, unpostFxRevalueHandler } from './src/controllers/fxRevalueController.js';
-import { printVoucher }        from './src/controllers/printController.js';
+import { printVoucher, printPayslip } from './src/controllers/printController.js';
 import {
   getClosingPreview, postClosingEntries, postReverseClosing
 } from './src/controllers/closingEntryController.js';
@@ -267,6 +267,7 @@ app.delete('/api/v1/payroll/adjustments/:id', authenticateToken, requirePermissi
 app.get('/api/v1/payroll/slips',                authenticateToken, requirePermission('payroll.view'), listSlips);
 app.get('/api/v1/payroll/slips/:runId/:empId',  authenticateToken, requirePermission('payroll.view'), getSlipDetail);
 app.get('/api/v1/payroll/monthly-report',       authenticateToken, requirePermission('payroll.view'), getMonthlyReportHandler);
+app.get('/api/v1/print/payslip/:runId/:empId',  authenticateToken, requirePermission('payroll.view'), printPayslip);
 
 // Insurance - BHXH & Công đoàn (Protected)
 app.get('/api/v1/insurance/rules', authenticateToken, requirePermission('insurance.view'), getInsRules);

@@ -17,7 +17,7 @@ import {
   transitionUnc, postUnc, unpostUnc, copyUnc, UNC_STATUS_LABELS,
 } from '../services/uncService.js';
 import { getCompanyInfoFromDB } from './companyController.js';
-import { numberToWords, PRINT_CSS } from './printController.js';
+import { numberToWords, renderPrintShell } from './printController.js';
 import { logAudit } from '../utils/logger.js';
 
 const ok = (res, data, code = 200) => res.status(code).json({ success: true, data });
@@ -138,23 +138,7 @@ export async function printUnc(req, res) {
         <td>${esc(r.note || '')}</td>
       </tr>`).join('');
 
-    const html = `<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <title>Ủy nhiệm chi — ${esc(h.so_unc)}</title>
-  <style>${PRINT_CSS}
-    .unc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 10px 0; font-size: 11pt; }
-    .unc-grid .lbl { color: #444; }
-    .unc-box { border: 1px solid #999; padding: 10px 14px; margin: 8px 0; }
-  </style>
-</head>
-<body>
-  <div class="no-print print-toolbar">
-    <button onclick="window.print()" class="print-btn-primary">🖨️ In UNC</button>
-    <button onclick="window.close()" class="print-btn-secondary">✕ Đóng</button>
-  </div>
-  <div class="voucher">
+    const bodyContent = `
     <div class="header-row">
       <div class="company-block">
         <div class="company-name">${esc(info.company_name || '')}</div>
@@ -220,10 +204,17 @@ export async function printUnc(req, res) {
 
     <div class="footer-note">
       <div>In lúc: ${new Date().toLocaleString('vi-VN')} — UNC #${h.id}${h.acc_event_id ? ' — đã ghi sổ (event ' + h.acc_event_id + ')' : ''}</div>
-    </div>
-  </div>
-</body>
-</html>`;
+    </div>`;
+
+    const html = renderPrintShell({
+      title: `Ủy nhiệm chi — ${esc(h.so_unc)}`,
+      bodyContent,
+      toolbarLabel: 'In UNC',
+      extraCss: `
+    .unc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; margin: 10px 0; font-size: 11pt; }
+    .unc-grid .lbl { color: #444; }
+    .unc-box { border: 1px solid #999; padding: 10px 14px; margin: 8px 0; }`,
+    });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.send(html);
   } catch (err) {

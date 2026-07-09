@@ -10562,19 +10562,7 @@ async function loadPaySlipView() {
       const modalBody = document.getElementById('modal-body');
       if (modalBody) modalBody.innerHTML = bodyHtml;
       document.getElementById('btn-print-slip')?.addEventListener('click', () => {
-        const content = document.getElementById('slip-print-content').innerHTML;
-        const win = window.open('', '_blank', 'width=780,height=900,scrollbars=yes');
-        win.document.write(`<!DOCTYPE html><html><head><title>Phiếu lương ${em.emp_code}</title>
-          <style>
-            body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#111;font-size:13px;}
-            table{width:100%;border-collapse:collapse;margin:12px 0;}
-            th,td{border:1px solid #ddd;padding:7px 10px;}
-            th{background:#f3f4f6;font-size:12px;}
-            h4{font-size:16px;margin:0 0 4px;}
-            @media print{button{display:none!important;}}
-          </style></head><body>${content}
-          <script>window.onload=()=>{window.print();};<\/script></body></html>`);
-        win.document.close();
+        window.MiniERPPrint('payslip', `${runId}/${empId}`);
       });
     } catch (e) {
       const modalBody = document.getElementById('modal-body');

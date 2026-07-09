@@ -24,6 +24,14 @@
 > 1 helper dùng chung `checkPostingAccount()` (`postingEngine.js`). `npm test` 43 bộ — chỉ 1 FAIL
 > đã biết trước không liên quan (`ACC-PAGINATION-TIEBREAK-T01`). Chi tiết:
 > [acceptance/IFS-TT99-ACCOUNT-FOUNDATION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-TT99-ACCOUNT-FOUNDATION-T01.md).
+>
+> **2026-07-10 — IFS-G1-EXPORT-PRINT-FOUNDATION-T01:** Giai đoạn 1 lõi kế toán DONE 5/5 ticket.
+> Thêm `sendExcelWorkbook()` (Excel export dùng chung) và `renderPrintShell()` (khung HTML in dùng
+> chung) — `printUnc()` bỏ code khung HTML copy từ `printVoucher()`; phiếu lương có route in
+> backend mới (`GET /api/v1/print/payslip/:runId/:empId`), frontend đổi sang
+> `MiniERPPrint('payslip', ...)` giống các chứng từ khác. Không đổi schema. `npm test` 44 bộ —
+> chỉ 1 FAIL đã biết trước không liên quan. Chi tiết:
+> [acceptance/IFS-G1-EXPORT-PRINT-FOUNDATION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-EXPORT-PRINT-FOUNDATION-T01.md).
 
 ---
 

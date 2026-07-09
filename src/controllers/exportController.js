@@ -14,6 +14,7 @@ import {
 import {
   exportReportToExcel,
   exportTrialBalanceToExcel,
+  sendExcelWorkbook,
 } from '../services/reportExportService.js';
 import { sql } from '../config/db.js';
 
@@ -71,12 +72,7 @@ export async function exportFinancialStatement(req, res) {
     const reportNames = { B01: 'BCTHTC', B02: 'BCKQKD', B03: 'BCLCTT' };
     const dateSuffix = (date || toDate || '').replace(/-/g, '');
     const fileName = `${reportNames[report]}_TT99_${dateSuffix}.xlsx`;
-
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-
-    await wb.xlsx.write(res);
-    res.end();
+    await sendExcelWorkbook(res, wb, fileName);
   } catch (err) {
     console.error('exportFinancialStatement error:', err);
     return res.status(500).json({
@@ -166,11 +162,7 @@ export async function exportTrialBalance(req, res) {
     });
 
     const fileName = `CDPS_${fromDate || year || 'all'}.xlsx`;
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-
-    await wb.xlsx.write(res);
-    res.end();
+    await sendExcelWorkbook(res, wb, fileName);
   } catch (err) {
     console.error('exportTrialBalance error:', err);
     return res.status(500).json({

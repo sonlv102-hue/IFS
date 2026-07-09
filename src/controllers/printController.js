@@ -3,6 +3,8 @@
  *
  * GET /api/v1/print/:type/:id
  *   → Trả về HTML đầy đủ, browser mở popup in (window.print())
+ * GET /api/v1/print/payslip/:runId/:empId
+ *   → Phiếu lương — cùng khung in (renderPrintShell/PRINT_CSS) với các chứng từ trên
  *
  * Mẫu áp dụng theo Thông tư 99/2016/TT-BTC và 200/2014/TT-BTC:
  *   PT1, BC1 → Mẫu 01-TT (Phiếu thu)
@@ -11,6 +13,8 @@
  */
 import { sql, poolPromise } from '../config/db.js';
 import { getHeaderTableName, getDetailTableName } from '../services/voucherService.js';
+import { PayrollService } from '../services/payrollService.js';
+import { getCompanyInfoFromDB } from './companyController.js';
 
 // Tên loại chứng từ
 const VOUCHER_LABELS = {
@@ -202,6 +206,37 @@ export const PRINT_CSS = `
     @page { size: A4; margin: 15mm 15mm 15mm 20mm; }
   }
 `;
+
+// ── Khung trang in dùng chung (IFS-G1-EXPORT-PRINT-FOUNDATION-T01) ──────────
+// Mọi trang in (chứng từ, UNC, phiếu lương...) đều dùng chung khung này thay vì
+// tự viết lại <!DOCTYPE html>/toolbar/script autoprint — chỉ khác nhau ở
+// bodyContent + extraCss + nhãn nút.
+export function renderPrintShell({ title, bodyContent, extraCss = '', toolbarLabel = 'In', hint = '', autoPrint = true }) {
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title}</title>
+  <style>${PRINT_CSS}${extraCss}</style>
+</head>
+<body>
+  <div class="no-print print-toolbar">
+    <button onclick="window.print()" class="print-btn-primary">🖨️ ${toolbarLabel}</button>
+    <button onclick="window.close()" class="print-btn-secondary">✕ Đóng</button>
+    ${hint ? `<span class="print-hint">${hint}</span>` : ''}
+  </div>
+  <div class="voucher">
+    ${bodyContent}
+  </div>
+  ${autoPrint ? `<script>
+    if (new URLSearchParams(location.search).get('autoprint') === '1') {
+      window.onload = () => setTimeout(() => window.print(), 300);
+    }
+  </script>` : ''}
+</body>
+</html>`;
+}
 
 // ── Template: Phiếu thu / chi (PT1, PC1, BC1, BN1) ───────────────────────────
 function renderPhieuThuChi(h, details, label, companyName, companyAddress) {
@@ -471,35 +506,12 @@ export async function printVoucher(req, res) {
       bodyContent = renderPhieuThuChi(h, details, label, companyName, companyAddress);
     }
 
-    const html = `<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${label.ten} — ${safeStr(h.so_ct).trim()}</title>
-  <style>${PRINT_CSS}</style>
-</head>
-<body>
-  <div class="no-print print-toolbar">
-    <button onclick="window.print()" class="print-btn-primary">
-      🖨️ In chứng từ
-    </button>
-    <button onclick="window.close()" class="print-btn-secondary">
-      ✕ Đóng
-    </button>
-    <span class="print-hint">Nhấn <strong>Ctrl+P</strong> hoặc nút In để in / lưu PDF</span>
-  </div>
-  <div class="voucher">
-    ${bodyContent}
-  </div>
-  <script>
-    // Auto-prompt print if ?autoprint=1
-    if (new URLSearchParams(location.search).get('autoprint') === '1') {
-      window.onload = () => setTimeout(() => window.print(), 300);
-    }
-  </script>
-</body>
-</html>`;
+    const html = renderPrintShell({
+      title: `${label.ten} — ${safeStr(h.so_ct).trim()}`,
+      bodyContent,
+      toolbarLabel: 'In chứng từ',
+      hint: 'Nhấn <strong>Ctrl+P</strong> hoặc nút In để in / lưu PDF',
+    });
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.send(html);
@@ -507,5 +519,88 @@ export async function printVoucher(req, res) {
   } catch (err) {
     console.error('printVoucher error:', err);
     return res.status(500).send(`<h3>Lỗi in chứng từ: ${err.message}</h3>`);
+  }
+}
+
+// ── Phiếu lương (IFS-G1-EXPORT-PRINT-FOUNDATION-T01) ────────────────────────
+export async function printPayslip(req, res) {
+  const runId = parseInt(req.params.runId, 10);
+  const empId = parseInt(req.params.empId, 10);
+  try {
+    const d = await PayrollService.getSlipDetail(runId, empId);
+    const info = await getCompanyInfoFromDB();
+    const em = d.emp;
+    const periodStr = em.period ? `${String(em.period).slice(4, 6)}/${String(em.period).slice(0, 4)}` : '';
+
+    const compRow = (l) => `
+      <tr>
+        <td>${safeStr(l.comp_code)}</td>
+        <td>${safeStr(l.trace)}</td>
+        <td class="num">${fmtMoney(parseFloat(l.amount || 0) + parseFloat(l.adjustment || 0))}</td>
+      </tr>`;
+    const earningRows = d.earnings.map(compRow).join('');
+    const deductRows = d.deductions.map(compRow).join('');
+
+    const bodyContent = `
+      <div class="header-row">
+        <div class="company-block">
+          <div class="company-name">${safeStr(info.company_name)}</div>
+          <div>${safeStr(info.address)}</div>
+        </div>
+      </div>
+      <div class="title-block">
+        <h1>PHIẾU LƯƠNG THÁNG ${periodStr}</h1>
+      </div>
+      <div class="info-grid">
+        <div class="info-row">
+          <span class="info-label">Nhân viên:</span>
+          <span class="info-val"><strong>${safeStr(em.emp_code)}</strong> — ${safeStr(em.full_name)}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Phòng ban:</span>
+          <span class="info-val">${safeStr(em.dept_code)}${em.position ? ' — ' + safeStr(em.position) : ''}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Ngày công tiêu chuẩn:</span>
+          <span class="info-val">${safeStr(em.std_workdays)} ngày</span>
+        </div>
+      </div>
+      <table class="detail-table">
+        <thead><tr><th>Khoản mục</th><th>Diễn giải</th><th class="col-w-120">Số tiền</th></tr></thead>
+        <tbody>
+          ${d.earnings.length ? `<tr><td colspan="3" class="text-right-bold">THU NHẬP</td></tr>${earningRows}` : ''}
+          ${d.deductions.length ? `<tr><td colspan="3" class="text-right-bold">KHẤU TRỪ</td></tr>${deductRows}` : ''}
+        </tbody>
+        <tfoot>
+          <tr><td colspan="2" class="text-right-bold">Tổng thu nhập</td><td class="num">${fmtMoney(d.totalEarning)}</td></tr>
+          <tr><td colspan="2" class="text-right-bold">Tổng khấu trừ</td><td class="num">${fmtMoney(d.totalDeduction)}</td></tr>
+          <tr><td colspan="2" class="text-right-bold">THỰC LĨNH</td><td class="num">${fmtMoney(d.netPay)}</td></tr>
+        </tfoot>
+      </table>
+      <div class="words-row">
+        <span class="words-label">Số tiền bằng chữ:</span>
+        <em>${numberToWords(d.netPay)}</em>
+      </div>
+      <div class="sign-block">
+        <div class="sign-col"><div class="sign-title">NGƯỜI LẬP</div><div class="sign-note">(Ký, họ tên)</div><div class="sign-line">&nbsp;</div></div>
+        <div class="sign-col"><div class="sign-title">KẾ TOÁN TRƯỞNG</div><div class="sign-note">(Ký, họ tên)</div><div class="sign-line">&nbsp;</div></div>
+        <div class="sign-col"><div class="sign-title">NGƯỜI NHẬN</div><div class="sign-note">(Ký, họ tên)</div><div class="sign-line">&nbsp;</div></div>
+      </div>
+      <div class="footer-note">
+        <div>In lúc: ${new Date().toLocaleString('vi-VN')}</div>
+      </div>`;
+
+    const html = renderPrintShell({
+      title: `Phiếu lương — ${safeStr(em.emp_code)}`,
+      bodyContent,
+      toolbarLabel: 'In phiếu lương',
+    });
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(html);
+  } catch (err) {
+    console.error('printPayslip error:', err);
+    const status = err.message === 'Không tìm thấy phiếu lương' ? 404 : 500;
+    return res.status(status).send(`<h3>Lỗi in phiếu lương: ${err.message}</h3>`);
   }
 }

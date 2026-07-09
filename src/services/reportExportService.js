@@ -626,3 +626,12 @@ function addSignatureBlock(ws, startRow, totalCols) {
 
   return row + 7; // return next available row after signature space
 }
+
+// ─── Shared: gửi workbook Excel về client (IFS-G1-EXPORT-PRINT-FOUNDATION-T01) ──
+// Dùng chung cho mọi API export — tránh mỗi route tự lặp lại set header/write/end.
+export async function sendExcelWorkbook(res, workbook, fileName) {
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+  await workbook.xlsx.write(res);
+  res.end();
+}
