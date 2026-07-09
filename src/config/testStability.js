@@ -1,6 +1,8 @@
 // testStability.js
 // Enterprise-Grade Stability, Validation, Transaction Rollback, and Concurrency Test Suite
 
+import { sql, poolPromise } from './db.js';
+
 async function runStabilityTests() {
   const baseUrl = 'http://localhost:3000/api/v1';
   let token = '';
@@ -160,14 +162,26 @@ async function runStabilityTests() {
     // Clean up: Unpost and Delete — mỗi bước phải kiểm tra kết quả, lỗi cleanup phải làm test
     // fail (không được nuốt lỗi im lặng — xem docs/project-audit/acceptance/APK10079281-DATA-REMEDIATION.md
     // để biết hậu quả khi bước dọn dẹp gọi API mà không kiểm tra response).
+    //
+    // IFS-G1-VOUCHER-LIFECYCLE-T01 (2026-07-09): chứng từ ĐÃ TỪNG ghi sổ (dù đã hủy ghi sổ,
+    // quay lại Nháp) nay không còn xóa VẬT LÝ được qua API nữa — DELETE sẽ chuyển sang "Đã
+    // hủy" (status 4) để giữ dấu vết, đúng Quyết định C. Test này chỉ cần dọn sạch DB thật
+    // (không phải kiểm tra hành vi xóa), nên dọn trực tiếp bằng SQL sau khi gọi API xong.
     console.log('    - Cleaning up: Unposting and Deleting test voucher...');
     const unpostCleanup = await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}/unpost`, { method: 'POST', headers });
     if (!unpostCleanup.ok) throw new Error(`Cleanup TEST 3 thất bại ở bước unpost (status ${unpostCleanup.status}) — dữ liệu có thể còn sót trong ct00.`);
     const deleteCleanup = await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}`, { method: 'DELETE', headers });
-    if (!deleteCleanup.ok) throw new Error(`Cleanup TEST 3 thất bại ở bước delete (status ${deleteCleanup.status}) — chứng từ nháp có thể còn sót lại.`);
+    if (!deleteCleanup.ok) throw new Error(`Cleanup TEST 3 thất bại ở bước delete (status ${deleteCleanup.status}) — chứng từ có thể còn sót lại.`);
+    // Dọn sạch DB thật bằng SQL trực tiếp (đã từng ghi sổ nên API delete chỉ chuyển "Đã hủy").
+    const poolCleanup = await poolPromise;
+    await poolCleanup.request().input('s', sql.VarChar, stt_rec).query('DELETE FROM ct11 WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, stt_rec).query('DELETE FROM ph11 WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, stt_rec).query('DELETE FROM ct00 WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, stt_rec).query('DELETE FROM ct00history WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, stt_rec).query("DELETE FROM audit_logs WHERE record_id=@s");
     const rereadCleanup = await fetch(`${baseUrl}/vouchers/PK1/${stt_rec}`, { headers });
     if (rereadCleanup.status !== 404) throw new Error(`Cleanup TEST 3 không xác nhận được — chứng từ ${stt_rec} vẫn còn tồn tại sau khi xóa (status ${rereadCleanup.status}).`);
-    console.log('    ✓ Clean up successful (đã xác nhận xóa hẳn).');
+    console.log('    ✓ Clean up successful (đã xác nhận xóa hẳn khỏi DB thật, qua SQL trực tiếp vì API giữ lại "Đã hủy" theo thiết kế mới).');
 
 
     // --- TEST 4: CONCURRENT LOAD & CONNECTION POOL RESILIENCE ---

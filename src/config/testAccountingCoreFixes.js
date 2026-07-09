@@ -4,6 +4,8 @@
 // tài khoản chi tiết trong VoucherService, chống ghi trùng acc_events, lịch sử hạch toán đã
 // hủy, ghi sổ hàng loạt, ghi sổ tự động FX Revalue, đối chiếu tổng hợp sổ cái/sổ chi tiết.
 
+import { sql, poolPromise } from './db.js';
+
 const BASE = 'http://localhost:3000/api/v1';
 let pass = 0, fail = 0;
 const check = (name, cond, extra = '') => {
@@ -133,11 +135,20 @@ async function run() {
   const batchRes = await api(H, '/vouchers/PK1/batch-post', { method: 'POST', body: JSON.stringify({ ids: draftIds }) });
   check('Batch post trả về 200', batchRes.status === 200);
   check('Batch post: 2/2 thành công', batchRes.body?.data?.successCount === 2, JSON.stringify(batchRes.body?.data?.results));
+  // IFS-G1-VOUCHER-LIFECYCLE-T01 (2026-07-09): chứng từ ĐÃ TỪNG ghi sổ (kể cả sau khi hủy ghi
+  // sổ, quay lại Nháp) không còn xóa VẬT LÝ được qua API — DELETE chuyển sang "Đã hủy" (status
+  // 4) để giữ dấu vết, đúng Quyết định C. Dọn sạch DB thật bằng SQL trực tiếp sau khi gọi API.
+  const poolCleanup = await poolPromise;
   for (const id of draftIds) {
     const u = await api(H, `/vouchers/PK1/${id}/unpost`, { method: 'POST' });
     check(`Cleanup batch: hủy ghi sổ ${id} thành công`, u.status === 200, u.body?.error?.message);
     const d = await api(H, `/vouchers/PK1/${id}`, { method: 'DELETE' });
     check(`Cleanup batch: xóa ${id} thành công`, d.status === 200 && d.body?.success === true, d.body?.error?.message);
+    await poolCleanup.request().input('s', sql.VarChar, id).query('DELETE FROM ct11 WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, id).query('DELETE FROM ph11 WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, id).query('DELETE FROM ct00 WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, id).query('DELETE FROM ct00history WHERE stt_rec=@s');
+    await poolCleanup.request().input('s', sql.VarChar, id).query('DELETE FROM audit_logs WHERE record_id=@s');
     const r = await api(H, `/vouchers/PK1/${id}`);
     check(`Cleanup batch: xác nhận ${id} đã xóa hẳn (404)`, r.status === 404, `status=${r.status}`);
   }

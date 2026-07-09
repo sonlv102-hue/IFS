@@ -67,12 +67,14 @@ for (const id of TARGET_IDS) {
 const routes = TARGET_IDS.map((id) => NAVIGATION_REGISTRY[id].route);
 assert('4 route khác nhau từng đôi một', new Set(routes).size === 4);
 
-// 4. SHOW_DEVELOPMENT_FEATURES mặc định true — không đổi hành vi hiện tại
-assert('SHOW_DEVELOPMENT_FEATURES mặc định = true (giữ nguyên hành vi hiện tại)', SHOW_DEVELOPMENT_FEATURES === true);
+// 4. IFS-TT99-AUDIT-T01 (2026-07-09): SHOW_DEVELOPMENT_FEATURES đổi mặc định
+// thành false — không được để menu 'todo' hiện kèm "Sắp có" trong hệ thống
+// chính (yêu cầu người phụ trách). Xem docs/project-audit/ifs-tt99-status-audit.md.
+assert('SHOW_DEVELOPMENT_FEATURES mặc định = false (IFS-TT99-AUDIT-T01 — ẩn menu todo)', SHOW_DEVELOPMENT_FEATURES === false);
 
-// 5. isMenuVisible: done/partial hiển thị khi cờ bật (mặc định)
+// 5. isMenuVisible: done/partial luôn hiển thị bất kể cờ (chỉ 'todo' bị cờ chi phối)
 for (const id of TARGET_IDS) {
-  assert(`${id}: isMenuVisible() = true khi SHOW_DEVELOPMENT_FEATURES=true`, isMenuVisible(id) === true);
+  assert(`${id}: isMenuVisible() = true (done, không phụ thuộc cờ)`, isMenuVisible(id) === true);
 }
 
 // 6. payroll-slip/ar-invoice nay 'done' là do PAY-SLIP-T01/SALES-INV-T01 xác nhận
@@ -83,8 +85,10 @@ for (const id of TARGET_IDS) {
 //    làm ví dụ còn giữ 'partial' hợp lệ để đối chứng rule này vẫn hoạt động.
 assert("exception-center KHÔNG phải 'done' (chưa kiểm chứng Playwright)", getFeatureStatus('exception-center') !== 'done');
 
-// 7. Menu PARTIAL/TODO bị ẩn khi SHOW_DEVELOPMENT_FEATURES=false (tham số override thứ 2)
-assert("exception-center (partial) ẩn khi flag=false", isMenuVisible('exception-center', false) === false);
+// 7. IFS-TT99-AUDIT-T01: chỉ 'todo' (placeholder thuần) bị ẩn khi flag=false —
+// 'partial' (đã có UI + dữ liệu thật, tự nhãn "Đang hoàn thiện") KHÔNG còn bị
+// cờ này chi phối, luôn hiển thị bất kể flag (tham số override thứ 2).
+assert("exception-center (partial) VẪN hiện khi flag=false (đã có nội dung thật)", isMenuVisible('exception-center', false) === true);
 assert("1 menu todo bất kỳ ('opening-balance') ẩn khi flag=false", isMenuVisible('opening-balance', false) === false);
 // 'done' (pending-vouchers/unposted-vouchers/payroll-adjustment/payroll-slip) KHÔNG bao giờ bị ẩn bởi cờ này
 assert("pending-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('pending-vouchers', false) === true);
@@ -92,9 +96,10 @@ assert("unposted-vouchers (done) vẫn hiện khi flag=false", isMenuVisible('un
 assert("payroll-adjustment (done, PAY-ADJ-T01) vẫn hiện khi flag=false", isMenuVisible('payroll-adjustment', false) === true);
 assert("payroll-slip (done, PAY-SLIP-T01) vẫn hiện khi flag=false", isMenuVisible('payroll-slip', false) === true);
 
-// 8. Menu được phép xuất hiện trong DEV khi flag=true (đối chứng với mục 7)
+// 8. Menu vẫn hiển thị khi flag=true (đối chứng với mục 7 — 'todo' cũng hiện lại)
 assert("payroll-adjustment hiện khi flag=true", isMenuVisible('payroll-adjustment', true) === true);
 assert("payroll-slip hiện khi flag=true", isMenuVisible('payroll-slip', true) === true);
+assert("opening-balance (todo) hiện khi flag=true", isMenuVisible('opening-balance', true) === true);
 
 console.log(`\n=== Results: ${passed} passed, ${failed} failed, ${passed + failed} total ===`);
 if (failed > 0) { console.error('Một số test FAILED.'); process.exit(1); }

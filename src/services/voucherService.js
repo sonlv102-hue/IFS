@@ -1,5 +1,21 @@
 import { sql } from '../config/db.js';
 import { validateDetailAccount } from './postingEngine.js';
+import { VOUCHER_STATUS } from '../constants/voucherStatus.js';
+import { getCompanyInfoFromDB } from '../controllers/companyController.js';
+
+/**
+ * IFS-G1-VOUCHER-LIFECYCLE-T01: xác định loại chứng từ ma_ct có bắt buộc qua Chờ duyệt/Đã
+ * duyệt trước khi ghi sổ hay không — override theo ma_ct (company_settings key
+ * `require_approval_{ma_ct}`) nếu có, không thì dùng default công ty
+ * (`require_approval_default`, mặc định 'false' nếu chưa cấu hình gì).
+ */
+export async function resolveRequireApproval(maCt) {
+  const settings = await getCompanyInfoFromDB();
+  const override = settings[`require_approval_${maCt}`];
+  if (override === 'true') return true;
+  if (override === 'false') return false;
+  return settings['require_approval_default'] === 'true';
+}
 
 /**
  * Core Service xử lý Ghi sổ (Post) và Hủy ghi sổ (Unpost) cho mọi loại chứng từ
@@ -159,6 +175,9 @@ export class VoucherService {
           ps_no: 0,
           ps_co: amt,
           ma_kh: c.ma_kh || d.ma_kh || '',
+          // Lưu ý: đây là status của DÒNG ct00 (quy ước '0'/'2' riêng, luôn chỉ 2 giá trị,
+          // KHÔNG phải status vòng đời chứng từ ở header (ph11/...) đang mở rộng thành 5
+          // trạng thái — không dùng VOUCHER_STATUS ở đây để tránh nhầm 2 khái niệm khác nhau.
           status: '2',
           user_id: user
         });
@@ -216,11 +235,12 @@ export class VoucherService {
         `);
     }
 
-    // 6. Update header status to Posted ('2')
+    // 6. Update header status to Posted
     const headerTable = getHeaderTableName(ma_ct);
     await new sql.Request(transaction)
       .input('stt_rec', sql.VarChar, stt_rec)
-      .query(`UPDATE ${headerTable} SET status = '2' WHERE stt_rec = @stt_rec`);
+      .input('status', sql.Char(1), VOUCHER_STATUS.POSTED)
+      .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
   }
 
   /**
@@ -249,11 +269,14 @@ export class VoucherService {
                 WHERE stt_rec = @stt_rec AND unposted_by IS NULL`);
     }
 
-    // 2. Set header status back to Draft ('0')
+    // 2. Set header status back to Draft — luôn về Nháp bất kể trước đó có qua Chờ
+    // duyệt/Đã duyệt hay không (quyết định thiết kế: hủy ghi sổ = làm lại từ đầu, không
+    // giữ trạng thái "đã duyệt" cũ, tránh phải theo dõi thêm lịch sử duyệt).
     const headerTable = getHeaderTableName(ma_ct);
     await new sql.Request(transaction)
       .input('stt_rec', sql.VarChar, stt_rec)
-      .query(`UPDATE ${headerTable} SET status = '0' WHERE stt_rec = @stt_rec`);
+      .input('status', sql.Char(1), VOUCHER_STATUS.DRAFT)
+      .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
   }
 }
 

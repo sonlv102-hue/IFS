@@ -669,21 +669,32 @@ export function isFeatureUsable(menuId) {
 //  NAV-T04 — Feature status theo môi trường
 //  Không có bundler/build step trong dự án này (public/ phục vụ tĩnh qua
 //  Express), nên đây là 1 cờ cấu hình tường minh thay vì biến môi trường
-//  build-time. Mặc định TRUE để KHÔNG đổi hành vi hiện tại của 247 menu
-//  item (todo vẫn hiện "Sắp có", partial vẫn hiện "Đang hoàn thiện" và
-//  dùng được — đúng như đã kiểm thử/nghiệm thu trước NAV-T04). Đổi thành
-//  false khi triển khai production nghiêm ngặt muốn ẩn hẳn mọi chức năng
-//  chưa "done" — đây là quyết định vận hành, không phải quyết định trong
-//  phạm vi NAV-T04.
+//  build-time.
+//
+//  IFS-TT99-AUDIT-T01 (2026-07-09): người phụ trách yêu cầu KHÔNG được để
+//  menu hiển thị nhưng bấm vào chỉ báo "Sắp có" trong hệ thống chính —
+//  đổi mặc định thành FALSE (trước đây TRUE). 174/250 menu vẫn ở trạng
+//  thái 'todo' (chưa có backend/UI thật) — nay ẩn hẳn khỏi sidebar thay vì
+//  hiện kèm badge "Sắp có". Xem docs/project-audit/ifs-tt99-status-audit.md.
+//
+//  'partial' (4 mục: exception-center, rpt-notes, payroll-report,
+//  tool-disposal) KHÔNG bị cờ này chi phối nữa — các mục này đã có UI +
+//  dữ liệu thật (không phải placeholder rỗng như 'todo'), chỉ chưa đạt đủ
+//  10 tiêu chí "hoàn thành" (xem audit). Tự gắn nhãn rõ "Đang hoàn thiện"
+//  ngay trên sidebar — đúng lựa chọn thứ 2 mà người phụ trách cho phép
+//  ("ẩn HOẶC ghi rõ trạng thái"), nên vẫn hiển thị thay vì ẩn.
 // =====================================================
-export const SHOW_DEVELOPMENT_FEATURES = true;
+export const SHOW_DEVELOPMENT_FEATURES = false;
 
-// status 'broken'/'hidden' luôn ẩn bất kể cờ. 'todo'/'partial' ẩn khi cờ tắt.
+// status 'broken'/'hidden' luôn ẩn bất kể cờ. 'partial' luôn hiện (đã có nội
+// dung thật, tự gắn nhãn "Đang hoàn thiện"). Chỉ 'todo' (placeholder thuần,
+// chưa có gì) bị ẩn khi cờ tắt — đây là đúng nhóm menu gây ra hiện tượng
+// "Sắp có" mà IFS-TT99-AUDIT-T01 yêu cầu xử lý.
 // Tham số showDevFeatures thứ 2 (mặc định = cờ thật) chỉ để test có thể kiểm
 // tra quy tắc ẩn/hiện mà không cần mutate module-level const.
 export function isMenuVisible(menuId, showDevFeatures = SHOW_DEVELOPMENT_FEATURES) {
   const status = getFeatureStatus(menuId);
   if (status === 'broken' || status === 'hidden') return false;
-  if ((status === 'todo' || status === 'partial') && !showDevFeatures) return false;
+  if (status === 'todo' && !showDevFeatures) return false;
   return true;
 }

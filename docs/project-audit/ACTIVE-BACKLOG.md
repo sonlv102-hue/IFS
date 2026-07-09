@@ -14,7 +14,19 @@
 
 ## 🔴 P0 — Chặn triển khai
 
-*Không còn ticket P0 mở — `ACC-015-T01` và `ACC-DATA-T01` đã DONE (xem `08-acceptance-results.md` đợt 09-fix-completion-plan, `07-implementation-plan.md` ACC-P0-04/ACC-P1-04/ACC-P1-05).*
+*Không còn ticket P0 mở — `IFS-P0-1` đã DONE, xem mục P3/narrative bên dưới.*
+
+### IFS-P0-1 — Khóa kỳ kế toán (đã DONE — xem `IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01`)
+
+| Thuộc tính | Giá trị |
+| --- | --- |
+| **Mã** | IFS-P0-1 → `IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01` |
+| **Ưu tiên** | P0 |
+| **Trạng thái** | ✅ DONE (2026-07-09) |
+| **Đính chính phạm vi** | Phát hiện gốc (audit `IFS-TT99-AUDIT-T01`) liệt PK1/PT1/PC1/BC1/BN1/`bankService.js`/`closingEntryService.js` đều thiếu — SAI MỘT PHẦN, do chỉ grep `src/services/` bỏ sót tầng controller. Đọc lại `voucherController.js` xác nhận PK1/PT1/PC1/BC1/BN1 **đã được bảo vệ đầy đủ từ trước** (cả 5 thao tác). `bankService.js` không cần khóa kỳ (CRUD danh mục, không phải chứng từ). `closingEntryService.js` đã có guard riêng tương đương. **Phạm vi thật chỉ có UNC (tạo/sửa/xóa)** |
+| **Đã sửa** | `src/services/uncService.js` (thêm `assertPeriodOpen` cho create/update/delete, đồng bộ post/unpost sang cùng hàm), `src/controllers/uncController.js` (helper `bad()` truyền đúng `status`/`code`) |
+| **Test** | `testPeriodLockEnforcement.js` (mới, 23/23 PASS) — gọi thẳng API, chứng minh cả 6 loại chứng từ (PK1/PT1/PC1/BC1/BN1/UNC) đều chặn đúng khi kỳ khóa, không bypass được |
+| **Bằng chứng** | [acceptance/IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01.md), đính chính tại [ifs-tt99-status-audit.md](file:///f:/MiniERP/docs/project-audit/ifs-tt99-status-audit.md) mục 4.1 |
 
 ---
 
@@ -285,6 +297,122 @@ chính DOC-TEST-COUNT-AUDIT-T01" — không xóa lịch sử, chỉ bổ sung s�
 đó (~10-18 bộ) nằm ngoài chuỗi mốc git-verified đã thiết lập trong ticket này; nếu cần, phải mở ticket
 riêng kiểm tra thêm ~7 commit cũ hơn (`4b31265`, `f1f021d`, `38e2098`, `a2a1b8f`, `e557617`, `d39638c`,
 `e84af6d`).
+
+---
+
+## 🟣 IFS-TT99-AUDIT-T01 — Giai đoạn 0 DONE, chờ quyết định Giai đoạn 1-6
+
+Người phụ trách chỉ đạo đánh giá lại toàn bộ hệ thống theo Thông tư 99/2025/TT-BTC, dừng sửa vặt từng
+màn — nhiều menu báo "Sắp có" (ví dụ `/cash/cash-reconcile`) là vấn đề phạm vi triển khai, không phải
+lỗi UI đơn lẻ. Yêu cầu: rà soát 9 nhóm (Menu/API/DB/Hạch toán/Sổ chi tiết/Báo cáo/Phân quyền/Xuất-in/
+Test), định nghĩa "hoàn thành" 10 tiêu chí, kế hoạch 6 giai đoạn.
+
+**Giai đoạn 0 (audit + dọn menu) đã DONE (2026-07-09):**
+
+- **Dữ liệu thật**: 250 menu (không phải 247 — 3 mục mới sau 2026-07-06), 72 `done` + 4 `partial` + 174
+  `todo` (69.6%) = **30.4% dùng được**. Quỹ tiền mặt đúng 23% như người phụ trách nêu. 3 phân hệ 0%: Chi
+  phí-giá vốn, Thuế, Ngân sách & QTTC (51 menu).
+- **Sửa nguyên nhân gốc "Sắp có"**: `SHOW_DEVELOPMENT_FEATURES` (`public/navigationConfig.js`) đổi mặc
+  định `true`→`false` — 174 menu `todo` nay ẩn hẳn khỏi sidebar; 4 menu `partial` (có nội dung thật)
+  không bị ẩn, tự nhãn "Đang hoàn thiện". Xác nhận Playwright thật: 0 badge "Sắp có" còn lại, 0 console
+  error. `testNavT04ViewLoaders.js` cập nhật khớp hành vi mới, 32/32 PASS.
+- **5 khoảng trống hạ tầng dùng chung** phát hiện qua kiểm tra chéo (không audit lặp từng module): khóa
+  kỳ kế toán không thực thi ở `voucherService.js`/`closingEntryService.js`/`bankService.js` (ghi
+  `IFS-P0-1` ở mục P0 phía trên), xuất Excel/PDF chỉ 2/72 mục, in chỉ 5 chứng từ cũ + UNC + phiếu lương,
+  vòng đời 5 trạng thái chỉ có ở UNC, phân quyền chi tiết theo hành động chỉ có ở `jv`.
+- Regenerate `NAVIGATION-MATRIX.md` (lỗi thời từ 2026-07-06). Biên bản đầy đủ:
+  [ifs-tt99-status-audit.md](file:///f:/MiniERP/docs/project-audit/ifs-tt99-status-audit.md) — bảng 16
+  phân hệ, rubric 10 tiêu chí, P0/P1/P2, kế hoạch Giai đoạn 1-6 hiệu chỉnh theo thực trạng.
+
+**Cập nhật 2026-07-09 — người phụ trách đã chốt toàn bộ quyết định:** Ưu tiên 0 = sửa `IFS-P0-1`
+trước tất cả (✅ DONE, xem trên); Giai đoạn 1 = lõi kế toán dùng chung (khóa kỳ ✅, vòng đời 5
+trạng thái, phân quyền chi tiết theo hành động, audit log tập trung — còn lại); Giai đoạn 2 =
+gộp Quỹ tiền mặt + Ngân hàng (ưu tiên sớm, dùng hằng ngày); Giai đoạn 3 = Công nợ AR/AP; Giai
+đoạn 4 = Mua/Bán/Kho/Giá vốn; Giai đoạn 5 = Báo cáo; Giai đoạn 6 = Thuế (đưa vào roadmap, làm
+sau khi mua/bán/tiền/công nợ ổn định) + Ngân sách&QTTC (đưa vào roadmap, không ưu tiên trước lõi
+— chỉ cần chuẩn bị sẵn dimension). Tạm ứng/Hoàn ứng: làm phạm vi cơ bản (đề nghị/chi/theo dõi
+công nợ NV/hoàn ứng/thu-chi thêm/báo cáo số dư) ở giai đoạn đầu, hoãn phần phức tạp (công tác
+phí, hạn mức theo chức danh, duyệt nhiều cấp, mobile claim). Export/in/phân quyền/audit log: làm
+tập trung 1 lần ở hạ tầng dùng chung, không rải rác từng module.
+
+**Ticket tiếp theo đã chốt:** `IFS-G1-VOUCHER-LIFECYCLE-T01` (vòng đời 5 trạng thái) →
+`IFS-G1-ACTION-PERMISSION-T01` (phân quyền chi tiết) → `IFS-G1-AUDIT-LOG-T01` (audit log tập
+trung) → `IFS-G1-EXPORT-PRINT-FOUNDATION-T01` (hạ tầng export/in dùng chung) →
+`IFS-G2-CASH-BANK-REAL-WORKFLOW-T01` (Giai đoạn 2). Tiêu chí nghiệm thu từ nay theo 9 mục người
+phụ trách nêu (đúng nghiệp vụ kế toán, không phá khóa kỳ, không lệch sổ chi tiết/sổ cái, không
+ghi sổ sai kỳ, không sửa trực tiếp chứng từ đã ghi sổ, có phân quyền hành động, có audit log, có
+in/xuất được, có test đối chiếu số liệu thật) — không còn chỉ "menu hiện được"/"test pass".
+
+**Khoản nợ kỹ thuật Giai đoạn 1 (phát hiện từ `IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01` bổ sung
+2026-07-09):** guard khóa kỳ (`assertPeriodOpen()`) của PK1/PT1/PC1/BC1/BN1 hiện đặt ở tầng
+**controller** (`voucherController.js`), khác với UNC/kết chuyển/10 service khác đã đúng hướng đặt
+ở **service**. Rủi ro tiềm ẩn (chưa xảy ra thật, đã grep xác nhận chưa có chỗ nào gọi tắt): nếu
+sau này có code nội bộ import thẳng `VoucherService.postVoucher()`/`unpostVoucher()` bỏ qua
+controller, sẽ bypass được khóa kỳ. Cần chuyển guard xuống `VoucherService` trước khi đóng Giai
+đoạn 1 — controller chỉ nên nhận request/trả response, service mới là nơi bảo vệ nghiệp vụ (đúng
+quan điểm người phụ trách nêu). Xem
+[acceptance/IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01.md)
+mục 10.
+
+---
+
+## 🟣 IFS-G1-VOUCHER-LIFECYCLE-T01 đã DONE (2026-07-09)
+
+Phê duyệt A2 (giữ `status CHAR(1)`, thêm `1`=Chờ duyệt/`3`=Đã duyệt/`4`=Đã hủy) + B (cấu hình
+bắt buộc duyệt theo `ma_ct`, default công ty, tái dùng `company_settings`) + C (Nháp xóa vật lý
+chỉ khi đủ 4 điều kiện — chưa gửi duyệt/chưa ghi sổ/không bút toán/không bị tham chiếu — không
+đủ thì chuyển "Đã hủy").
+
+**Migration 027** (đã chạy): CHECK constraint mới trên 5 bảng `ph11/ph41/ph46/ph51/ph56.status`;
+seed `require_approval_default='false'`. Khảo sát trước khi chạy đính chính con số "20 file dùng
+status='0'/'2'" từ ticket trước — chỉ 2 file thật (`voucherController.js`/`voucherService.js`),
+18 còn lại là bảng khác dùng chung quy ước (`ct00`/`acc_events`/`fa_dep_schedules`/`ins_runs`/
+`pr_runs`/`dmtk.tk_status`).
+
+**Đã sửa:** `src/constants/voucherStatus.js` (mới), `voucherService.js` (`resolveRequireApproval()`),
+`voucherController.js` (3 handler mới submit/approve/return-to-draft, `deleteVoucher` áp 4 điều
+kiện, `postVoucher`/`batchPostVouchers` theo `canPost()`), `server.js` (3 route, dùng đúng
+vocabulary quyền có sẵn — không thêm action lạ, tránh lặp lỗ hổng fail-open kiểu AUTH-T01),
+`app.js`/`style.css` (hiện đúng nút/badge theo 5 trạng thái).
+
+**Test:** `testVoucherLifecycle.js` (mới, 37/37 PASS, đủ 12 tiêu chí × 2 chế độ, gọi thẳng API),
+cộng UI smoke test (script tạm, 5/5 PASS). 2 test cũ (`testStability.js`,
+`testAccountingCoreFixes.js`) sửa cleanup dùng SQL trực tiếp — giả định cũ "xóa=xóa vật lý hẳn"
+nay sai vì chứng từ đã từng ghi sổ chuyển "Đã hủy" thay vì mất hẳn (đúng Quyết định C, không
+phải lỗi mới). `npm test` 40 bộ — PASS 100%, chạy liền mạch, `EXIT_CODE=0`. Biên bản:
+[acceptance/IFS-G1-VOUCHER-LIFECYCLE-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-VOUCHER-LIFECYCLE-T01.md).
+
+**Nợ kỹ thuật cộng dồn Giai đoạn 1** (chưa xử lý, để dồn 1 lần trước khi đóng Giai đoạn 1): guard
+khóa kỳ + guard vòng đời của PK1/PT1/PC1/BC1/BN1 đều đang ở tầng controller, nên chuyển xuống
+`VoucherService` cùng lúc.
+
+**Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-ACTION-PERMISSION-T01` (phân quyền chi tiết theo
+hành động).
+
+---
+
+## 🟣 IFS-G1-ACTION-PERMISSION-T01 đã DONE (2026-07-09)
+
+Khảo sát phát hiện `jv.update` là quyền "chết" (có trong DB từ trước, route PUT dùng chung
+`jv.create`, chưa từng được kiểm tra) và nhóm `cash`/`bank` chỉ có `view`/`create` — mọi hành
+động khác dùng chung `create`, nghĩa là sau ticket vòng đời trước, ai tạo được phiếu cũng tự
+duyệt/tự hủy được, không phân tách nhiệm vụ (khác PK1 vốn đã có `jv.approve`/`jv.cancel` riêng).
+
+Xác nhận qua `AskUserQuestion`: gán `approve`/`cancel` mặc định chỉ cho Kế toán trưởng + Quản
+trị hệ thống (mirror `jv`); Kế toán viên chỉ nhận `update`/`delete`; Thủ quỹ không đổi.
+
+**Migration 028** (đã chạy): seed 8 permission mới (`cash`/`bank` × `update/delete/approve/
+cancel`) + gán ngay cho role trong cùng migration (tránh khóa nhầm quyền đang dùng khi deploy).
+
+**Đã sửa:** `authMiddleware.js` (`requireVoucherPermission()` mirror đủ 6 action cho cả 3 nhóm
+jv/cash/bank, thêm action `update` tách khỏi `write`), `server.js` (route PUT đổi
+`'write'`→`'update'`). Không đổi UI (nút vốn chỉ lọc theo trạng thái, không theo quyền).
+
+**Test:** `testActionPermission.js` (mới, 24/24 PASS — ma trận role×action + kịch bản thu
+hồi/khôi phục `jv.update` thật qua SQL). `npm test` 41 bộ — PASS 100%, `EXIT_CODE=0`. Biên bản:
+[acceptance/IFS-G1-ACTION-PERMISSION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/IFS-G1-ACTION-PERMISSION-T01.md).
+
+**Tiếp theo theo đúng thứ tự đã chốt:** `IFS-G1-AUDIT-LOG-T01` (audit log tập trung).
 
 ---
 

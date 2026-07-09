@@ -21,7 +21,10 @@ import { numberToWords, PRINT_CSS } from './printController.js';
 import { logAudit } from '../utils/logger.js';
 
 const ok = (res, data, code = 200) => res.status(code).json({ success: true, data });
-const bad = (res, err) => res.status(400).json({ success: false, error: { message: err.message } });
+// IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01: err.status/err.code (vd PERIOD_LOCKED, status
+// 409 từ assertPeriodOpen) phải được truyền đúng ra response — trước đây luôn ép về 400
+// và bỏ mất err.code, làm mất khả năng phân biệt "lỗi khóa kỳ" với lỗi validate thường.
+const bad = (res, err) => res.status(err.status || 400).json({ success: false, error: { code: err.code, message: err.message } });
 
 export async function getUncList(req, res) {
   try {

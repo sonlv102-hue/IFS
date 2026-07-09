@@ -1,7 +1,11 @@
 import { sql, poolPromise } from '../config/db.js';
-import { VoucherService, getHeaderTableName, getDetailTableName } from '../services/voucherService.js';
+import { VoucherService, getHeaderTableName, getDetailTableName, resolveRequireApproval } from '../services/voucherService.js';
 import { logAudit } from '../utils/logger.js';
 import { assertPeriodOpen } from '../services/periodService.js';
+import {
+  VOUCHER_STATUS, VOUCHER_STATUS_LABELS,
+  canEdit, canSubmit, canApprove, canReturnToDraft, canPost, canUnpost,
+} from '../constants/voucherStatus.js';
 
 // Helper to resolve prefix for stt_rec
 function getSttRecPrefix(maCt) {
@@ -204,9 +208,11 @@ export async function getApprovalPendingVouchers(req, res) {
 }
 
 // 1c. GET UNPOSTED VOUCHERS
-// Chứng từ kế toán chưa ghi sổ: PK1/PT1/PC1/BC1/BN1 có status='0'
-// Loại trừ: status rỗng/null (dữ liệu hỏng) — không loại trừ theo tên vì không có cột cancelled riêng
-// Ghi chú schema: status='0'=nháp, status='2'=đã ghi sổ; không có status cancelled cho nhóm này
+// Chứng từ kế toán CÓ THỂ ghi sổ: Nháp (nếu không bắt buộc duyệt) hoặc Đã duyệt.
+// IFS-G1-VOUCHER-LIFECYCLE-T01: trước đây chỉ có status='0'/'2' (nháp/đã ghi sổ); nay có
+// thêm Chờ duyệt(1)/Đã duyệt(3)/Đã hủy(4). Danh sách này phục vụ "ghi sổ hàng loạt" nên chỉ
+// lấy trạng thái THỰC SỰ ghi sổ được ngay (Nháp, Đã duyệt) — KHÔNG lấy Chờ duyệt (chưa đủ
+// điều kiện ghi sổ, đưa vào đây sẽ gây nhầm là chọn ghi sổ được) và KHÔNG lấy Đã hủy (terminal).
 export async function getUnpostedVouchers(req, res) {
   const { search, type_filter, limit = 200 } = req.query;
   const VOUCHER_TYPES = [
@@ -234,8 +240,9 @@ export async function getUnpostedVouchers(req, res) {
 
     for (const t of types) {
       const r2 = new sql.Request(pool);
-      // status='0' = nháp = chưa ghi sổ. Loại trừ status rỗng/null (dữ liệu hỏng).
-      let where = `WHERE RTRIM(ISNULL(status,'')) = '0'`;
+      // status IN ('0','3') = Nháp hoặc Đã duyệt = ghi sổ được ngay. Loại trừ NULL/rỗng
+      // (dữ liệu hỏng cũ) và '1' Chờ duyệt (chưa đủ điều kiện ghi sổ).
+      let where = `WHERE RTRIM(ISNULL(status,'')) IN ('${VOUCHER_STATUS.DRAFT}','${VOUCHER_STATUS.APPROVED}')`;
       if (searchLike) {
         r2.input('srch', sql.NVarChar, searchLike);
         where += ` AND (so_ct LIKE @srch OR dien_giai LIKE @srch)`;
@@ -405,12 +412,13 @@ export async function createVoucher(req, res) {
       .input('t_tien', sql.Numeric(19,4), tTien)
       .input('dien_giai', sql.NVarChar, dienGiai)
       .input('ma_dvcs', sql.VarChar, maDvcs)
+      .input('status', sql.Char(1), VOUCHER_STATUS.DRAFT)
       .input('user_id', sql.Int, 1);
 
     if (type === 'PK1') {
       await headRequest.query(`
         INSERT INTO ph11 (stt_rec, ma_ct, ngay_ct, ngay_lct, so_ct, t_tien, dien_giai, status, user_id, ma_dvcs, date0, date)
-        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @t_tien, @dien_giai, '0', @user_id, @ma_dvcs, GETDATE(), GETDATE())
+        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @t_tien, @dien_giai, @status, @user_id, @ma_dvcs, GETDATE(), GETDATE())
       `);
     } else {
       // Cash/Bank headers require tk (source account) and ma_kh (default partner)
@@ -420,7 +428,7 @@ export async function createVoucher(req, res) {
 
       await headRequest.query(`
         INSERT INTO ${headerTable} (stt_rec, ma_ct, ngay_ct, ngay_lct, so_ct, tk, ma_kh, t_tien, dien_giai, status, user_id, ma_dvcs, date0, date)
-        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @tk, @ma_kh, @t_tien, @dien_giai, '0', @user_id, @ma_dvcs, GETDATE(), GETDATE())
+        VALUES (@stt_rec, @ma_ct, @ngay_ct, @ngay_ct, @so_ct, @tk, @ma_kh, @t_tien, @dien_giai, @status, @user_id, @ma_dvcs, GETDATE(), GETDATE())
       `);
     }
 
@@ -521,12 +529,16 @@ export async function updateVoucher(req, res) {
   }
 
   const currentVoucher = statusCheck.recordset[0];
-  if (currentVoucher.status === '2') {
+  // IFS-G1-VOUCHER-LIFECYCLE-T01: chỉ Nháp sửa được — Chờ duyệt/Đã duyệt/Đã ghi sổ/Đã hủy
+  // đều bị chặn (trước đây chỉ chặn riêng "đã ghi sổ").
+  if (!canEdit(currentVoucher.status)) {
     return res.status(400).json({
       success: false,
       error: {
         code: 'FORBIDDEN',
-        message: 'Chứng từ đã ghi sổ. Bắt buộc phải Hủy ghi sổ (Unpost) trước khi chỉnh sửa.'
+        message: currentVoucher.status === VOUCHER_STATUS.POSTED
+          ? 'Chứng từ đã ghi sổ. Bắt buộc phải Hủy ghi sổ (Unpost) trước khi chỉnh sửa.'
+          : `Chứng từ đang ở trạng thái "${VOUCHER_STATUS_LABELS[currentVoucher.status] || currentVoucher.status}" — chỉ sửa được khi ở trạng thái Nháp.`
       }
     });
   }
@@ -664,12 +676,16 @@ export async function deleteVoucher(req, res) {
     }
 
     const currentVoucher = statusCheck.recordset[0];
-    if (currentVoucher.status === '2') {
+    // IFS-G1-VOUCHER-LIFECYCLE-T01: chỉ Nháp mới được xử lý "xóa" — Chờ duyệt/Đã duyệt/Đã
+    // ghi sổ/Đã hủy đều bị chặn (không sửa/xóa trực tiếp theo đúng bảng trạng thái đã chốt).
+    if (!canEdit(currentVoucher.status)) {
       return res.status(400).json({
         success: false,
         error: {
           code: 'FORBIDDEN',
-          message: 'Chứng từ đã ghi sổ. Không thể xóa chứng từ đang ghi sổ.'
+          message: currentVoucher.status === VOUCHER_STATUS.POSTED
+            ? 'Chứng từ đã ghi sổ. Không thể xóa chứng từ đang ghi sổ.'
+            : `Chứng từ đang ở trạng thái "${VOUCHER_STATUS_LABELS[currentVoucher.status] || currentVoucher.status}" — chỉ xóa được khi ở trạng thái Nháp.`
         }
       });
     }
@@ -683,20 +699,45 @@ export async function deleteVoucher(req, res) {
       throw lockErr;
     }
 
+    // Quyết định C (người phụ trách): Nháp chỉ được XÓA VẬT LÝ nếu đủ cả 4 điều kiện —
+    // chưa từng gửi duyệt, chưa từng ghi sổ (kể cả đã ghi sổ rồi hủy ghi sổ — vẫn còn dấu
+    // vết ở ct00history), chưa có bút toán liên quan, chưa bị chứng từ khác tham chiếu.
+    // Không đủ điều kiện -> chuyển sang "Đã hủy" (status 4) thay vì xóa, giữ lại dấu vết.
+    const everSubmitted = await new sql.Request(pool)
+      .input('t', sql.VarChar, headerTable).input('r', sql.VarChar, id)
+      .query(`SELECT COUNT(*) AS n FROM audit_logs WHERE table_name = @t AND record_id = @r AND action = 'SUBMIT'`);
+    const everPosted = await new sql.Request(pool)
+      .input('stt_rec', sql.VarChar, id)
+      .query(`SELECT
+                (SELECT COUNT(*) FROM ct00 WHERE stt_rec = @stt_rec) +
+                (SELECT COUNT(*) FROM ct00history WHERE stt_rec = @stt_rec) AS n`);
+    // Không có FK/bảng nào tham chiếu ph11/ph41/ph46/ph51/ph56 (đã xác nhận qua
+    // sys.foreign_keys trước khi thiết kế) — điều kiện "chưa bị tham chiếu" luôn thỏa với
+    // nhóm chứng từ này, không cần truy vấn thêm.
+    const canHardDelete = everSubmitted.recordset[0].n === 0 && everPosted.recordset[0].n === 0;
+
     const transaction = new sql.Transaction(pool);
     await transaction.begin();
 
-    // Delete details and header
-    await new sql.Request(transaction).input('stt_rec', sql.VarChar, id).query(`DELETE FROM ${detailTable} WHERE stt_rec = @stt_rec`);
-    await new sql.Request(transaction).input('stt_rec', sql.VarChar, id).query(`DELETE FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+    if (canHardDelete) {
+      await new sql.Request(transaction).input('stt_rec', sql.VarChar, id).query(`DELETE FROM ${detailTable} WHERE stt_rec = @stt_rec`);
+      await new sql.Request(transaction).input('stt_rec', sql.VarChar, id).query(`DELETE FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+      await logAudit(req.user.username, 'DELETE', headerTable, id, { deletedVoucher: currentVoucher }, null, req.ip);
+      await transaction.commit();
+      return res.json({ success: true, message: 'Xóa chứng từ thành công.' });
+    }
 
-    // Log Audit
-    await logAudit(req.user.username, 'DELETE', headerTable, id, { deletedVoucher: currentVoucher }, null, req.ip);
-
+    // Không đủ điều kiện xóa vật lý -> chuyển "Đã hủy", không xóa dữ liệu
+    await new sql.Request(transaction)
+      .input('stt_rec', sql.VarChar, id)
+      .input('status', sql.Char(1), VOUCHER_STATUS.CANCELLED)
+      .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
+    await logAudit(req.user.username, 'CANCEL', headerTable, id,
+      { status: currentVoucher.status }, { status: VOUCHER_STATUS.CANCELLED }, req.ip);
     await transaction.commit();
     return res.json({
       success: true,
-      message: 'Xóa chứng từ thành công.'
+      message: 'Chứng từ đã từng gửi duyệt hoặc đã từng ghi sổ — không xóa vật lý được, đã chuyển sang trạng thái "Đã hủy".',
     });
 
   } catch (err) {
@@ -708,6 +749,95 @@ export async function deleteVoucher(req, res) {
         message: 'Xóa chứng từ thất bại.'
       }
     });
+  }
+}
+
+/** Đọc header hiện tại của 1 chứng từ (dùng chung cho submit/approve/return-to-draft). */
+async function loadVoucherHeader(pool, headerTable, id) {
+  const rs = await new sql.Request(pool)
+    .input('stt_rec', sql.VarChar, id)
+    .query(`SELECT status, ngay_ct FROM ${headerTable} WHERE stt_rec = @stt_rec`);
+  return rs.recordset[0] || null;
+}
+
+// 5b. SUBMIT VOUCHER (Gửi duyệt: Nháp -> Chờ duyệt)
+export async function submitVoucher(req, res) {
+  const { type, id } = req.params;
+  const pool = await poolPromise;
+  const headerTable = getHeaderTableName(type);
+  try {
+    const header = await loadVoucherHeader(pool, headerTable, id);
+    if (!header) {
+      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Không tìm thấy chứng từ.' } });
+    }
+    if (!canSubmit(header.status)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_STATUS', message: `Chỉ gửi duyệt được từ trạng thái Nháp (hiện tại: "${VOUCHER_STATUS_LABELS[header.status] || header.status}").` }
+      });
+    }
+    await new sql.Request(pool)
+      .input('stt_rec', sql.VarChar, id).input('status', sql.Char(1), VOUCHER_STATUS.PENDING)
+      .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
+    await logAudit(req.user.username, 'SUBMIT', headerTable, id, { status: header.status }, { status: VOUCHER_STATUS.PENDING }, req.ip);
+    return res.json({ success: true, message: 'Đã gửi duyệt chứng từ.' });
+  } catch (err) {
+    console.error(`Error in submitVoucher for ${type} (${id}):`, err);
+    return res.status(500).json({ success: false, error: { code: 'SERVER_ERROR', message: 'Gửi duyệt thất bại.' } });
+  }
+}
+
+// 5c. APPROVE VOUCHER (Duyệt: Chờ duyệt -> Đã duyệt)
+export async function approveVoucher(req, res) {
+  const { type, id } = req.params;
+  const pool = await poolPromise;
+  const headerTable = getHeaderTableName(type);
+  try {
+    const header = await loadVoucherHeader(pool, headerTable, id);
+    if (!header) {
+      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Không tìm thấy chứng từ.' } });
+    }
+    if (!canApprove(header.status)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_STATUS', message: `Chỉ duyệt được từ trạng thái Chờ duyệt (hiện tại: "${VOUCHER_STATUS_LABELS[header.status] || header.status}").` }
+      });
+    }
+    await new sql.Request(pool)
+      .input('stt_rec', sql.VarChar, id).input('status', sql.Char(1), VOUCHER_STATUS.APPROVED)
+      .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
+    await logAudit(req.user.username, 'APPROVE', headerTable, id, { status: header.status }, { status: VOUCHER_STATUS.APPROVED }, req.ip);
+    return res.json({ success: true, message: 'Đã duyệt chứng từ.' });
+  } catch (err) {
+    console.error(`Error in approveVoucher for ${type} (${id}):`, err);
+    return res.status(500).json({ success: false, error: { code: 'SERVER_ERROR', message: 'Duyệt chứng từ thất bại.' } });
+  }
+}
+
+// 5d. RETURN TO DRAFT (Trả về nháp: Chờ duyệt/Đã duyệt -> Nháp)
+export async function returnVoucherToDraft(req, res) {
+  const { type, id } = req.params;
+  const pool = await poolPromise;
+  const headerTable = getHeaderTableName(type);
+  try {
+    const header = await loadVoucherHeader(pool, headerTable, id);
+    if (!header) {
+      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Không tìm thấy chứng từ.' } });
+    }
+    if (!canReturnToDraft(header.status)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'INVALID_STATUS', message: `Chỉ trả về Nháp được từ trạng thái Chờ duyệt/Đã duyệt (hiện tại: "${VOUCHER_STATUS_LABELS[header.status] || header.status}").` }
+      });
+    }
+    await new sql.Request(pool)
+      .input('stt_rec', sql.VarChar, id).input('status', sql.Char(1), VOUCHER_STATUS.DRAFT)
+      .query(`UPDATE ${headerTable} SET status = @status WHERE stt_rec = @stt_rec`);
+    await logAudit(req.user.username, 'RETURN_TO_DRAFT', headerTable, id, { status: header.status }, { status: VOUCHER_STATUS.DRAFT }, req.ip);
+    return res.json({ success: true, message: 'Đã trả chứng từ về Nháp.' });
+  } catch (err) {
+    console.error(`Error in returnVoucherToDraft for ${type} (${id}):`, err);
+    return res.status(500).json({ success: false, error: { code: 'SERVER_ERROR', message: 'Trả về nháp thất bại.' } });
   }
 }
 
@@ -733,10 +863,25 @@ export async function postVoucher(req, res) {
       });
     }
 
-    if (header.status === '2') {
+    if (header.status === VOUCHER_STATUS.POSTED) {
       return res.status(400).json({
         success: false,
         error: { code: 'ALREADY_POSTED', message: 'Chứng từ này đã được ghi sổ từ trước.' }
+      });
+    }
+
+    // IFS-G1-VOUCHER-LIFECYCLE-T01: Đã duyệt luôn ghi sổ được; Nháp chỉ ghi sổ trực tiếp
+    // được nếu loại chứng từ (ma_ct) này KHÔNG bắt buộc quy trình duyệt.
+    const requireApproval = await resolveRequireApproval(type.toUpperCase());
+    if (!canPost(header.status, requireApproval)) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'INVALID_STATUS',
+          message: requireApproval
+            ? `Loại chứng từ ${type} bắt buộc duyệt trước khi ghi sổ — chứng từ đang ở trạng thái "${VOUCHER_STATUS_LABELS[header.status] || header.status}", cần ở trạng thái Đã duyệt.`
+            : `Chứng từ đang ở trạng thái "${VOUCHER_STATUS_LABELS[header.status] || header.status}" — chỉ ghi sổ được từ Nháp hoặc Đã duyệt.`,
+        },
       });
     }
 
@@ -814,10 +959,10 @@ export async function unpostVoucher(req, res) {
       });
     }
 
-    if (header.status !== '2') {
+    if (!canUnpost(header.status)) {
       return res.status(400).json({
         success: false,
-        error: { code: 'NOT_POSTED', message: 'Chứng từ đang ở trạng thái nháp, không cần hủy ghi sổ.' }
+        error: { code: 'NOT_POSTED', message: `Chứng từ đang ở trạng thái "${VOUCHER_STATUS_LABELS[header.status] || header.status}", không phải Đã ghi sổ — không cần/không thể hủy ghi sổ.` }
       });
     }
 
@@ -886,6 +1031,7 @@ export async function batchPostVouchers(req, res) {
   const headerTable = getHeaderTableName(type);
   const detailTable = getDetailTableName(type);
   const results = [];
+  const requireApproval = await resolveRequireApproval(type.toUpperCase());
 
   for (const id of ids) {
     try {
@@ -894,7 +1040,11 @@ export async function batchPostVouchers(req, res) {
         .query(`SELECT * FROM ${headerTable} WHERE stt_rec = @stt_rec`);
       const header = headerResult.recordset[0];
       if (!header) { results.push({ id, success: false, message: 'Không tìm thấy chứng từ.' }); continue; }
-      if (header.status === '2') { results.push({ id, success: false, message: 'Đã ghi sổ từ trước.' }); continue; }
+      if (header.status === VOUCHER_STATUS.POSTED) { results.push({ id, success: false, message: 'Đã ghi sổ từ trước.' }); continue; }
+      if (!canPost(header.status, requireApproval)) {
+        results.push({ id, success: false, message: `Trạng thái "${VOUCHER_STATUS_LABELS[header.status] || header.status}" không ghi sổ được${requireApproval ? ' (loại chứng từ này bắt buộc duyệt trước)' : ''}.` });
+        continue;
+      }
 
       await assertPeriodOpen(pool, header.ngay_ct);
 

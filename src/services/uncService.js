@@ -12,7 +12,7 @@
  */
 import { sql, poolPromise } from '../config/db.js';
 import { PostingEngine } from './postingEngine.js';
-import { checkDateLocked } from './periodService.js';
+import { assertPeriodOpen } from './periodService.js';
 
 const TRANSITIONS = {
   submit:  { from: ['draft'],                        to: 'pending'   },
@@ -169,6 +169,9 @@ export async function createUnc(data, username) {
   const pool = await poolPromise;
   await assertValidPayload(pool, data);
   await assertNoDuplicateRefs(pool, data.refs);
+  // IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01: không cho tạo UNC mới với ngày hạch toán
+  // rơi vào kỳ đã khóa — áp dụng cho mọi người dùng, kể cả admin.
+  await assertPeriodOpen(pool, data.ngay_ct);
 
   const soTien = Math.round(parseFloat(data.so_tien) * 100) / 100;
   const tyGia = parseFloat(data.ty_gia || 1);
@@ -236,6 +239,12 @@ export async function updateUnc(id, data, username) {
   }
   await assertValidPayload(pool, data);
   await assertNoDuplicateRefs(pool, data.refs, id);
+  // IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01: kiểm tra cả ngày hạch toán hiện tại lẫn
+  // ngày mới định sửa sang — cùng cách voucherController.updateVoucher đã làm cho
+  // PK1/PT1/PC1/BC1/BN1, tránh vừa "chuyển chứng từ ra khỏi kỳ khóa" vừa "chuyển
+  // chứng từ vào kỳ đã khóa" đều lọt qua nếu chỉ kiểm tra 1 chiều.
+  await assertPeriodOpen(pool, header.ngay_ct);
+  await assertPeriodOpen(pool, data.ngay_ct);
 
   const soTien = Math.round(parseFloat(data.so_tien) * 100) / 100;
   const tyGia = parseFloat(data.ty_gia || 1);
@@ -296,6 +305,9 @@ export async function deleteUnc(id) {
   if (header.status !== 'draft') {
     throw new Error(`Chỉ xóa được UNC ở trạng thái Nháp. UNC ${header.so_unc} đang "${UNC_STATUS_LABELS[header.status]}" — hãy dùng Hủy.`);
   }
+  // IFS-G1-P0-LOCK-PERIOD-ENFORCEMENT-T01: không cho xóa UNC có ngày hạch toán
+  // rơi vào kỳ đã khóa.
+  await assertPeriodOpen(pool, header.ngay_ct);
   await pool.request().input('id', sql.Int, id)
     .query('DELETE FROM bank_payment_orders WHERE id = @id'); // refs xóa theo CASCADE
   return { id, so_unc: header.so_unc };
@@ -337,10 +349,7 @@ export async function postUnc(id, username) {
     throw new Error(`Chỉ ghi sổ UNC đã thanh toán. UNC ${header.so_unc} đang "${UNC_STATUS_LABELS[header.status]}".`);
   }
 
-  const lock = await checkDateLocked(pool, header.ngay_ct);
-  if (lock.locked) {
-    throw new Error(`Kỳ kế toán ${lock.period.period_month}/${lock.period.period_year} đã khóa — không thể ghi sổ ngày ${new Date(header.ngay_ct).toLocaleDateString('vi-VN')}.`);
-  }
+  await assertPeriodOpen(pool, header.ngay_ct);
 
   const tx = new sql.Transaction(await poolPromise);
   await tx.begin();
@@ -387,10 +396,7 @@ export async function unpostUnc(id, username) {
     throw new Error(`UNC ${header.so_unc} chưa ghi sổ — không thể hủy ghi sổ.`);
   }
 
-  const lock = await checkDateLocked(pool, header.ngay_ct);
-  if (lock.locked) {
-    throw new Error(`Kỳ kế toán ${lock.period.period_month}/${lock.period.period_year} đã khóa — không thể hủy ghi sổ.`);
-  }
+  await assertPeriodOpen(pool, header.ngay_ct);
 
   const tx = new sql.Transaction(await poolPromise);
   await tx.begin();

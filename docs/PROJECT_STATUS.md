@@ -1,6 +1,14 @@
 # MiniERP — Trạng thái Dự án
 
 > **Cập nhật:** 2026-07-05 (Rà soát toàn hệ thống — xem `docs/project-audit/`; BANK-MASTER + BANK-UNC mới) | **Môi trường dev:** `MinERP_DEV` | **Server:** Node.js + Express + SQL Server
+>
+> **2026-07-09 — IFS-TT99-AUDIT-T01:** đánh giá lại toàn bộ hệ thống theo Thông tư 99/2025/TT-BTC (chỉ
+> đạo người phụ trách). Kết quả thật: 250 menu, chỉ **30.4% dùng được** (72 `done` + 4 `partial` + 174
+> `todo`) — các bảng "Đã hoàn thành" bên dưới liệt kê đúng phần ĐÃ CÓ nhưng **không phản ánh tỷ lệ hoàn
+> thành toàn hệ thống**. Đã sửa nguyên nhân gốc menu hiện "Sắp có" (`SHOW_DEVELOPMENT_FEATURES=false`).
+> Phát hiện P0 mới: khóa kỳ kế toán chưa được kiểm tra ở đường ghi sổ PK1/PT1/PC1/BC1/BN1. Chi tiết đầy
+> đủ (rubric 10 tiêu chí, bảng 16 phân hệ, kế hoạch Giai đoạn 1-6):
+> [ifs-tt99-status-audit.md](file:///f:/MiniERP/docs/project-audit/ifs-tt99-status-audit.md).
 
 ---
 

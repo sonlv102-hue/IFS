@@ -1892,26 +1892,46 @@ document.addEventListener('DOMContentLoaded', () => {
     if (items && items.length > 0) {
       items.forEach(v => {
         const dateStr = new Date(v.ngay_ct).toLocaleDateString('vi-VN');
-        const statusBadge = v.status === '2' 
-          ? '<span class="status-badge status-posted"><i class="fa-solid fa-check-double"></i> Đã ghi sổ</span>'
-          : '<span class="status-badge status-draft"><i class="fa-solid fa-pencil"></i> Bản nháp</span>';
-        
+        // IFS-G1-VOUCHER-LIFECYCLE-T01: 5 trạng thái (trước đây chỉ 2 — Nháp/Đã ghi sổ).
+        const statusMeta = {
+          '0': { cls: 'status-draft',    icon: 'fa-pencil',        label: 'Nháp' },
+          '1': { cls: 'status-pending',  icon: 'fa-clock',         label: 'Chờ duyệt' },
+          '3': { cls: 'status-approved', icon: 'fa-circle-check',  label: 'Đã duyệt' },
+          '2': { cls: 'status-posted',   icon: 'fa-check-double',  label: 'Đã ghi sổ' },
+          '4': { cls: 'status-cancelled',icon: 'fa-ban',           label: 'Đã hủy' },
+        }[v.status] || { cls: 'status-draft', icon: 'fa-pencil', label: 'Nháp' };
+        const statusBadge = `<span class="status-badge ${statusMeta.cls}"><i class="fa-solid ${statusMeta.icon}"></i> ${statusMeta.label}</span>`;
+
         let actionButtons = `
           <button class="btn-action btn-view-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-eye"></i> Xem</button>
           <button class="btn-action btn-print-tx style-custom-367" data-id="${v.stt_rec}" title="In chứng từ"><i class="fa-solid fa-print"></i></button>
         `;
 
-        if (v.status !== '2') {
+        // Chỉ hiện đúng nút hợp lệ theo trạng thái hiện tại — không hiện nút sai trạng thái
+        // (backend vẫn chặn nếu cố tình gọi API thẳng, đây chỉ là UX, không phải bảo mật).
+        if (v.status === '0') {
           actionButtons += `
             <button class="btn-action btn-edit-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-pen-to-square"></i> Sửa</button>
+            <button class="btn-action btn-submit btn-submit-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-paper-plane"></i> Gửi duyệt</button>
             <button class="btn-action btn-post btn-post-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-folder-open"></i> Ghi sổ</button>
             <button class="btn-action btn-delete btn-delete-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-trash"></i> Xóa</button>
           `;
-        } else {
+        } else if (v.status === '1') {
+          actionButtons += `
+            <button class="btn-action btn-post btn-approve-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-check"></i> Duyệt</button>
+            <button class="btn-action btn-delete btn-return-draft-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-rotate-left"></i> Trả về nháp</button>
+          `;
+        } else if (v.status === '3') {
+          actionButtons += `
+            <button class="btn-action btn-post btn-post-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-folder-open"></i> Ghi sổ</button>
+            <button class="btn-action btn-delete btn-return-draft-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-rotate-left"></i> Trả về nháp</button>
+          `;
+        } else if (v.status === '2') {
           actionButtons += `
             <button class="btn-action btn-unpost btn-unpost-tx" data-id="${v.stt_rec}"><i class="fa-solid fa-reply"></i> Hủy ghi sổ</button>
           `;
         }
+        // status '4' Đã hủy: không có nút thao tác nào khác ngoài Xem/In
 
         let refCol = '';
         if (type !== 'PK1') {
@@ -2031,6 +2051,18 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', () => runVoucherAction(type, btn.getAttribute('data-id'), 'unpost', 'hủy ghi sổ'));
     });
 
+    document.querySelectorAll('.btn-submit-tx').forEach(btn => {
+      btn.addEventListener('click', () => runVoucherAction(type, btn.getAttribute('data-id'), 'submit', 'gửi duyệt'));
+    });
+
+    document.querySelectorAll('.btn-approve-tx').forEach(btn => {
+      btn.addEventListener('click', () => runVoucherAction(type, btn.getAttribute('data-id'), 'approve', 'duyệt'));
+    });
+
+    document.querySelectorAll('.btn-return-draft-tx').forEach(btn => {
+      btn.addEventListener('click', () => runVoucherAction(type, btn.getAttribute('data-id'), 'return-to-draft', 'trả về nháp'));
+    });
+
     document.querySelectorAll('.btn-delete-tx').forEach(btn => {
       btn.addEventListener('click', () => runVoucherAction(type, btn.getAttribute('data-id'), 'delete', 'xóa'));
     });
@@ -2071,9 +2103,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const { header, details } = result.data;
       
       const dateStr = new Date(header.ngay_ct).toLocaleDateString('vi-VN');
-      const statusLabel = header.status === '2' 
-        ? '<span class="status-badge status-posted"><i class="fa-solid fa-check-double"></i> Đã ghi sổ (Posted)</span>'
-        : '<span class="status-badge status-draft"><i class="fa-solid fa-pencil"></i> Bản nháp (Draft)</span>';
+      const detailStatusMeta = {
+        '0': { cls: 'status-draft',     icon: 'fa-pencil',       label: 'Nháp' },
+        '1': { cls: 'status-pending',   icon: 'fa-clock',        label: 'Chờ duyệt' },
+        '3': { cls: 'status-approved',  icon: 'fa-circle-check', label: 'Đã duyệt' },
+        '2': { cls: 'status-posted',    icon: 'fa-check-double', label: 'Đã ghi sổ' },
+        '4': { cls: 'status-cancelled', icon: 'fa-ban',          label: 'Đã hủy' },
+      }[header.status] || { cls: 'status-draft', icon: 'fa-pencil', label: 'Nháp' };
+      const statusLabel = `<span class="status-badge ${detailStatusMeta.cls}"><i class="fa-solid ${detailStatusMeta.icon}"></i> ${detailStatusMeta.label}</span>`;
 
       let headerFields = '';
       if (type !== 'PK1') {

@@ -3,6 +3,17 @@
 Ngày lập: 2026-07-06
 Phạm vi: rà soát kiến trúc menu/route/view/tab toàn bộ MiniERP (247 menu item, 16 phân hệ) sau khi phát hiện lỗi "nhiều menu con mở cùng 1 màn hình" trong phân hệ Tài sản cố định.
 
+> **Cập nhật IFS-TT99-AUDIT-T01 (2026-07-09):** bảng mục 5 và số liệu mục 6 đã **regenerate lại từ
+> `public/navigationConfig.js` hiện tại** (script tạm, không commit — đối chiếu trực tiếp
+> `MENU_CONFIG`/`FEATURE_REGISTRY`, không gõ tay) — bảng cũ lập 2026-07-06 đã lỗi thời, sai lệch với
+> nhiều ticket hoàn thành sau đó (SALES-INV-T01, PUR-INV-MIN-T01, PUR-ALLOC-T01, SALE-DISC-T01,
+> SALE-QUOTE-T01, PAY-ADJ-T01, PAY-SLIP-T01, Automation Batch A/B...). Tổng số menu nay là **250**
+> (không còn 247 — 3 mục mới: `exception-center`, `ar-quote`, `ar-discount`). Đồng thời
+> `SHOW_DEVELOPMENT_FEATURES` đổi mặc định `true` → `false`: menu `'todo'` (174/250) nay **ẩn hẳn khỏi
+> sidebar** thay vì hiện kèm badge "Sắp có" — `'partial'` (4 mục) vẫn hiển thị vì đã có nội dung thật.
+> Xem phân tích đầy đủ (rubric 9 tiêu chí, P0/P1/P2, kế hoạch) tại
+> [ifs-tt99-status-audit.md](file:///f:/MiniERP/docs/project-audit/ifs-tt99-status-audit.md).
+
 > **Cập nhật NAV-T04 (2026-07-06):** `pending-vouchers`, `unposted-vouchers`, `payroll-adjustment`,
 > `payroll-slip` từng bị đánh dấu `done`/`VALID` trong bảng dưới nhưng thực tế 4 view loader tương
 > ứng (`loadApprovalPendingView`, `loadUnpostedVouchersView`, `loadPayAdjView`, `loadPaySlipView`)
@@ -90,7 +101,7 @@ không phân biệt nội dung" như payroll/insurance, mà là 1 view được 
 
 Ngoài ra có 5 cặp **alias có chủ đích** (route khác nhau, cùng trỏ đúng 1 nội dung — không phải lỗi): `dashboard`↔`rpt-dashboard`, `accounts`↔`setup-coa`, `trial-balance`↔`rpt-trial-balance`, `cash-ledger`↔`rpt-cash-ledger`, `general-journal`↔`rpt-general-journal`.
 
-## 5. Bảng kiểm kê đầy đủ (247 menu item)
+## 5. Bảng kiểm kê đầy đủ (250 menu item — regenerate 2026-07-09, xem ghi chú đầu file)
 
 Cột **Kết quả** chỉ dùng 5 giá trị:
 
@@ -107,6 +118,7 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Tổng quan kế toán | dashboard | Dashboard kế toán | | /overview/dashboard | dashboard | | Có | done | ALIAS_OK |
 | Tổng quan kế toán | accounting-flow | Luồng kế toán thực tế | | /overview/accounting-flow | accounting-flow | | Có | done | VALID |
 | Tổng quan kế toán | reconcile-close | Đối chiếu & Khóa sổ | | /overview/reconcile-close | reconcile-close | | Có | done | VALID |
+| Tổng quan kế toán | exception-center | Hàng chờ ngoại lệ kế toán | | /overview/exception-center | exception-center | | Có | partial | VALID |
 | Tổng quan kế toán | pending-vouchers | UNC chờ duyệt | | /overview/pending-vouchers | pending-vouchers | | Có | done | VALID |
 | Tổng quan kế toán | unposted-vouchers | Chứng từ chưa ghi sổ | | /overview/unposted-vouchers | unposted-vouchers | | Có | done | VALID |
 | Tổng quan kế toán | balance-alert..quick-access | *(7 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
@@ -114,21 +126,33 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Quỹ tiền mặt | cash-payment | Phiếu chi | | /cash/cash-payment | cash | | Có | done | VALID |
 | Quỹ tiền mặt | cash-receipt-other..cash-reconcile | *(8 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Quỹ tiền mặt | cash-ledger | Sổ quỹ tiền mặt | | /cash/cash-ledger | cash-ledger | | Có | done | ALIAS_OK |
-| Quỹ tiền mặt | cash-daily-report | Báo cáo thu chi theo ngày | | /cash/cash-daily-report | cash-daily-report | | Không | todo | TODO |
-| Quỹ tiền mặt | cash-balance-report | Số dư quỹ theo loại tiền & đơn vị | | /cash/cash-balance-report | cash-balance-report | | Không | todo | TODO |
+| Quỹ tiền mặt | cash-daily-report..cash-balance-report | *(2 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Ngân hàng | bank-credit | Báo Có | | /bank/bank-credit | bank | | Có | done | VALID |
 | Ngân hàng | bank-debit | Báo Nợ | | /bank/bank-debit | bank | | Có | done | VALID |
 | Ngân hàng | bank-accounts | Danh mục TK ngân hàng | | /bank/bank-accounts | bank-accounts | | Có | done | VALID |
 | Ngân hàng | bank-transfer-order | Ủy nhiệm chi | | /bank/bank-transfer-order | bank-unc | | Có | done | VALID |
-| Ngân hàng | bank-deposit-slip..bank-ledger | *(9 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Ngân hàng | bank-deposit-slip..bank-interest | *(5 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Ngân hàng | bank-statement-import | Nhập sao kê ngân hàng | | /bank/bank-statement-import | bank-statement-import | | Có | done | VALID |
+| Ngân hàng | bank-reconcile | Đối chiếu sao kê | | /bank/bank-reconcile | bank-reconcile | | Có | done | VALID |
+| Ngân hàng | bank-unmatched..bank-ledger | *(2 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Ngân hàng | bank-balance-report | Số dư tài khoản ngân hàng | | /bank/bank-balance-report | bank-accounts | | Có | done | VALID |
-| Ngân hàng | bank-credit-limit | Theo dõi hạn mức tín dụng | | /bank/bank-credit-limit | bank-credit-limit | | Không | todo | TODO |
+| Ngân hàng | bank-credit-limit | *(1 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Công nợ phải thu — AR | ar-customers | Danh sách khách hàng | | /ar/ar-customers | partners | | Có | done | SHARED_VIEW_DEFERRED |
-| Công nợ phải thu — AR | ar-vouchers..ar-summary | *(16 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Công nợ phải thu — AR | ar-vouchers | *(1 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Công nợ phải thu — AR | ar-quote | Báo giá bán hàng | | /ar/ar-quote | ar-quote | | Có | done | VALID |
+| Công nợ phải thu — AR | ar-invoice | Hóa đơn bán hàng cần hạch toán | | /ar/ar-invoice | ar-invoice | | Có | done | VALID |
+| Công nợ phải thu — AR | ar-discount | Giảm giá hàng bán sau ghi sổ | | /ar/ar-discount | ar-discount | | Có | done | VALID |
+| Công nợ phải thu — AR | ar-collection..ar-summary | *(14 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Công nợ phải trả — AP | ap-vendors | Danh sách nhà cung cấp | | /ap/ap-vendors | partners | | Có | done | SHARED_VIEW_DEFERRED |
-| Công nợ phải trả — AP | ap-vouchers..ap-summary | *(16 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Kế toán kho & HTK | inv-receipt-post..inv-slow-moving | *(16 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Chi phí và giá vốn | cost-vouchers..cogs-report | *(23 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Công nợ phải trả — AP | ap-vouchers | *(1 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Công nợ phải trả — AP | ap-invoice | Hóa đơn mua hàng cần hạch toán | | /ap/ap-invoice | ap-invoice | | Có | done | VALID |
+| Công nợ phải trả — AP | ap-payment..ap-summary | *(14 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Kế toán kho & HTK | inv-receipt-post..inv-import-cost | *(7 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Kế toán kho & HTK | inv-cost-alloc | Phân bổ chi phí mua hàng | | /inventory/inv-cost-alloc | inv-cost-alloc | | Có | done | VALID |
+| Kế toán kho & HTK | inv-cost-method..inv-slow-moving | *(8 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
+| Chi phí và giá vốn / Quản lý chi phí | cost-vouchers..cost-accrued | *(9 chức năng chưa triển khai)* | Quản lý chi phí | | | | Không | todo | TODO |
+| Chi phí và giá vốn / Kế toán sản xuất | cost-material..cost-variance | *(8 chức năng chưa triển khai)* | Kế toán sản xuất | | | | Không | todo | TODO |
+| Chi phí và giá vốn / Giá vốn | cogs-sale..cogs-report | *(6 chức năng chưa triển khai)* | Giá vốn | | | | Không | todo | TODO |
 | Tiền lương | payroll-employees | Hồ sơ nhân viên | | /payroll/employees | payroll | employees | Có | done | VALID |
 | Tiền lương | payroll-import | Nhập dữ liệu chấm công | | /payroll/import | payroll | import | Có | done | VALID |
 | Tiền lương | payroll-timesheet | Bảng công tháng | | /payroll/timesheet | payroll | timesheet | Có | done | VALID |
@@ -136,9 +160,9 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Tiền lương | payroll-sheet | Bảng thanh toán lương | | /payroll/sheet | payroll | sheet | Có | done | VALID |
 | Tiền lương | payroll-post | Hạch toán tiền lương | | /payroll/post | payroll | post | Có | done | VALID |
 | Tiền lương | payroll-shift..payroll-bonus | *(3 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Tiền lương | payroll-adjustment | Điều chỉnh công | | /payroll/payroll-adjustment | payroll-adjustment | | Có | partial | VALID |
-| Tiền lương | payroll-slip | Phiếu lương cá nhân | | /payroll/payroll-slip | payroll-slip | | Có | partial | VALID |
-| Tiền lương | payroll-report | Báo cáo tổng hợp tiền lương | | /payroll/payroll-report | payroll-report | | Không | todo | TODO |
+| Tiền lương | payroll-adjustment | Điều chỉnh công | | /payroll/payroll-adjustment | payroll-adjustment | | Có | done | VALID |
+| Tiền lương | payroll-slip | Phiếu lương cá nhân | | /payroll/payroll-slip | payroll-slip | | Có | done | VALID |
+| Tiền lương | payroll-report | Báo cáo tổng hợp tiền lương | | /payroll/payroll-report | payroll-report | | Có | partial | VALID |
 | BHXH và Công đoàn | ins-rate | Tỷ lệ đóng theo phiên bản | | /insurance/rate | insurance | rate | Có | done | VALID |
 | BHXH và Công đoàn | ins-run | Phiên tính bảo hiểm tháng | | /insurance/run | insurance | run | Có | done | VALID |
 | BHXH và Công đoàn | ins-reconcile | Đối chiếu với bảng lương | | /insurance/reconcile | insurance | reconcile | Có | done | VALID |
@@ -165,12 +189,10 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Kế toán tổng hợp | jv | Phiếu kế toán (PK1) | | /general-ledger/jv | jv | | Có | done | VALID |
 | Kế toán tổng hợp | general-journal | Sổ nhật ký chung | | /general-ledger/general-journal | general-journal | | Có | done | ALIAS_OK |
 | Kế toán tổng hợp | accounts | Danh mục tài khoản | | /general-ledger/accounts | accounts | | Có | done | ALIAS_OK |
-| Kế toán tổng hợp | opening-balance | Số dư đầu kỳ | | /general-ledger/opening-balance | opening-balance | | Không | todo | TODO |
-| Kế toán tổng hợp | periodic-entry | Bút toán định kỳ | | /general-ledger/periodic-entry | periodic-entry | | Không | todo | TODO |
+| Kế toán tổng hợp | opening-balance..periodic-entry | *(2 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Kế toán tổng hợp | fx-revalue | Đánh giá lại ngoại tệ | | /general-ledger/fx-revalue | fx-revalue | | Có | done | VALID |
 | Kế toán tổng hợp | closing-entries | Kết chuyển cuối kỳ | | /general-ledger/closing-entries | closing-entries | | Có | done | VALID |
-| Kế toán tổng hợp | balance-check | Kiểm tra cân đối tài khoản | | /general-ledger/balance-check | balance-check | | Không | todo | TODO |
-| Kế toán tổng hợp | detail-vs-summary | Đối chiếu sổ chi tiết & tổng hợp | | /general-ledger/detail-vs-summary | detail-vs-summary | | Không | todo | TODO |
+| Kế toán tổng hợp | balance-check..detail-vs-summary | *(2 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Kế toán tổng hợp | unposted-list | Chứng từ chưa ghi sổ | | /general-ledger/unposted-list | unposted-vouchers | | Có | done | VALID |
 | Kế toán tổng hợp | batch-post | Ghi sổ hàng loạt | | /general-ledger/batch-post | batch-post | | Có | done | VALID |
 | Kế toán tổng hợp | batch-unpost..period-open | *(3 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
@@ -178,19 +200,21 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 | Kế toán tổng hợp | audit-logs | Nhật ký thay đổi | | /general-ledger/audit-logs | audit-logs | | Có | done | VALID |
 | Kế toán tổng hợp | reversal-history | Lịch sử hạch toán đã hủy | | /general-ledger/reversal-history | reversal-history | | Có | done | VALID |
 | Ngân sách & Quản trị TC | budget-annual..budget-analysis | *(14 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Báo cáo | tt200 | Bảng cân đối kế toán (B01) | Báo cáo tài chính TT99 | /reports/tt200 | tt200 | | Có | done | VALID |
-| Báo cáo | bctc-b02 | Bảng CĐKT (B02-TT200) | Báo cáo tài chính TT99 | /reports/bctc-b02 | bctc-b02 | | Có | done | VALID |
-| Báo cáo | bctc-b03 | Kết quả HĐKD (B03-TT200) | Báo cáo tài chính TT99 | /reports/bctc-b03 | bctc-b03 | | Có | done | VALID |
-| Báo cáo | rpt-income..rpt-notes | *(3 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Báo cáo | rpt-trial-balance | Bảng cân đối số phát sinh | Báo cáo tài chính TT99 | /reports/rpt-trial-balance | trial-balance | | Có | done | ALIAS_OK |
-| Báo cáo | rpt-general-journal | Sổ nhật ký chung | Sổ kế toán | /reports/rpt-general-journal | general-journal | | Có | done | ALIAS_OK |
-| Báo cáo | rpt-cash-ledger | Sổ chi tiết tài khoản | Sổ kế toán | /reports/rpt-cash-ledger | cash-ledger | | Có | done | ALIAS_OK |
-| Báo cáo | ar-ledger | Sổ công nợ phải thu (131) | Sổ kế toán | /reports/ar-ledger | ar-ledger | | Có | done | VALID |
-| Báo cáo | ap-ledger | Sổ công nợ phải trả (331) | Sổ kế toán | /reports/ap-ledger | ap-ledger | | Có | done | VALID |
-| Báo cáo | rpt-cash-book..rpt-inv-slow | *(11 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
-| Báo cáo | rpt-dashboard | Dashboard quản trị tài chính | Báo cáo quản trị | /reports/rpt-dashboard | dashboard | | Có | done | ALIAS_OK |
+| Báo cáo / Báo cáo tài chính TT99 | tt200 | Bảng cân đối kế toán (B01) | Báo cáo tài chính TT99 | /reports/tt200 | tt200 | | Có | done | VALID |
+| Báo cáo / Báo cáo tài chính TT99 | bctc-b02 | Bảng CĐKT (B02-TT200) | Báo cáo tài chính TT99 | /reports/bctc-b02 | bctc-b02 | | Có | done | VALID |
+| Báo cáo / Báo cáo tài chính TT99 | bctc-b03 | Kết quả HĐKD (B03-TT200) | Báo cáo tài chính TT99 | /reports/bctc-b03 | bctc-b03 | | Có | done | VALID |
+| Báo cáo / Báo cáo tài chính TT99 | rpt-income..rpt-cashflow | *(2 chức năng chưa triển khai)* | Báo cáo tài chính TT99 | | | | Không | todo | TODO |
+| Báo cáo / Báo cáo tài chính TT99 | rpt-notes | Thuyết minh BCTC | Báo cáo tài chính TT99 | /reports/rpt-notes | rpt-notes | | Có | partial | VALID |
+| Báo cáo / Báo cáo tài chính TT99 | rpt-trial-balance | Bảng cân đối số phát sinh | Báo cáo tài chính TT99 | /reports/rpt-trial-balance | trial-balance | | Có | done | ALIAS_OK |
+| Báo cáo / Sổ kế toán | rpt-general-journal | Sổ nhật ký chung | Sổ kế toán | /reports/rpt-general-journal | general-journal | | Có | done | ALIAS_OK |
+| Báo cáo / Sổ kế toán | rpt-cash-ledger | Sổ chi tiết tài khoản | Sổ kế toán | /reports/rpt-cash-ledger | cash-ledger | | Có | done | ALIAS_OK |
+| Báo cáo / Sổ kế toán | ar-ledger | Sổ công nợ phải thu (131) | Sổ kế toán | /reports/ar-ledger | ar-ledger | | Có | done | VALID |
+| Báo cáo / Sổ kế toán | ap-ledger | Sổ công nợ phải trả (331) | Sổ kế toán | /reports/ap-ledger | ap-ledger | | Có | done | VALID |
+| Báo cáo / Sổ kế toán | rpt-cash-book..rpt-prod-ledger | *(5 chức năng chưa triển khai)* | Sổ kế toán | | | | Không | todo | TODO |
+| Báo cáo / Báo cáo quản trị | rpt-revenue-product..rpt-inv-slow | *(6 chức năng chưa triển khai)* | Báo cáo quản trị | | | | Không | todo | TODO |
+| Báo cáo / Báo cáo quản trị | rpt-dashboard | Dashboard quản trị tài chính | Báo cáo quản trị | /reports/rpt-dashboard | dashboard | | Có | done | ALIAS_OK |
 | Thiết lập kế toán | setup-company | Thiết lập doanh nghiệp | | /settings/setup-company | setup-company | | Có | done | VALID |
-| Thiết lập kế toán | setup-fiscal-year | Năm tài chính | | /settings/setup-fiscal-year | setup-fiscal-year | | Không | todo | TODO |
+| Thiết lập kế toán | setup-fiscal-year | *(1 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
 | Thiết lập kế toán | setup-period | Kỳ kế toán | | /settings/setup-period | setup-period | | Có | done | VALID |
 | Thiết lập kế toán | setup-coa | Hệ thống tài khoản | | /settings/setup-coa | accounts | | Có | done | ALIAS_OK |
 | Thiết lập kế toán | setup-default-acc..setup-dept | *(3 chức năng chưa triển khai)* | | | | | Không | todo | TODO |
@@ -203,13 +227,16 @@ Các dải TODO liên tiếp trong cùng 1 phân hệ được gộp 1 dòng cho
 
 | Kết quả | Số lượng | Ghi chú |
 | --- | --- | --- |
-| VALID | 54 | gồm 15 màn hình TSCĐ+CCDC + 4 màn hình cash/bank (NAV-T03) + 6 Tiền lương + 4 BHXH/Công đoàn (NAV-T01/T02, 2026-07-06) |
+| VALID (gồm cả `done` và `partial`) | 64 | 60 `done` + 4 `partial` (`exception-center`, `payroll-report`, `tool-disposal`, `rpt-notes` — đã có UI/dữ liệu thật, chưa đạt đủ tiêu chí "hoàn thành") |
 | ALIAS_OK | 10 | 5 cặp alias có chủ đích, không phải lỗi |
 | SHARED_VIEW_DEFERRED | 2 | chỉ còn ar-customers/ap-vendors (dùng chung view `partners`) — chưa sửa nội dung |
-| TODO | 181 | chưa triển khai, đã ẩn khỏi luồng thao tác (badge "Trong backlog") |
+| TODO | 174 | chưa triển khai — **nay ẩn hẳn khỏi sidebar** (IFS-TT99-AUDIT-T01, 2026-07-09: `SHOW_DEVELOPMENT_FEATURES=false`), không còn hiện badge "Sắp có" |
 | NO_HANDLER | 0 | không phát sinh sau khi sửa |
-| **Tổng** | **247** | |
+| **Tổng** | **250** | +3 so với 247 gốc: `exception-center`, `ar-quote`, `ar-discount` (mục mới từ các ticket sau 2026-07-06) |
 | Trùng `id` phát hiện & đã sửa | 3 | trial-balance, general-journal, cash-ledger (đổi tên bản sao ở nhóm Báo cáo) |
 | Trùng route phát hiện | 0 | route nay sinh tự động theo `{group}/{id}`, duy nhất theo cấu trúc |
 
-Nguồn dữ liệu: sinh tự động từ `public/navigationConfig.js` bằng test `src/config/testNavigationRegistry.js` (chạy `npm test` để tái kiểm tra bất kỳ lúc nào — không cần cập nhật tay bảng này trừ khi thêm/sửa menu).
+Nguồn dữ liệu: bảng trên regenerate 2026-07-09 trực tiếp từ `public/navigationConfig.js` (script tạm,
+không commit). `src/config/testNavigationRegistry.js` (`npm test`) kiểm tra CẤU TRÚC (id/route/view duy
+nhất, không dangling key...) nhưng KHÔNG tự in ra bảng markdown này — cần regenerate tay (hoặc viết
+script) mỗi khi muốn làm mới bảng, không phải hoàn toàn tự động như ghi chú cũ.

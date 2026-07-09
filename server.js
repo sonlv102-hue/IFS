@@ -28,6 +28,9 @@ import {
   createVoucher,
   updateVoucher,
   deleteVoucher,
+  submitVoucher,
+  approveVoucher,
+  returnVoucherToDraft,
   postVoucher,
   unpostVoucher,
   batchPostVouchers
@@ -181,8 +184,11 @@ app.get('/api/v1/vouchers/unposted',         authenticateToken, requirePermissio
 app.get('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('view'), getVouchers);
 app.get('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('view'), getVoucherById);
 app.post('/api/v1/vouchers/:type', authenticateToken, requireVoucherPermission('write'), createVoucher);
-app.put('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('write'), updateVoucher);
+app.put('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('update'), updateVoucher);
 app.delete('/api/v1/vouchers/:type/:id', authenticateToken, requireVoucherPermission('delete'), deleteVoucher);
+app.post('/api/v1/vouchers/:type/:id/submit', authenticateToken, requireVoucherPermission('write'), submitVoucher);
+app.post('/api/v1/vouchers/:type/:id/approve', authenticateToken, requireVoucherPermission('approve'), approveVoucher);
+app.post('/api/v1/vouchers/:type/:id/return-to-draft', authenticateToken, requireVoucherPermission('cancel'), returnVoucherToDraft);
 app.post('/api/v1/vouchers/:type/:id/post', authenticateToken, requireVoucherPermission('approve'), postVoucher);
 app.post('/api/v1/vouchers/:type/:id/unpost', authenticateToken, requireVoucherPermission('cancel'), unpostVoucher);
 app.post('/api/v1/vouchers/:type/batch-post', authenticateToken, requireVoucherPermission('approve'), batchPostVouchers);

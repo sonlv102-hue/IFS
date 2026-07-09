@@ -95,15 +95,27 @@ export function requireVoucherPermission(action) {
     if (type === 'PK1') {
       if (action === 'view') requiredPerm = 'jv.view';
       else if (action === 'write') requiredPerm = 'jv.create';
+      else if (action === 'update') requiredPerm = 'jv.update';
       else if (action === 'delete') requiredPerm = 'jv.delete';
       else if (action === 'approve') requiredPerm = 'jv.approve';
       else if (action === 'cancel') requiredPerm = 'jv.cancel';
     } else if (type === 'PC1' || type === 'PT1') {
+      // IFS-G1-ACTION-PERMISSION-T01: mirror đúng mô hình jv (mỗi hành động 1 quyền riêng) —
+      // trước đây write/update/delete/approve/cancel đều dùng chung cash.create, nghĩa là ai
+      // tạo được phiếu cũng tự duyệt/tự hủy được, không có phân tách nhiệm vụ.
       if (action === 'view') requiredPerm = 'cash.view';
-      else requiredPerm = 'cash.create';
+      else if (action === 'write') requiredPerm = 'cash.create';
+      else if (action === 'update') requiredPerm = 'cash.update';
+      else if (action === 'delete') requiredPerm = 'cash.delete';
+      else if (action === 'approve') requiredPerm = 'cash.approve';
+      else if (action === 'cancel') requiredPerm = 'cash.cancel';
     } else if (type === 'BC1' || type === 'BN1') {
       if (action === 'view') requiredPerm = 'bank.view';
-      else requiredPerm = 'bank.create';
+      else if (action === 'write') requiredPerm = 'bank.create';
+      else if (action === 'update') requiredPerm = 'bank.update';
+      else if (action === 'delete') requiredPerm = 'bank.delete';
+      else if (action === 'approve') requiredPerm = 'bank.approve';
+      else if (action === 'cancel') requiredPerm = 'bank.cancel';
     } else {
       // NAV-T03: loại chứng từ ngoài whitelist — từ chối rõ ràng thay vì để
       // requiredPerm rỗng lọt qua kiểm tra bên dưới (đây chính là lỗ hổng cũ:

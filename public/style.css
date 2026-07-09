@@ -620,6 +620,7 @@ input[type="number"]::-webkit-outer-spin-button {
   width: 100vw;
   height: 100vh;
   background-color: rgba(10, 14, 23, 0.3);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -943,6 +944,9 @@ input[type="number"]::-webkit-outer-spin-button {
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: var(--transition-smooth);
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
   user-select: none;
   position: relative;
 }
@@ -1212,6 +1216,7 @@ input[type="number"]::-webkit-outer-spin-button {
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.6);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   z-index: 99;
   animation: fadeIn 0.2s ease;
@@ -1652,6 +1657,7 @@ input[type="number"]::-webkit-outer-spin-button {
   width: 100vw;
   height: 100vh;
   background: rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   display: flex;
   justify-content: center;
@@ -1797,6 +1803,19 @@ input[type="number"]::-webkit-outer-spin-button {
   background: rgba(239, 68, 68, 0.15);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* IFS-G1-VOUCHER-LIFECYCLE-T01: 2 trạng thái mới — Chờ duyệt (vàng), Đã duyệt (xanh dương) */
+.status-pending {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.status-approved {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
 /* Actions list */
@@ -2035,6 +2054,7 @@ input[type="number"]::-webkit-outer-spin-button {
   border-radius: var(--radius-md);
   overflow: hidden;
   transition: var(--transition-smooth);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 
