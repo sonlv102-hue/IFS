@@ -61,8 +61,12 @@ import {
   getFinancialStatement,
   getAuditLogs,
   getReversalHistory,
-  getArApLedger
+  getArApLedger,
+  getArApAging
 } from './src/controllers/reportController.js';
+import {
+  getProvisionPreview, postProvisionHandler, unpostProvisionHandler
+} from './src/controllers/arProvisionController.js';
 import {
   getCurrencies,
   createCurrency,
@@ -207,6 +211,12 @@ app.get('/api/v1/reports/fs', authenticateToken, requirePermission('reports.view
 
 // Sổ chi tiết công nợ phải thu / phải trả (TK 131/331) — Ticket 9
 app.get('/api/v1/reports/ar-ap-ledger',      authenticateToken, requirePermission('reports.view'), getArApLedger);
+
+// Tuổi nợ AR/AP + Dự phòng phải thu khó đòi (TT48/2019) — Phase 1 TT99 rebuild
+app.get('/api/v1/reports/ar-ap-aging',           authenticateToken, requirePermission('reports.view'),      getArApAging);
+app.get('/api/v1/reports/ar-provision-preview',  authenticateToken, requirePermission('reports.view'),      getProvisionPreview);
+app.post('/api/v1/ar-provision/post',            authenticateToken, requirePermission('ar_provision.manage'), postProvisionHandler);
+app.post('/api/v1/ar-provision/unpost',          authenticateToken, requirePermission('ar_provision.manage'), unpostProvisionHandler);
 
 // Audit System logs (Protected - Admin only)
 app.get('/api/v1/reports/audit-logs', authenticateToken, requirePermission('admin.view'), getAuditLogs);

@@ -33,8 +33,8 @@ Giai đoạn 1-6 đã chốt trước đó.
 | 4 | Phiếu kế toán | ✅ DONE | Vòng đời 5 trạng thái, audit log, phân quyền đủ | `jv.*` (6 quyền) |
 | 5 | Tiền mặt | ✅ DONE | PT1/PC1, kiểm kê quỹ **chưa có** (menu `cash-count` còn todo) | `cash.*` (6 quyền) |
 | 6 | Ngân hàng | ✅ DONE | BC1/BN1/UNC/sao kê/đối chiếu | `bank.*` (8 quyền + `bank.edit`/`bank.manage`) |
-| 7 | Công nợ phải thu (AR) | 🟡 Phase 1 đang làm | Hóa đơn bán hàng + sổ chi tiết công nợ đã DONE (`SALES-INV-T01`); tuổi nợ/dự phòng phải thu khó đòi **chưa có** | `sales_invoice.*` |
-| 8 | Công nợ phải trả (AP) | 🟡 Phase 1 đang làm | Hóa đơn mua hàng + phân bổ chi phí đã DONE (`PUR-INV-MIN-T01`/`PUR-ALLOC-T01`); tuổi nợ NCC **chưa có** | `purchase_invoice.*` |
+| 7 | Công nợ phải thu (AR) | ✅ DONE | Hóa đơn bán hàng + sổ chi tiết công nợ (`SALES-INV-T01`) + đối chiếu công nợ (`ar-ap-ledger`, đã có từ trước) + Tuổi nợ + Dự phòng phải thu khó đòi TT48/2019 (2026-07-10) | `sales_invoice.*`, `reports.view`, `ar_provision.manage` |
+| 8 | Công nợ phải trả (AP) | ✅ DONE (tuổi nợ) | Hóa đơn mua hàng + phân bổ chi phí (`PUR-INV-MIN-T01`/`PUR-ALLOC-T01`) + đối chiếu công nợ + Tuổi nợ NCC (2026-07-10, không có dự phòng — TT48 chỉ áp dụng phải thu) | `purchase_invoice.*`, `reports.view` |
 | 9 | Mua hàng | 🔴 BLOCKED chờ Blueprint | PO/GRN đầy đủ chưa khảo sát nghiệp vụ — chỉ có hóa đơn mua tối thiểu | — |
 | 10 | Bán hàng | 🔴 BLOCKED chờ Blueprint (một phần) | SO/Delivery/giá vốn FIFO/AVCO chưa khảo sát — chỉ có hóa đơn bán tối thiểu + báo giá | — |
 | 11 | Kho / giá vốn | 🔴 BLOCKED chờ Blueprint | Tồn kho cơ bản (chỉ số lượng, không FIFO/AVCO) — đủ cho mua/bán tối thiểu, chưa đủ cho quản lý kho thật | — |
@@ -101,10 +101,10 @@ duyệt cần thêm `approve`/`cancel` tách biệt khỏi người tạo (segre
 ## 5. Trạng thái tổng hợp: Core / Phase 1 / Phase 2 / Later
 
 - **Core (đã DONE):** Kỳ kế toán, Phiếu kế toán, Tiền mặt, Ngân hàng, TSCĐ/CCDC, Lương/BHXH, Báo
-  cáo tài chính, Phân quyền, Audit log — 9/20 module.
-- **Phase 1 (đang làm, đúng roadmap):** Hệ thống tài khoản (hoàn thiện theo
-  `ifs-tt99-rebuild-plan.md`), Export/Print (`IFS-G1-EXPORT-PRINT-FOUNDATION-T01`), Công nợ
-  AR/AP (mở rộng tuổi nợ/dự phòng).
+  cáo tài chính, Phân quyền, Audit log, Hệ thống tài khoản (TT99, migration 030), Export/Print
+  (hạ tầng dùng chung), Công nợ phải thu (AR, tuổi nợ + dự phòng) — 12/20 module.
+- **Phase 1 còn lại (đúng roadmap):** Công nợ phải trả (AP) — đã có tuổi nợ, còn thiếu phần đối
+  chiếu chi tiết hơn nếu cần (không có dự phòng — TT48 chỉ áp dụng phải thu).
 - **Phase 2 (chờ Blueprint, đã BLOCKED có chủ đích):** Mua hàng, Bán hàng, Kho/giá vốn.
 - **Later (chưa xác nhận nghiệp vụ, không tạo menu ngay):** Thuế, Dự án/Hợp đồng, Báo cáo quản
   trị, Dashboard nâng cao (Cash Flow/Cost Analysis/Profitability), toàn bộ Production/Costing

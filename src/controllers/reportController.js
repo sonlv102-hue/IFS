@@ -6,6 +6,7 @@ import {
   computeIncomeStatementV2,
   computeCashFlowV2
 } from '../services/financialReportService.js';
+import { computeAging } from '../services/arApAgingService.js';
 
 // 1. TRIAL BALANCE REPORT (Bảng cân đối phát sinh tài khoản)
 export async function getTrialBalance(req, res) {
@@ -538,7 +539,7 @@ export async function getArApLedger(req, res) {
         AND c.ngay_ct <= @toDate
         AND c.status = '2'
         AND (@branch IS NULL OR RTRIM(c.ma_dvcs) = @branch)
-      ORDER BY c.ngay_ct, c.so_ct, c.stt_rec, c.stt_rec0
+      ORDER BY c.ngay_ct, c.so_ct, c.stt_rec, c.stt_rec0, c.id
     `);
 
     // 3. Tính số dư lũy kế
@@ -591,6 +592,29 @@ export async function getArApLedger(req, res) {
     return res.status(500).json({
       success: false,
       error: { code: 'SERVER_ERROR', message: 'Lập sổ chi tiết công nợ thất bại.' }
+    });
+  }
+}
+
+// 5b. AR/AP AGING — Tuổi nợ phải thu (131) / phải trả (331) theo từng đối tác
+// GET /api/v1/reports/ar-ap-aging
+// Params: tk (131|331), ma_kh, ma_dvcs, asOfDate (mặc định hôm nay)
+export async function getArApAging(req, res) {
+  const { tk, ma_kh, ma_dvcs, asOfDate } = req.query;
+  if (!tk) {
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Yêu cầu tham số tk (131 hoặc 331).' }
+    });
+  }
+  try {
+    const result = await computeAging({ tk, ma_kh: ma_kh || null, ma_dvcs: ma_dvcs || null, asOfDate: asOfDate || null });
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    console.error('Error in getArApAging:', err);
+    return res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: err.message }
     });
   }
 }

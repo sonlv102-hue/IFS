@@ -40,6 +40,15 @@
 > 200) — đã sửa test dùng limit tính động theo tổng số thật. **`npm test` 44 bộ PASS 100%,
 > EXIT_CODE=0 — lần đầu tiên chạy toàn bộ không còn FAIL nào.** Chi tiết:
 > [acceptance/ACC-PAGINATION-TIEBREAK-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/ACC-PAGINATION-TIEBREAK-T01.md).
+>
+> **2026-07-10 — Công nợ AR/AP Phase 1 (Tuổi nợ + Dự phòng phải thu khó đòi):** "đối chiếu công
+> nợ" hóa ra đã DONE từ trước (`ar-ap-ledger`) — chỉ còn thiếu Tuổi nợ (FIFO trên `ct00`, không
+> cần schema) và Dự phòng (TT48/2019, chỉ TK 131, migration 031 chỉ seed dữ liệu). Phát hiện phụ
+> nghiêm trọng: `ct00` là bảng HEAP thiếu tie-breaker duy nhất (cùng họ lỗi
+> `ACC-PAGINATION-TIEBREAK-T01` nhưng ở `ct00`) — đã sửa cả `arApAgingService.js` (mới) và
+> `getArApLedger()` (lỗi có sẵn từ trước). `npm test` 45 bộ PASS 100%. Không thêm UI/menu (chỉ
+> API). Chi tiết:
+> [acceptance/AR-AP-AGING-PROVISION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/AR-AP-AGING-PROVISION-T01.md).
 
 ---
 

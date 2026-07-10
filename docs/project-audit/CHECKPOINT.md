@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-10 (Checkpoint 48 — ACC-PAGINATION-TIEBREAK-T01 DONE; getVouchers() ORDER BY thêm stt_rec tie-breaker, npm test 44 bộ PASS 100% lần đầu tiên không FAIL nào trong phiên)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2: 0 còn lại (ACC-PAGINATION-TIEBREAK-T01 DONE) · quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE (P0-lock, voucher-lifecycle, action-permission, audit-log, export-print-foundation); nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Migration cao nhất: 030 (không đổi — ticket này không đụng schema)**
+Ngày cập nhật: 2026-07-10 (Checkpoint 49 — Công nợ AR/AP Phase 1 DONE: Tuổi nợ (FIFO trên ct00) + Dự phòng phải thu khó đòi TT48/2019 (migration 031); phát hiện+sửa lỗi ct00 HEAP thiếu tie-breaker, cùng họ ACC-PAGINATION-TIEBREAK-T01)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2: 0 còn lại · quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE; nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030); Công nợ AR/AP Phase 1 (Tuổi nợ + Dự phòng): DONE (migration 031) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Migration cao nhất: 031**
 
 **Tài liệu chính:**
 
@@ -2039,3 +2039,41 @@ liệu. Biên bản:
 **Tiếp theo:** không còn ticket P0/P1(code)/P2 nào sẵn sàng làm ngay không cần quyết định — chờ
 người phụ trách chọn giữa Phase 1 TT99 (Công nợ AR/AP), AUTH-T02/T03, hoặc khảo sát nghiệp vụ
 dệt-may để mở khóa Blueprint Mua/Bán/Kho/Sản xuất.
+
+## 49. Công nợ AR/AP Phase 1 (Tuổi nợ + Dự phòng phải thu khó đòi) — ✅ DONE
+
+Người phụ trách chọn tiếp tục Phase 1 `ifs-tt99-rebuild-plan.md`. Khảo sát trước khi code phát
+hiện: "đối chiếu công nợ" (`GET /reports/ar-ap-ledger`) **đã DONE từ trước** — tài liệu roadmap mô
+tả sai, phạm vi thật còn thiếu chỉ có Tuổi nợ và Dự phòng phải thu khó đòi.
+
+Xác nhận qua `AskUserQuestion`: (1) làm cả 2 cùng lúc; (2) dùng đúng bậc tỷ lệ TT48/2019/TT-BTC
+(6th-1năm:30% / 1-2năm:50% / 2-3năm:70% / ≥3năm:100%), chỉ áp dụng TK 131; (3) không có dữ liệu
+hạn thanh toán đáng tin cậy (`dmkh.han_tt` toàn 0, `purchase_invoices.han_tt` 0 dòng có giá trị
+trong toàn bảng) — tính tuổi nợ từ ngày phát sinh (`ngay_ct`), khớp FIFO trên `ct00`.
+
+**Đã làm:** `arApAgingService.js` (tuổi nợ FIFO, không cần schema); migration 031 (chỉ seed — 1
+posting_rule `AR_PROVISION`, 1 key `company_settings.ar_provision_brackets` JSON không hardcode,
+1 permission `ar_provision.manage`); `arProvisionService.js` (so sánh dự phòng cần có với số dư
+2293 hiện tại, ghi bút toán chênh lệch qua `PostingEngine.postEvent()`, cùng mẫu
+`fxRevalueService.js`). 4 route mới, không thêm UI/menu (theo đúng phạm vi đã thống nhất).
+
+**Phát hiện phụ nghiêm trọng khi viết test:** `GET /reports/ar-provision-preview` trả về giá trị
+KHÁC NHAU giữa các lần gọi liên tiếp cùng tham số, không có ghi dữ liệu xen giữa. Điều tra xác
+nhận `ct00` là bảng **HEAP** (không clustered index) có dòng trùng thật `(stt_rec, stt_rec0)` —
+**cùng họ lỗi với `ACC-PAGINATION-TIEBREAK-T01`** (checkpoint 48, cùng ngày) nhưng ở bảng `ct00`
+thay vì bảng header chứng từ. Đã thêm cột `id` (numeric, xác nhận duy nhất tuyệt đối toàn bảng —
+330.496 dòng, `COUNT(*)=COUNT(DISTINCT id)`) làm tie-breaker cuối ở `arApAgingService.js`, và
+tiện sửa luôn lỗi y hệt có sẵn từ trước ở `getArApLedger()` (`reportController.js` — cùng thiếu
+tie-breaker, chưa từng bị phát hiện vì không có test đối chiếu nhiều lần gọi liên tiếp).
+
+**Test `testArApAging.js`** (mới) — 25/25 PASS: validate tham số, cấu trúc 5 bậc tuổi nợ + đúng
+tỷ lệ TT48, đối chiếu độc lập (test tự tính lại, không chỉ tin server) công thức dự phòng, ghi
+sổ/hủy ghi sổ cân Nợ/Có đúng cặp TK 2293/6426, phân quyền `ar_provision.manage`. `npm test` 45 bộ
+— PASS 100% (gặp crash libuv/Windows đã biết trước giữa chuỗi lệnh, chạy lại đuôi riêng theo đúng
+quy ước — không phải lỗi test). Biên bản:
+[acceptance/AR-AP-AGING-PROVISION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/AR-AP-AGING-PROVISION-T01.md).
+
+**Tiếp theo:** chờ người phụ trách chọn giữa Phase 2 TT99 (Mua/Bán/Kho — chờ khảo sát dệt-may),
+AUTH-T02/T03 (đã có decision memo), hoặc DB-DATE-NULL-T01 (chờ kế toán trưởng). Ghi nhận thêm:
+nên rà soát các báo cáo khác đọc trực tiếp `ct00` xem có cùng thiếu tie-breaker `id` không (chỉ
+mới kiểm tra và sửa 2 nơi: aging mới viết + `ar-ap-ledger` có sẵn).
