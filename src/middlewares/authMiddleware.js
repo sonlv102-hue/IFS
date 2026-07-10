@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import { sql, poolPromise } from '../config/db.js';
 
 dotenv.config();
 
@@ -23,7 +24,7 @@ export function authenticateToken(req, res, next) {
     });
   }
 
-  jwt.verify(token, JWT_SECRET, (err, user) => {
+  jwt.verify(token, JWT_SECRET, async (err, user) => {
     if (err) {
       return res.status(403).json({
         success: false,
@@ -33,7 +34,30 @@ export function authenticateToken(req, res, next) {
         }
       });
     }
-    
+
+    // AUTH-T03: tra users.status ở MỌI request có xác thực — khóa tài khoản có hiệu lực
+    // ngay lập tức (request kế tiếp), không phải chờ token cũ hết hạn (8h) hay người dùng
+    // gọi lại refreshMe(). Tái dùng đúng logic đã có ở refreshMe() (authController.js).
+    try {
+      const pool = await poolPromise;
+      const statusResult = await new sql.Request(pool)
+        .input('userId', sql.UniqueIdentifier, user.userId)
+        .query('SELECT status FROM users WHERE id = @userId');
+      const userRow = statusResult.recordset[0];
+      if (!userRow || userRow.status !== '1') {
+        return res.status(403).json({
+          success: false,
+          error: { code: 'USER_INACTIVE', message: 'Tài khoản của bạn đã bị khóa hoặc không còn tồn tại.' }
+        });
+      }
+    } catch (dbErr) {
+      console.error('authenticateToken status check error:', dbErr);
+      return res.status(500).json({
+        success: false,
+        error: { code: 'SERVER_ERROR', message: 'Lỗi hệ thống khi xác thực.' }
+      });
+    }
+
     req.user = user;
     next();
   });

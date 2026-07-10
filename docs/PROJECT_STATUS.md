@@ -49,6 +49,12 @@
 > `getArApLedger()` (lỗi có sẵn từ trước). `npm test` 45 bộ PASS 100%. Không thêm UI/menu (chỉ
 > API). Chi tiết:
 > [acceptance/AR-AP-AGING-PROVISION-T01.md](file:///f:/MiniERP/docs/project-audit/acceptance/AR-AP-AGING-PROVISION-T01.md).
+>
+> **2026-07-10 — AUTH-T03 (Phương án 1):** `authenticateToken` giờ tra `users.status` ở MỌI
+> request có xác thực — khóa tài khoản có hiệu lực ngay request kế tiếp, không cần chờ token hết
+> hạn (8h) hay đăng nhập lại. `npm test` 46 bộ PASS 100%, xác nhận không hồi quy ở bất kỳ route
+> nào. AUTH-T02 vẫn chờ quyết định riêng. Chi tiết:
+> [acceptance/AUTH-T03-REVOKE-ON-LOCK.md](file:///f:/MiniERP/docs/project-audit/acceptance/AUTH-T03-REVOKE-ON-LOCK.md).
 
 ---
 

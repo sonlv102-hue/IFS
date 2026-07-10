@@ -238,18 +238,12 @@ Test: `testNavT06FaDisposal.js` (5/5 PASS). Biên bản:
 
 ---
 
-### AUTH-T03 — JWT không có revocation tức thời khi khóa tài khoản
-
-| Thuộc tính | Giá trị |
-| --- | --- |
-| **Mã** | AUTH-T03 |
-| **Ưu tiên** | P2 |
-| **Trạng thái** | PARTIAL (đã giảm thiểu một phần qua `refreshMe()`, chưa triệt để) |
-| **Phạm vi** | JWT stateless — `authenticateToken` chỉ verify chữ ký/hạn, không tra `users.status`. Token đã phát hành trước khi bị khóa vẫn hợp lệ tới khi hết hạn (8h). AUTH-T01 đã thêm kiểm tra status vào `refreshMe()` (gọi ở mọi lần khởi động app) — thu hẹp cửa sổ rủi ro nhưng không chặn được request khác trong cùng phiên trước lần refresh tiếp theo |
-| **Phương án đầy đủ** | (a) Tra `users.status` ở `authenticateToken` cho mọi request — đổi hiệu năng (thêm 1 query DB/request); hoặc (b) bảng blacklist/revocation token — cần migration + dọn token hết hạn định kỳ |
-| **Độ phức tạp** | M |
-| **Bằng chứng** | `docs/project-audit/acceptance/AUTH-T01-PERMISSION-FAIL-CLOSED.md` mục 4.2 và mục 4 (AUTH-T03) |
-| **Decision memo (2026-07-07)** | [2026-07-07_auth-t02-t03-decision-memo.md](file:///f:/MiniERP/docs/decisions/2026-07-07_auth-t02-t03-decision-memo.md) — so sánh đầy đủ Phương án 1 (tra DB mỗi request) vs Phương án 2 (blacklist table). Khuyến nghị: **Phương án 1** — dự án chưa có hạ tầng cron cho việc cleanup blacklist, chi phí 1 query/request không đáng kể ở quy mô hiện tại. Chờ người phụ trách quyết định |
+**AUTH-T03 đã DONE** (2026-07-10) — `authenticateToken` giờ tra `users.status` ở MỌI request có xác
+thực (Phương án 1 theo decision memo) — khóa tài khoản có hiệu lực ngay request kế tiếp, không cần chờ
+token hết hạn (8h) hay đăng nhập lại. Test: `testAuthT03RevokeOnLock.js` (9/9 PASS) — xác nhận khóa
+giữa phiên chặn ngay token cũ, mở lại token cũ hoạt động lại ngay không cần login lại. Biên bản:
+[AUTH-T03-REVOKE-ON-LOCK.md](file:///f:/MiniERP/docs/project-audit/acceptance/AUTH-T03-REVOKE-ON-LOCK.md).
+Đã xóa khỏi backlog.
 
 ---
 

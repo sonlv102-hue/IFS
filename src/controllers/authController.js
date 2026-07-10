@@ -146,13 +146,10 @@ export async function refreshMe(req, res) {
     const pool = await poolPromise;
     const userId = req.user.userId;
 
-    // AUTH-T01: JWT không mang trạng thái khóa/mở tài khoản (stateless, không
-    // có session revocation) — nếu admin khóa user sau khi user đã đăng nhập,
-    // token cũ vẫn còn hiệu lực tới khi hết hạn (8h) vì authenticateToken chỉ
-    // verify chữ ký/hạn token, không tra DB. refreshMe được gọi ở MỌI lần khởi
-    // động app (xem docs) nên đây là điểm sớm nhất để chặn mà không cần thêm
-    // 1 truy vấn DB vào MỌI request khác (đổi kiến trúc lớn hơn — xem ticket
-    // AUTH-T02 riêng trong ACTIVE-BACKLOG.md).
+    // AUTH-T03 (2026-07-10): authenticateToken() giờ cũng tra users.status ở MỌI request
+    // (không chỉ refreshMe) — khóa tài khoản có hiệu lực ngay request kế tiếp. Giữ lại
+    // kiểm tra này ở refreshMe() để nhất quán/tường minh, không phụ thuộc ngầm vào
+    // middleware upstream.
     const statusResult = await new sql.Request(pool)
       .input('userId', sql.UniqueIdentifier, userId)
       .query('SELECT status FROM users WHERE id = @userId');

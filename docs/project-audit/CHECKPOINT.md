@@ -1,7 +1,7 @@
 # Checkpoint — Rà soát & Xác nhận Quy tắc Dự án
 
-Ngày cập nhật: 2026-07-10 (Checkpoint 49 — Công nợ AR/AP Phase 1 DONE: Tuổi nợ (FIFO trên ct00) + Dự phòng phải thu khó đòi TT48/2019 (migration 031); phát hiện+sửa lỗi ct00 HEAP thiếu tie-breaker, cùng họ ACC-PAGINATION-TIEBREAK-T01)
-Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE · P2: 0 còn lại · quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE; nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030); Công nợ AR/AP Phase 1 (Tuổi nợ + Dự phòng): DONE (migration 031) · Còn lại: AUTH-T02 (chờ quyết định), AUTH-T03 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Migration cao nhất: 031**
+Ngày cập nhật: 2026-07-10 (Checkpoint 50 — AUTH-T03 DONE: authenticateToken() tra users.status mọi request, khóa tài khoản có hiệu lực ngay, không cần chờ token hết hạn hay login lại)
+Trạng thái: **⚠️ PILOT READY — P0 đã sửa (0 còn lại) · P1: 0 việc code còn lại (AUTH-T02 chờ quyết định), PAY-SLIP-T01 DONE, AUTH-T03 DONE · P2: 0 còn lại · quyết định 2026-07-08 đã mở khóa 4 ticket — PUR-INV-MIN-T01 + PUR-ALLOC-T01 + SALE-DISC-T01 + SALE-QUOTE-T01 ĐỀU DONE, ar-invoice/SALES-INV-T01 DONE (Playwright), DB-FIELD-WIDTH-T01 DONE (migration 026), DOC-TEST-COUNT-AUDIT-T01 DONE (dọn tài liệu) · Giai đoạn 1 lõi kế toán: 5/5 ticket DONE; nền tảng tài khoản TT99: IFS-TT99-ACCOUNT-FOUNDATION-T01 DONE (migration 030); Công nợ AR/AP Phase 1 (Tuổi nợ + Dự phòng): DONE (migration 031) · Còn lại: AUTH-T02 (chờ quyết định), DB-DATE-NULL-T01 (chờ kế toán trưởng), Blueprint-gated (chờ khảo sát NPL), exception-center/rpt-notes/payroll-report/tool-disposal (chưa kiểm chứng Playwright) · Migration cao nhất: 031 (không đổi — ticket này không đụng schema)**
 
 **Tài liệu chính:**
 
@@ -2077,3 +2077,28 @@ quy ước — không phải lỗi test). Biên bản:
 AUTH-T02/T03 (đã có decision memo), hoặc DB-DATE-NULL-T01 (chờ kế toán trưởng). Ghi nhận thêm:
 nên rà soát các báo cáo khác đọc trực tiếp `ct00` xem có cùng thiếu tie-breaker `id` không (chỉ
 mới kiểm tra và sửa 2 nơi: aging mới viết + `ar-ap-ledger` có sẵn).
+
+## 50. AUTH-T03 — Revocation tức thời khi khóa tài khoản — ✅ DONE
+
+Người phụ trách chọn AUTH-T03 (loại trừ khảo sát nghiệp vụ dệt-may) từ danh sách 3 hướng còn lại
+(AUTH-T02, AUTH-T03, DB-DATE-NULL-T01), chọn Phương án 1 theo đúng khuyến nghị decision memo
+2026-07-07.
+
+**Đã sửa:** `authenticateToken` (`src/middlewares/authMiddleware.js`) — sau khi `jwt.verify()`
+thành công, tra thêm `SELECT status FROM users WHERE id=@userId` (tái dùng đúng logic đã có ở
+`refreshMe()`); `status !== '1'` → `403 USER_INACTIVE`. Áp dụng cho MỌI route dùng middleware này
+(toàn bộ API có xác thực) — khóa tài khoản có hiệu lực ngay request kế tiếp, không cần chờ token
+hết hạn (8h) hay đăng nhập lại. Tiện sửa luôn 1 comment mislabeled ở `authController.js`
+(`refreshMe()` trước đây trỏ nhầm "xem ticket AUTH-T02", đúng ra là AUTH-T03).
+
+**Test `testAuthT03RevokeOnLock.js`** (mới) — 9/9 PASS: khóa tài khoản giữa phiên (không đăng
+nhập lại) → token cũ bị chặn 403 ngay ở 2 route khác nhau; mở lại → cùng token cũ hoạt động lại
+ngay (đúng bản chất JWT stateless, không phải blacklist theo token); hành vi cũ không đổi (token
+sai vẫn 403, không token vẫn 401); admin không bị ảnh hưởng. `npm test` 46 bộ — PASS 100%,
+`EXIT_CODE=0`, xác nhận không hồi quy ở bất kỳ route nào (middleware áp dụng toàn hệ thống). Biên
+bản:
+[acceptance/AUTH-T03-REVOKE-ON-LOCK.md](file:///f:/MiniERP/docs/project-audit/acceptance/AUTH-T03-REVOKE-ON-LOCK.md).
+
+**Tiếp theo:** AUTH-T02 vẫn chờ quyết định riêng (khuyến nghị cũ: Phương án C — hoãn, chưa có chi
+nhánh thứ 2 thật). Các hướng còn lại: DB-DATE-NULL-T01 (chờ kế toán trưởng), Phase 2 TT99 (Mua/
+Bán/Kho — chờ khảo sát dệt-may, người phụ trách xác nhận CHƯA làm hướng này).
